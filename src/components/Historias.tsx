@@ -1,0 +1,331 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpFromLine, Camera, Download, Plus, Reply, Send, Trash2, X } from "lucide-react";
+import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria } from "../data/hooks";
+import { nameOf } from "../data/roster";
+import type { Historia } from "../data/types";
+import { useAtras } from "../lib/atras";
+import { bajar } from "../lib/bajar";
+import { hace } from "../lib/days";
+import { arranque, grupos, guardarVistas, leerVistas, mover, type Grupo } from "../lib/historias";
+import { haptic } from "../lib/motion";
+import { compress } from "../lib/photo";
+import { useApp } from "../state";
+import { Face, MemberChip, uid } from "./ui";
+import { Capa } from "./Visor";
+
+const DURA = 6000;
+
+/** Tira de historias (24 h). En la previa todavía no se sabe quién sos: `pedir` lo pregunta antes de subir. */
+export default function Historias({ inicio = false, pedir, listo }: { inicio?: boolean; pedir?: () => void; listo?: () => void }) {
+  const { me } = useApp();
+  const rows = useHistorias().data;
+  const [vistas, setVistas] = useState(leerVistas);
+  const [ver, setVer] = useState<{ gs: Grupo[]; g: number } | null>(null);
+  const [nueva, setNueva] = useState(inicio);
+  const all = useMemo(() => grupos(rows ?? [], vistas), [rows, vistas]);
+  const mia = all.find((g) => g.member === me);
+  const otros = all.filter((g) => g !== mia);
+  // La primera de cada uno ya bajada: abrir es instantáneo.
+  usePrecarga("historias", otros.filter((g) => g.nuevas).slice(0, 4).map((g) => g.items[arranque(g.items, vistas)]).filter((h) => h.con_foto).map((h) => h.id));
+
+  const crear = () => (me ? setNueva(true) : pedir?.());
+  const marcar = (id: string) =>
+    setVistas((s) => {
+      if (s.has(id)) return s;
+      const n = new Set(s).add(id);
+      guardarVistas(n);
+      return n;
+    });
+
+  return (
+    <section className="hist" aria-label="Historias">
+      <div className="hist-i">
+        <button type="button" className={`hist-r ${mia ? (mia.nuevas ? "nueva" : "vista") : "vacia"}`} onClick={() => (mia ? setVer({ gs: [mia], g: 0 }) : crear())} aria-label={mia ? "Ver tu historia" : "Subir una historia"}>
+          <span className="hist-f">{me ? <Face id={me} /> : <Camera size={26} aria-hidden="true" />}</span>
+        </button>
+        <button type="button" className="hist-mas" onClick={crear} aria-label="Sumar una historia">
+          <Plus size={16} strokeWidth={3.5} aria-hidden="true" />
+        </button>
+        <span className="hist-n">Tu historia</span>
+      </div>
+      {otros.map((g, i) => (
+        <div className="hist-i" key={g.member}>
+          <button type="button" className={`hist-r ${g.nuevas ? "nueva" : "vista"}`} onClick={() => setVer({ gs: otros, g: i })} aria-label={`Historia de ${nameOf(g.member)}${g.nuevas ? ", sin ver" : ""}`}>
+            <span className="hist-f"><Face id={g.member} /></span>
+          </button>
+          <span className="hist-n">{nameOf(g.member)}</span>
+        </div>
+      ))}
+      {rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
+      {ver && <Ver gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
+      {nueva && me && (
+        <Componer
+          me={me}
+          close={() => {
+            setNueva(false);
+            listo?.();
+          }}
+        />
+      )}
+    </section>
+  );
+}
+
+function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: () => void; close: () => void }) {
+  const { me, showToast } = useApp();
+  // La lista queda quieta mientras se mira: si se reordenara al marcar vistas, saltaría de persona.
+  const [quieto] = useState(gs);
+  const [pos, setPos] = useState(() => ({ g: g0, i: arranque(gs[g0].items, vistas) }));
+  const [quieta, setQuieta] = useState(false);
+  const [responder, setResponder] = useState(false);
+  const del = useBorrarHistoria();
+  useAtras(close);
+  const grupo = quieto[pos.g];
+  const h = grupo.items[pos.i];
+  const img = useImagen("historias", "photo", h.con_foto ? h.id : null);
+  const orig = useHistoriaOriginal(h.reply_to);
+  const lista = h.con_foto ? img.data !== undefined || img.isError : orig.data !== undefined || orig.isError;
+  const bar = useRef<HTMLElement>(null);
+  const anim = useRef<Animation | null>(null);
+  const caja = useRef<HTMLDivElement>(null);
+  const toque = useRef<{ x: number; y: number; t: number } | null>(null);
+
+  const ir = (d: 1 | -1) => {
+    const p = mover(quieto, pos.g, pos.i, d);
+    if (p) setPos(p);
+    else close();
+  };
+  const persona = (d: 1 | -1) => {
+    const g = pos.g + d;
+    if (g < 0) return;
+    if (g >= quieto.length) return close();
+    setPos({ g, i: 0 });
+  };
+  const irRef = useRef(ir);
+  irRef.current = ir;
+
+  // Las dos que siguen, y la primera de la próxima persona.
+  usePrecarga("historias", [grupo.items[pos.i + 1], grupo.items[pos.i + 2], quieto[pos.g + 1]?.items[0]].filter((x): x is Historia => !!x?.con_foto).map((x) => x.id));
+
+  useEffect(() => caja.current?.focus({ preventScroll: true }), []);
+  // El reloj arranca cuando la foto está en pantalla, no mientras baja.
+  useEffect(() => {
+    if (!lista || !bar.current) return;
+    marcar(h.id);
+    const a = bar.current.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: DURA, fill: "both" });
+    a.onfinish = () => irRef.current(1);
+    anim.current = a;
+    return () => {
+      a.onfinish = null;
+      a.cancel();
+      anim.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h.id, lista]);
+  const parada = quieta || responder;
+  useEffect(() => {
+    const on = () => (parada || document.hidden ? anim.current?.pause() : anim.current?.play());
+    on();
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, [parada, h.id, lista]);
+  useEffect(() => {
+    if (responder) return;
+    const on = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") irRef.current(1);
+      if (e.key === "ArrowLeft") irRef.current(-1);
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [responder, close]);
+
+  const foto = h.con_foto ? img.data : orig.data?.photo;
+  const guardar = async () => {
+    if (!foto) return;
+    setQuieta(true);
+    if (await bajar(foto, `floripa-${nameOf(h.member).toLowerCase()}-${h.id.slice(0, 6)}.jpg`)) haptic(20);
+    setQuieta(false);
+  };
+  const borrar = async () => {
+    close();
+    try {
+      await del.mutateAsync({ id: h.id });
+      showToast("Borraste tu historia", () => del.mutate({ id: h.id, restore: true }));
+    } catch (e) {
+      showToast(errorText(e));
+    }
+  };
+
+  return (
+    <Capa>
+      <div className="hv" role="dialog" aria-modal="true" aria-label={`Historia de ${nameOf(h.member)}, ${pos.i + 1} de ${grupo.items.length}`} tabIndex={-1} ref={caja}>
+        <div className="hv-caja">
+          <div
+            className="hv-foto"
+            key={h.id}
+            onPointerDown={(e) => {
+              toque.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+              setQuieta(true);
+            }}
+            onPointerCancel={() => {
+              toque.current = null;
+              setQuieta(false);
+            }}
+            onPointerLeave={() => {
+              if (toque.current) setQuieta(false);
+              toque.current = null;
+            }}
+            onPointerUp={(e) => {
+              const p = toque.current;
+              toque.current = null;
+              setQuieta(false);
+              if (!p) return;
+              const dx = e.clientX - p.x;
+              const dy = e.clientY - p.y;
+              if (dy > 80 && dy > Math.abs(dx)) return close();
+              if (Math.abs(dx) > 50) return persona(dx < 0 ? 1 : -1);
+              if (e.timeStamp - p.t > 300) return; // estaba apretada para frenarla
+              const r = e.currentTarget.getBoundingClientRect();
+              ir(e.clientX - r.left < r.width * 0.33 ? -1 : 1);
+            }}
+          >
+            {!lista && <span className="hv-carga" aria-label="Cargando" />}
+            {lista && h.con_foto && (img.data ? <img src={img.data} alt={`Foto de ${nameOf(h.member)}`} draggable={false} /> : <p className="hv-no">No cargó. Probá con mejor señal.</p>)}
+            {lista && h.reply_to && <Original de={orig.data} chica={h.con_foto} />}
+            {h.caption && <p className="hv-t">{h.caption}</p>}
+          </div>
+          <div className="hv-top">
+            <div className="hv-bars" aria-hidden="true">
+              {grupo.items.map((x, k) => (
+                <span key={x.id}>{k === pos.i ? <i ref={bar} key={x.id} style={{ transform: "scaleX(0)" }} /> : <i style={{ transform: `scaleX(${k < pos.i ? 1 : 0})` }} />}</span>
+              ))}
+            </div>
+            <div className="row" style={{ gap: 10 }}>
+              <MemberChip id={h.member} />
+              <span style={{ flex: 1, minWidth: 0, lineHeight: 1.2 }}>
+                <b>{nameOf(h.member)}</b>
+                <br />
+                <small>{hace(h.created_at)}</small>
+              </span>
+              <button className="hv-ic" type="button" onClick={close} aria-label="Cerrar"><X aria-hidden="true" /></button>
+            </div>
+          </div>
+          <div className="hv-pie">
+            <button className="btn hv-re" type="button" onClick={() => (me ? setResponder(true) : pedir?.())}>
+              <Reply aria-hidden="true" />
+              Responder con la tuya
+            </button>
+            {foto && <button className="btn btn-gh hv-b" type="button" onClick={() => void guardar()} aria-label="Bajar la foto"><Download aria-hidden="true" /></button>}
+            {h.member === me && <button className="btn btn-gh hv-b" type="button" onClick={() => void borrar()} aria-label="Borrar tu historia"><Trash2 aria-hidden="true" /></button>}
+          </div>
+        </div>
+      </div>
+      {responder && me && <Componer me={me} de={h} close={() => setResponder(false)} publicada={close} />}
+    </Capa>
+  );
+}
+
+/** La historia que se responde: chica en una esquina si hay foto nueva, protagonista si no. */
+function Original({ de, chica }: { de: { member: string; caption: string | null; photo: string | null } | null | undefined; chica: boolean }) {
+  return (
+    <figure className={`hv-o ${chica ? "chica" : ""}`}>
+      {de?.photo ? <img src={de.photo} alt={`Historia de ${nameOf(de.member)}`} draggable={false} /> : <span className="hv-o0">{de ? (de.caption ?? "Compartió una historia") : "Esta historia ya no está"}</span>}
+      {de && <figcaption><MemberChip id={de.member} size="xs" />{nameOf(de.member)}</figcaption>}
+    </figure>
+  );
+}
+
+function Componer({ me, de, close, publicada }: { me: string; de?: Historia; close: () => void; publicada?: () => void }) {
+  useAtras(close);
+  const { showToast } = useApp();
+  // El id se fija al abrir: reintentar con mala señal no publica dos veces.
+  const [id] = useState(uid);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const subir = useSubirHistoria();
+  const del = useBorrarHistoria();
+  const orig = useHistoriaOriginal(de?.id ?? null).data;
+
+  const elegir = async (input: HTMLInputElement) => {
+    const f = input.files?.[0];
+    if (!f) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      setPhoto((await compress(f, 1440)).photo);
+    } catch {
+      setErr("No se pudo leer la foto. Probá con otra.");
+    }
+    setBusy(false);
+    input.value = "";
+  };
+  const publicar = async () => {
+    setErr(null);
+    try {
+      await subir.mutateAsync({ id, member: me, photo, caption: text.trim().slice(0, 140) || null, reply_to: de?.id ?? null });
+      haptic([15, 40, 25]);
+      showToast(de ? "Respuesta publicada" : "Historia publicada", () => del.mutate({ id }));
+      close();
+      publicada?.();
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  };
+  const puede = (photo || de) && !busy && !subir.isPending;
+  return (
+    <Capa>
+      <div className="hv hc" role="dialog" aria-modal="true" aria-label={de ? `Responder a ${nameOf(de.member)}` : "Nueva historia"}>
+        <div className="hv-caja">
+          <div className="hv-foto" key={photo ? "foto" : "vacia"}>
+            {photo && <img src={photo} alt="Tu foto" />}
+            {de && <Original de={orig ?? null} chica={!!photo} />}
+            {!photo && !de && (
+              <div className="hc-0">
+                <span className="hc-cam"><Camera size={44} aria-hidden="true" /></span>
+                <b className="hd">Tu historia</b>
+                <span>La ve todo el grupo por 24 horas.</span>
+              </div>
+            )}
+          </div>
+          <div className="hv-top">
+            <div className="row">
+              <span className="hd" style={{ flex: 1, fontSize: 16 }}>{de ? `Respondé a ${nameOf(de.member)}` : "Nueva historia"}</span>
+              <button className="hv-ic" type="button" onClick={close} aria-label="Cerrar"><X aria-hidden="true" /></button>
+            </div>
+          </div>
+          <form
+            className="hc-pie"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (puede) void publicar();
+            }}
+          >
+            {err && <div className="err" role="alert">{err}</div>}
+            {(photo || de) && <input className="field" value={text} onChange={(e) => setText(e.target.value)} maxLength={140} placeholder="Escribí algo (opcional)" aria-label="Texto" />}
+            <div className="row" style={{ gap: 8 }}>
+              <label className={`btn ${photo || de ? "btn-gh hv-b" : "hv-re"} ${busy ? "is-busy" : ""}`} aria-label="Sacar foto">
+                <Camera aria-hidden="true" />
+                {!photo && !de && (busy ? "Preparando…" : "Sacar foto")}
+                <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => void elegir(e.currentTarget)} />
+              </label>
+              <label className={`btn btn-gh ${photo || de ? "hv-b" : ""} ${busy ? "is-busy" : ""}`} style={photo || de ? undefined : { flex: 1 }} aria-label="Subir una foto del celular">
+                <ArrowUpFromLine aria-hidden="true" />
+                {!photo && !de && "Subir"}
+                <input type="file" accept="image/*" hidden onChange={(e) => void elegir(e.currentTarget)} />
+              </label>
+              {(photo || de) && (
+                <button className="btn hv-re" type="submit" disabled={!puede}>
+                  <Send aria-hidden="true" />
+                  {subir.isPending ? "Subiendo…" : busy ? "Preparando…" : "Publicar"}
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+      </div>
+    </Capa>
+  );
+}

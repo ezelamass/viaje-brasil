@@ -42,9 +42,11 @@ function draw(src: ImageBitmap | HTMLImageElement, max: number, square: boolean,
   return c.toDataURL("image/jpeg", quality);
 }
 
-export async function compress(file: File): Promise<{ photo: string; thumb: string }> {
+/** `max`: lado largo en px. 1080 alcanza para una tarjeta; las historias van a pantalla completa (1440). */
+export async function compress(file: File, max = 1080): Promise<{ photo: string; thumb: string }> {
   const img = await load(file);
-  let photo = draw(img, 1080, false, 0.72);
+  let photo = draw(img, max, false, 0.72);
+  if (photo.length > 560_000 && max > 1080) photo = draw(img, 1080, false, 0.72);
   // Límite de la base: 600 000 caracteres. Si una foto muy cargada se pasa, se achica.
   if (photo.length > 560_000) photo = draw(img, 800, false, 0.62);
   const thumb = draw(img, 240, true, 0.7);

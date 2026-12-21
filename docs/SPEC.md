@@ -251,5 +251,23 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 - **¿Quién sos?**: tarjetas con foto grande que reparten el alto de la pantalla.
 - **ARQ**: botón a la tienda del celular (App Store en iPhone/iPad, Google Play en Android, los dos en la compu).
 - **Diccionario**: botón de sonido que dice la palabra en portugués (voz del celular, pt-BR). Si falla la carga, se reintenta al escribir o al volver la señal.
+- **Desafío misterioso**: arranca tapado (¿con quién? + ¿con qué?). «Desbloquear» hace temblar los casilleros y gira una ruleta: sale la persona, después el objeto raro que tiene que estar en la foto, y confetti. Se guarda por día y persona en el celular (`lib/desbloqueo.ts`); en modo prueba solo en memoria, para no arruinar la sorpresa. Hasta desbloquear no se listan las duplas de los demás.
 - **Desafío**: «Subir» con flecha en vez de «Galería»; los ids se fijan con la foto para que un reintento complete los puntos en vez de chocar con «ya lo cumplió».
 - **Caras «tarjeta» (propuesta B)**: cuadrado redondeado con borde de tinta, sombra dura y franja del color del equipo abajo; muestra más cara que el círculo. Para elegir personas (gasto, juegos) son tarjetas con foto 4:5 y nombre, con ✓ las elegidas y en gris las que no. La clave de caché de fotos lleva versión (`["photos", 2]`): al cambiar fotos se sube y los celus las bajan de nuevo.
+
+## 20. La casa y la versión de escritorio
+
+- **Detalles de la casa** (`screens/Casa.tsx`): desde la tarjeta de Airbnb de la previa. Reglas, datos útiles, camas, qué hay y 63 fotos por ambiente, sacado de la publicación pública. Vive en `viaje.casa` y `viaje.casa_fotos` (`db/viaje-casa.sql`), no en el repo; sin dirección, coordenadas ni link a la publicación.
+- Las miniaturas se piden por ambiente cuando están por verse y la foto grande al abrirla (con las de al lado precargadas). No se persisten: `PESADAS` en `data/hooks.ts`.
+- **Escritorio**: solo la bienvenida, la previa y la casa se adaptan (≥ 900 px). El viaje es de celular y queda en una columna de 480 px.
+- **Atrás del celular** (`lib/atras.ts`): cierra la foto o la pantalla abierta en vez de salir de la app.
+
+## 21. Historias, planes con fotos y carrusel de la previa
+
+- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira arriba de la previa y de Hoy. Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
+- **Qué viste** queda en cada celular (`viaje.historias.vistas`).
+- **Planes en la previa** (`components/Planes.tsx`): agregar, historial con quién y cuándo, y detalle al expandir. Los del itinerario original no tienen autor y no entran al historial. Hasta 4 fotos por plan (`viaje.plan_fotos`), también en Plan durante el viaje.
+- **Quién sos en la previa**: mirar no pide nada; se pregunta al cargar algo y sigue donde estaba.
+- **Dónde van las fotos**: en el esquema `viaje` como data URL, igual que los desafíos. Bunny queda afuera: la única cuenta en uso es la de Vento, que no se toca, y subir exige una clave secreta que no puede ir en el front. `storage` de Chess también está fuera de alcance.
+- **Velocidad**: las listas viajan sin imágenes; cada foto se comprime en el celular, se baja una sola vez y las que siguen se precargan. No se persisten en localStorage (`PESADAS`).
+- **Carrusel** (`components/Funciones.tsx`): 10 escenas con `transform`/`opacity` que se mueven solo a la vista. SQL en `db/viaje-historias.sql`.

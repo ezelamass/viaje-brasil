@@ -4,6 +4,7 @@ import { ClimaCard } from "../components/Clima";
 import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
 import { wrappedOpen } from "../lib/wrapped";
+import Historias from "../components/Historias";
 import Cotizador from "../components/Cotizador";
 import Dicionario from "../components/Dicionario";
 import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
@@ -56,6 +57,7 @@ export default function Hoy() {
       <Header kicker={kicker} title="Hoje" mark />
       <main className="body stg">
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
+        <Historias />
         <Cotizador />
         <Dicionario />
         {loading ? (

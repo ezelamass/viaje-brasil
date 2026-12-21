@@ -54,6 +54,15 @@ export function range(from: string, to: string): string[] {
   return out;
 }
 
+/** Cuándo pasó algo, corto: "recién", "hace 5 min", "hace 3 h", "Lun 21 dic". */
+export function hace(iso: string, now = Date.now()): string {
+  const min = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (min < 1) return "recién";
+  if (min < 60) return `hace ${min} min`;
+  if (min < 24 * 60) return `hace ${Math.floor(min / 60)} h`;
+  return long(todayISO(new Date(iso)));
+}
+
 export type TripDay = { block: number; day: string };
 
 /**

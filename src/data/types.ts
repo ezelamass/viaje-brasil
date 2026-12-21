@@ -49,3 +49,25 @@ export type Point = { id: string; team_id: TeamId; amount: number; reason: strin
 export type VoteStatus = { meal_id: string; voter: string };
 export type VoteResult = { team_id: TeamId; average: number; votes: number };
 export type { Win } from "../lib/games";
+
+type CasaDato = { icon: string; title: string; body: string };
+/** Detalles de la casa (viaje.casa.data). */
+export type Casa = {
+  titulo: string;
+  barrio: string;
+  numeros: [string, string][];
+  intro: string;
+  anfitriona: string;
+  claves: CasaDato[];
+  sirve: CasaDato[];
+  camas: [string, string][];
+  camasNota: string;
+  servicios: [string, string[]][];
+  no: string[];
+  extra: string[];
+};
+export type CasaFoto = { id: number; room: string; w: number; h: number };
+
+export type PlanFoto = { id: string; plan_id: string };
+/** Historia de 24 h. Sin foto solo si comparte otra (`reply_to`). La imagen se pide aparte. */
+export type Historia = { id: string; member: string; caption: string | null; reply_to: string | null; con_foto: boolean; created_at: string };

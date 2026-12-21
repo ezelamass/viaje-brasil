@@ -72,7 +72,13 @@ function Main() {
   const { me, tab, go, toast, hideToast } = useApp();
   const trip = useTrip();
   // Antes del 3 de enero no hay nada que cargar: solo la previa, sin "quién sos" ni pestañas.
-  if (isPrevia(todayISO(), trip.data?.start_date)) return <Previa />;
+  if (isPrevia(todayISO(), trip.data?.start_date)) 
+    return (
+      <>
+        <Previa />
+        {toast && <Toast key={toast.id} toast={toast} hide={hideToast} />}
+      </>
+    );
   if (!me) return <Quien />;
   const Screen = { hoy: Hoy, plan: Plan, gastos: Gastos, comida: Comida, equipos: Equipos }[tab];
   return (

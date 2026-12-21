@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { BedDouble, Car, Clock, Info as InfoIcon, Luggage, MapPin, ExternalLink, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BedDouble, Car, Clock, House, Info as InfoIcon, Luggage, MapPin, ExternalLink, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
 import { BrandTile, Header, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
 import { ClimaChip } from "../components/Clima";
 import { useDays, useInfo, usePlans, useTrip } from "../data/hooks";
@@ -7,6 +7,12 @@ import { long, todayISO } from "../lib/days";
 import { dayOfBlock, sortPlans } from "../lib/derive";
 import { countdown, startMs } from "../lib/previa";
 import { useApp } from "../state";
+import Casa from "./Casa";
+import Quien from "./Quien";
+import Funciones from "../components/Funciones";
+import Historias from "../components/Historias";
+import Planes from "../components/Planes";
+import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
 import { VerApp, enPrueba } from "../components/Prueba";
 import { DescargarArq } from "../components/Tienda";
@@ -17,7 +23,16 @@ const ICONS: Record<string, LucideIcon> = { plane: Plane, home: BedDouble, clock
 
 /** Antes del 3 de enero la app es solo esto: cuenta regresiva, chat del Airbnb, datos clave e itinerario. */
 export default function Previa() {
-  const { online } = useApp();
+  const { online, me } = useApp();
+  const [casa, setCasa] = useState(false);
+  // Mirar no pide nada; recién al cargar algo se pregunta quién sos, y al volver sigue donde estaba.
+  const [pide, setPide] = useState<"plan" | "historia" | "cambio" | null>(null);
+  const antes = useRef(me);
+  useEffect(() => {
+    if (antes.current && !me) setPide("cambio"); // tocó su cara en el encabezado
+    antes.current = me;
+  }, [me]);
+  const listo = () => setPide(null);
   const trip = useTrip();
   const days = useDays();
   const plans = usePlans();
@@ -31,25 +46,45 @@ export default function Previa() {
   const blocks = [...d].sort((a, b) => a.block - b.block).map((x) => ({ ...x, plans: sortPlans(list.filter((p) => p.block === x.block)) }));
   const ideas = sortPlans(list.filter((p) => p.block == null));
 
+  if (pide && !me) return <Quien back={listo} />;
+  if (casa) return <Casa back={() => setCasa(false)} />;
+
   return (
     <>
       <Header kicker={long(today)} title="Floripa" mark />
-      <main className="body stg" style={{ paddingBottom: 40 }}>
+      <main className="body stg previa">
+        <Historias inicio={pide === "historia"} pedir={() => setPide("historia")} listo={listo} />
+        {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
+        <div className="pv">
+        <div className="pv-a">
         {!enPrueba() && <VerApp />}
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Countdown target={target} flight={!!trip.data?.departs_at} />
-        {trip.data?.chat_url && (
-          <a className="card chat" href={trip.data.chat_url} target="_blank" rel="noreferrer">
+        <section className="card chat" aria-label="La casa">
+          <div className="row" style={{ gap: 12 }}>
             <BrandTile brand="airbnb" size={46} />
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span className="hd" style={{ fontSize: 17, display: "block" }}>Unite al viaje en Airbnb</span>
-              <span style={{ fontSize: 13, opacity: 0.85 }}>Check-in, mensajes de la casa y todo lo del alojamiento. Esta tarjeta se va el 3 de enero.</span>
+              <span className="hd" style={{ fontSize: 17, display: "block" }}>La casa en Airbnb</span>
+              <span style={{ fontSize: 13, opacity: 0.9 }}>Unite al viaje para ver el check-in y los mensajes, o mirá acá las fotos y las reglas.</span>
             </span>
-            <ExternalLink size={20} aria-hidden="true" style={{ flex: "none" }} />
-          </a>
-        )}
+          </div>
+          <div className="chat-btns">
+            <button className="btn chat-ver" type="button" onClick={() => setCasa(true)}>
+              <House aria-hidden="true" />
+              Ver detalles de la casa
+            </button>
+            {trip.data?.chat_url && (
+              <a className="btn btn-gh" href={trip.data.chat_url} target="_blank" rel="noreferrer">
+                Unirme al viaje
+                <ExternalLink aria-hidden="true" />
+              </a>
+            )}
+          </div>
+        </section>
+        <Planes inicio={pide === "plan"} pedir={() => setPide("plan")} listo={listo} />
+        </div>
         {(info.data ?? []).length > 0 && (
-          <section className="col" style={{ gap: 10 }} aria-label="Datos clave">
+          <section className="col pv-info" style={{ gap: 10 }} aria-label="Datos clave">
             <h2 className="hd sec">Lo importante</h2>
             {info.data!.map((x) => {
               const I = ICONS[x.icon] ?? InfoIcon;
@@ -68,8 +103,12 @@ export default function Previa() {
             })}
           </section>
         )}
-        <section className="col" style={{ gap: 10 }} aria-label="Itinerario">
+        </div>
+        <div className="pv">
+        <Funciones />
+        <section className="col pv-it" style={{ gap: 10 }} aria-label="Itinerario">
           <h2 className="hd sec">Itinerario</h2>
+          <div className="pv-dias">
           {!days.data && days.isPending ? (
             <Skeleton blocks={[90, 90, 90]} />
           ) : (
@@ -94,7 +133,9 @@ export default function Previa() {
               )}
             </>
           )}
+          </div>
         </section>
+        </div>
       </main>
     </>
   );
@@ -108,6 +149,7 @@ function PlanRow({ p }: { p: Plan }) {
         <span style={{ fontWeight: 700, lineHeight: 1.25 }}>{p.title}</span>
         <Pills p={p} />
       </div>
+      <PlanMini planId={p.id} />
     </div>
   );
 }

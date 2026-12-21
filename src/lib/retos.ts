@@ -1,7 +1,8 @@
 // Desafío de foto del día. Sin React y sin azar real: todos los celulares calculan
 // las mismas duplas y los mismos desafíos a partir de la fecha, sin pedirle nada a la base.
 
-export type Reto = { slug: string; text: string };
+/** `name` va debajo del dibujo; `text` completa "Foto con Juan y …". */
+export type Reto = { slug: string; emoji: string; name: string; text: string };
 export type Pair = { a: string; b: string; reto: Reto };
 export type RetoRow = { id: string; day: string; member: string; partner: string; slug: string; thumb: string; created_at: string; deleted_at: string | null };
 
@@ -9,34 +10,37 @@ export type RetoRow = { id: string; day: string; member: string; partner: string
 export const RETO_POINTS = 3;
 export const RETO_GAME = "Desafío del día";
 
-// Se leen como "Vos y Juan: <texto>". Todos piden a los dos en la foto.
+// La foto lleva a los dos de la dupla y algo raro. Se leen "Foto con Juan y <text>".
+// Todo se consigue en la casa, la playa o un súper: si no se puede hacer ese día, no es divertido.
 export const RETOS: Reto[] = [
-  { slug: "caipi", text: "brindando con una caipirinha" },
-  { slug: "ola", text: "saltando una ola al mismo tiempo" },
-  { slug: "coco", text: "tomando de un coco" },
-  { slug: "local", text: "con un brasilero que no conozcan" },
-  { slug: "estatua", text: "imitando una estatua o un cartel" },
-  { slug: "cima", text: "en lo más alto de una trilha" },
-  { slug: "piramide", text: "en una pirámide humana de 4 o más" },
-  { slug: "perro", text: "con un perro de la playa" },
-  { slug: "atardecer", text: "de espaldas, mirando el atardecer" },
-  { slug: "nuevo", text: "comiendo algo que nunca probaron" },
-  { slug: "verdeamarelo", text: "con algo verde y amarillo" },
-  { slug: "aire", text: "saltando, los dos en el aire" },
-  { slug: "cocina", text: "cocinando para su equipo" },
-  { slug: "vendedor", text: "con un vendedor de playa" },
-  { slug: "misma-cara", text: "haciendo exactamente la misma cara" },
-  { slug: "arena", text: "con uno enterrado en la arena" },
-  { slug: "barco", text: "arriba de un barco o una lancha" },
-  { slug: "camiseta", text: "con alguien con la camiseta de Brasil" },
-  { slug: "acai", text: "compartiendo un açaí" },
-  { slug: "portugues", text: "con un cartel en portugués que les dé risa" },
-  { slug: "otro-equipo", text: "con alguien de cada equipo" },
-  { slug: "pose-90", text: "recreando una foto de los 90" },
-  { slug: "dormido", text: "con alguien dormido (y sin que se despierte)" },
-  { slug: "mapa", text: "señalando un lugar en un mapa del viaje" },
-  { slug: "fiesta", text: "bailando en una fiesta o un bar" },
-  { slug: "bicho", text: "con un bicho que no sea un perro" },
+  { slug: "cartel", emoji: "🪧", name: "Cartel raro", text: "un cartel en portugués que diga algo raro" },
+  { slug: "zapatilla", emoji: "👟", name: "Zapatilla", text: "una zapatilla pegada a la cara, como si fuera un teléfono" },
+  { slug: "bebida", emoji: "🍾", name: "Bebida misteriosa", text: "una botella de una bebida brasilera que no conozcan" },
+  { slug: "ojota", emoji: "🩴", name: "Ojota", text: "una ojota de sombrero" },
+  { slug: "coco", emoji: "🥥", name: "Coco", text: "un coco con cara dibujada" },
+  { slug: "anana", emoji: "🍍", name: "Ananá", text: "un ananá con anteojos de sol" },
+  { slug: "sandia", emoji: "🍉", name: "Sandía", text: "una sandía en brazos, como si fuera un bebé" },
+  { slug: "banana", emoji: "🍌", name: "Banana", text: "una banana cada uno, en plena llamada" },
+  { slug: "papel", emoji: "🧻", name: "Papel higiénico", text: "un rollo de papel higiénico de trofeo" },
+  { slug: "sarten", emoji: "🍳", name: "Sartén", text: "una sartén de raqueta, en pleno partido" },
+  { slug: "escoba", emoji: "🧹", name: "Escoba", text: "una escoba de guitarra, en pleno recital" },
+  { slug: "balde", emoji: "🪣", name: "Balde", text: "un balde en la cabeza" },
+  { slug: "snack", emoji: "🍿", name: "Snack raro", text: "un snack con un sabor que en Argentina no existe" },
+  { slug: "fruta", emoji: "🥭", name: "Fruta desconocida", text: "una fruta que no sepan cómo se llama" },
+  { slug: "salsa", emoji: "🌶️", name: "Picante", text: "la salsa más picante que encuentren (y la cara de probarla)" },
+  { slug: "camiseta", emoji: "👕", name: "Camiseta de Brasil", text: "un desconocido con la camiseta de Brasil" },
+  { slug: "vendedor", emoji: "🍢", name: "Vendedor de playa", text: "un vendedor de playa y lo que vende" },
+  { slug: "perro", emoji: "🐕", name: "Perro ajeno", text: "un perro que no sea de ustedes" },
+  { slug: "inflable", emoji: "🛟", name: "Inflable", text: "un inflable ridículo" },
+  { slug: "sombrilla", emoji: "⛱️", name: "Sombrilla", text: "una sombrilla abierta en un lugar donde no va" },
+  { slug: "peluche", emoji: "🧸", name: "Peluche", text: "un peluche o muñeco que encuentren por ahí" },
+  { slug: "estatua", emoji: "🗿", name: "Estatua", text: "una estatua, copiándole la pose" },
+  { slug: "carrito", emoji: "🛒", name: "Carrito", text: "un carrito de súper, uno adentro" },
+  { slug: "real", emoji: "💵", name: "Billete", text: "un billete de real en la frente" },
+  { slug: "anteojos", emoji: "🕶️", name: "Anteojos", text: "los anteojos más feos de la feria" },
+  { slug: "gorro", emoji: "👒", name: "Sombrero", text: "un sombrero que le pidan prestado a alguien" },
+  { slug: "espuma", emoji: "🧴", name: "Protector", text: "bigotes hechos con protector solar" },
+  { slug: "hielo", emoji: "🧊", name: "Hielo", text: "un hielo cada uno en la boca" },
 ];
 
 const bySlug = new Map(RETOS.map((r) => [r.slug, r]));

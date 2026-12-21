@@ -161,3 +161,99 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .dic-voz{grid-row:1 / span 2;grid-column:3;align-self:center;width:42px;height:42px;border-radius:12px;border:2px solid var(--ink);background:var(--amar);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink);cursor:pointer;transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease)}
 .dic-voz svg{width:20px;height:20px}
 .dic-voz:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+
+/* ---------- Desafío del día: casilleros misteriosos ---------- */
+.mist{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:8px;align-items:start}
+.mist-col{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.mist-caja{--c:var(--verde);position:relative;width:100%;height:clamp(118px,19vh,150px);border:2px solid var(--ink);border-radius:20px;background:var(--azul);box-shadow:4px 4px 0 var(--ink);overflow:hidden}
+.mist-caja.dos{background:var(--verde)}
+.mist-caja.lista{background:#fff}
+.eq-azul{--c:var(--azul)}.eq-verde{--c:var(--verde)}.eq-amarillo{--c:var(--amar)}
+/* La franja de equipo aparece recién al frenar: antes delataría a la persona. */
+.mist-caja.lista:not(.dos)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--c);animation:franja var(--m-medio) var(--ease) backwards}
+.mist-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 64px var(--hfont);color:var(--amar);animation:flota 2.4s ease-in-out infinite}
+.dos .mist-q{animation-delay:-1.2s}
+.mist-in{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 34px var(--hfont);color:var(--ink);background:var(--sand2)}
+.mist-in img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.mist-in.emo{font-size:72px;line-height:1;background:#fff}
+.gira .mist-in{animation:rodillo 90ms linear}
+.lista .mist-in{animation:cae var(--m-largo) var(--ease-pop)}
+.mist-caja.lista{animation:golpe var(--m-largo) var(--ease-pop)}
+.mist-caja.tiembla{animation:tiembla 130ms linear infinite}
+.mist-n{font-weight:800;font-size:14px;text-align:center;line-height:1.2}
+.mist-mas{width:22px;height:22px;margin-top:clamp(48px,calc(9.5vh - 11px),64px)}
+.mist-btn{position:relative;overflow:hidden}
+.mist-btn:not(.va)::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:brillo 2.8s var(--ease) infinite}
+.mist-btn.va{opacity:1}
+.mist-btn.va svg{animation:golpe var(--m-largo) var(--ease-pop)}
+.reto-abre{animation:rise var(--m-largo) var(--ease) backwards}
+@keyframes flota{0%,100%{transform:translateY(3px) rotate(-5deg)}50%{transform:translateY(-4px) rotate(5deg)}}
+@keyframes tiembla{0%,100%{transform:translateX(-3px) rotate(-1.6deg)}50%{transform:translateX(3px) rotate(1.6deg)}}
+@keyframes rodillo{from{transform:translateY(-70%)}}
+@keyframes cae{from{transform:scale(1.35)}}
+@keyframes golpe{0%{transform:scale(.92)}55%{transform:scale(1.06)}}
+@keyframes franja{from{transform:scaleX(0)}}
+@keyframes brillo{0%,45%{left:-40%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.mist *,.mist-btn::after,.mist-btn svg,.reto-abre{animation:none!important}}
+
+/* ---------- Previa y casa ---------- */
+.body.previa{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+.pv,.pv-a,.pv-dias{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.chat{flex-direction:column;align-items:stretch;gap:14px}
+.chat-btns{display:flex;flex-direction:column;gap:10px}
+.chat-ver{background:var(--amar);color:var(--ink)}
+.casa p{margin:0;font-size:15px;line-height:1.5}
+.casa-tapa{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.casa-tapa>button:not(.pill),.casa-fila>button{padding:0;border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:var(--sand2);cursor:pointer;min-width:0;transition:transform var(--m-micro) var(--ease)}
+.casa-tapa>button:not(.pill):active,.casa-fila>button:active{transform:scale(.97)}
+.casa-tapa>button:not(.pill){aspect-ratio:1}
+.casa-tapa>button:first-child{grid-column:1/-1;aspect-ratio:4/3;border-radius:20px}
+.casa-tapa img,.casa-fila img{width:100%;height:100%;object-fit:cover;display:block;animation:fade var(--m-largo) var(--ease) backwards}
+.casa-todas{position:absolute;right:10px;top:10px;background:#fff}
+.casa-num{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}
+.casa-num>div{background:var(--accs);border:2px solid var(--ink);border-radius:12px;padding:8px 4px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.casa-num b{font-size:20px}.casa-num span{font-size:11px;font-weight:700;line-height:1.15}
+.casa-datos,.casa-serv{display:grid;gap:10px}
+.casa-dato{flex-direction:row;align-items:flex-start;gap:12px}
+.casa-dato.al .kic{background:var(--amar);color:var(--ink)}
+.casa-camas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+.casa-full{grid-column:1/-1}
+.casa-fila{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.casa-fila::-webkit-scrollbar{display:none}
+.casa-fila>button{height:190px;flex:none;scroll-snap-align:center}
+.casa-serv ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;font-size:14px;line-height:1.3}
+.casa-serv li{display:flex;gap:6px;align-items:flex-start}.casa-serv li svg{flex:none;margin-top:2px;color:var(--verde)}
+.casa-serv>.card:last-child ul{grid-template-columns:1fr}.casa-serv>.card:last-child svg{color:var(--mut)}
+.casa-visor{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.casa-visor>img{height:auto;width:auto;max-height:76%;min-height:0}
+.casa-nav{gap:18px;color:#fff}.casa-nav .pill{height:44px;width:44px;justify-content:center;padding:0}.casa-nav .pill:disabled{opacity:.3}
+.casa-nav .viewer-cap{min-width:150px}
+
+/* ---------- Compu: solo lo de antes del viaje (el viaje es de celular) ---------- */
+@media (min-width:900px){
+  .app:has(>.previa),.app:has(>.bv){max-width:none}
+  .app:has(>.previa){--lado:max(32px,calc((100vw - 1180px)/2))}
+  .app:has(>.previa)>.hdr{padding-left:var(--lado);padding-right:var(--lado)}
+  .body.previa{padding:24px var(--lado) 60px;gap:24px}
+  .body.previa:not(.casa){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;align-content:start;grid-auto-rows:max-content;gap:18px 28px}
+  .pv,.pv-a{gap:16px}
+  .body.previa>.hist{grid-column:1/-1}
+  .pv-it>.sec{margin-top:0}
+  .pv-dias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .pv .cd-n{font-size:38px}
+  .casa-tapa{grid-template-columns:2fr 1fr 1fr;grid-template-rows:repeat(2,205px);gap:10px}
+  .casa-tapa>button:first-child{grid-column:1;grid-row:1/3;aspect-ratio:auto}
+  .casa-tapa>button:not(.pill){aspect-ratio:auto}
+  .casa-todas{top:auto;bottom:14px;right:14px}
+  .casa-intro{padding:22px}.casa-intro p{max-width:75ch}
+  .casa-num{max-width:560px}
+  .casa-datos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .casa-camas{grid-template-columns:repeat(4,minmax(0,1fr));padding:20px}
+  .casa-serv{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+  .casa-fila{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:10px}
+  .casa-fila>button{height:220px}
+  .casa-visor>img{max-height:82%}
+  .bv-slide{align-items:center;text-align:center}
+  .bv-h{font-size:52px}.bv-p{font-size:19px;max-width:44ch}
+  .bv-foot{width:100%;max-width:420px;margin:0 auto}
+}

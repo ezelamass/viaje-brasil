@@ -1,9 +1,10 @@
 // Lectura y escritura. Sin Realtime: cada consulta se refresca cada 15 s con
 // la app visible y al volver a abrirla (brief §3). La caché se persiste en
 // localStorage, así que sin señal la app muestra lo último que vio.
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { db, unwrap } from "./supabase";
-import type { Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
+import type { Casa, CasaFoto, Historia, PlanFoto, Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
 import { fetchRate } from "../lib/rate";
 import { fetchClima } from "../lib/clima";
 import { RETO_GAME, RETO_POINTS, type RetoRow } from "../lib/retos";
@@ -25,10 +26,19 @@ export const K = {
   folders: ["folders"],
   retos: ["retos"],
   clima: ["clima"],
+  casa: ["casa"],
+  casaFotos: ["casaFotos"],
+  planFotos: ["planFotos"],
+  historias: ["historias"],
 } as const;
 
 /** Prefijo de las fotos grandes de los desafíos: NO se guardan en localStorage (no entran). */
 export const RETO_FOTO = "retoFoto";
+const CASA_THUMBS = "casaThumbs";
+const CASA_FOTO = "casaFoto";
+const IMG = "img";
+/** Consultas que no se persisten: localStorage tiene ~5 MB para todo. */
+export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG];
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -146,6 +156,142 @@ export const useRetoFoto = (id: string | null) =>
     refetchInterval: false,
     gcTime: 10 * 60_000,
   });
+
+// ---------- Fotos de planes e historias ----------
+// Las listas viajan sin imágenes (se refrescan cada 15 s); cada imagen se baja una sola vez.
+
+type ImgTabla = "plan_fotos" | "historias";
+const imagen = (tabla: ImgTabla, col: "photo" | "thumb", id: string | null | undefined) => ({
+  queryKey: [IMG, tabla, col, id],
+  queryFn: async () => {
+    const r = await unwrap<Record<string, string | null> | null>(db.from(tabla).select(col).eq("id", id!).is("deleted_at", null).maybeSingle() as never);
+    return r?.[col] ?? null;
+  },
+  staleTime: Infinity,
+  refetchInterval: false as const,
+  gcTime: 30 * 60_000,
+});
+export const useImagen = (tabla: ImgTabla, col: "photo" | "thumb", id: string | null | undefined) => useQuery({ ...imagen(tabla, col, id), enabled: !!id });
+/** Baja antes las que siguen, para que pasar sea instantáneo. */
+export function usePrecarga(tabla: ImgTabla, ids: string[]) {
+  const qc = useQueryClient();
+  const k = ids.join();
+  useEffect(() => {
+    for (const id of k ? k.split(",") : []) void qc.prefetchQuery(imagen(tabla, "photo", id));
+  }, [k, tabla, qc]);
+}
+
+export const usePlanFotos = () =>
+  useQuery({ queryKey: K.planFotos, queryFn: () => unwrap<PlanFoto[]>(db.from("plan_fotos").select("id,plan_id").is("deleted_at", null).order("created_at")) });
+
+export type FotoNueva = { id: string; photo: string; thumb: string };
+/** Guarda las fotos nuevas de un plan y da de baja las que se sacaron. Reintentar no duplica (ids del celular). */
+export function useGuardarPlanFotos() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (v: { planId: string; member: string | null; nuevas: FotoNueva[]; sacadas: string[] }) => {
+      // De a una: con señal de playa, varias subidas juntas se cortan todas.
+      for (const f of v.nuevas) {
+        await unwrap(db.from("plan_fotos").upsert({ ...f, plan_id: v.planId, member: v.member }, { onConflict: "id", ignoreDuplicates: true }));
+        qc.setQueryData(imagen("plan_fotos", "photo", f.id).queryKey, f.photo);
+        qc.setQueryData(imagen("plan_fotos", "thumb", f.id).queryKey, f.thumb);
+      }
+      if (v.sacadas.length) await unwrap(db.from("plan_fotos").update({ deleted_at: new Date().toISOString() }).in("id", v.sacadas));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: K.planFotos }),
+  });
+}
+
+const DIA_MS = 24 * 60 * 60_000;
+export const useHistorias = () =>
+  useQuery({
+    queryKey: K.historias,
+    queryFn: async () => {
+      const desde = new Date(Date.now() - DIA_MS).toISOString();
+      const base = () => db.from("historias").select("id,member,caption,reply_to,created_at").is("deleted_at", null).gte("created_at", desde).order("created_at");
+      type Fila = Omit<Historia, "con_foto">;
+      const [con, sin] = await Promise.all([unwrap<Fila[]>(base().not("photo", "is", null)), unwrap<Fila[]>(base().is("photo", null))]);
+      return [...con.map((r) => ({ ...r, con_foto: true })), ...sin.map((r) => ({ ...r, con_foto: false }))].sort((a, b) => a.created_at.localeCompare(b.created_at));
+    },
+  });
+
+/** La historia original de una respuesta: puede tener más de 24 h, por eso va aparte. */
+export const useHistoriaOriginal = (id: string | null) =>
+  useQuery({
+    queryKey: [IMG, "original", id],
+    enabled: !!id,
+    queryFn: () => unwrap<{ id: string; member: string; caption: string | null; photo: string | null } | null>(db.from("historias").select("id,member,caption,photo").eq("id", id!).is("deleted_at", null).maybeSingle()),
+    staleTime: Infinity,
+    refetchInterval: false,
+  });
+
+export type HistoriaInput = { id: string; member: string; photo: string | null; caption: string | null; reply_to: string | null };
+export function useSubirHistoria() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (v: HistoriaInput) => unwrap(db.from("historias").upsert(v, { onConflict: "id", ignoreDuplicates: true })),
+    onSuccess: (_d, { photo, ...v }) => {
+      qc.setQueryData(imagen("historias", "photo", v.id).queryKey, photo);
+      qc.setQueryData<Historia[]>(K.historias, (l) => [...(l ?? []).filter((x) => x.id !== v.id), { ...v, con_foto: !!photo, created_at: new Date().toISOString() }]);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: K.historias }),
+  });
+}
+export function useBorrarHistoria() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (v: { id: string; restore?: boolean }) => unwrap(db.from("historias").update({ deleted_at: v.restore ? null : new Date().toISOString() }).eq("id", v.id)),
+    onSuccess: (_d, v) => {
+      if (!v.restore) qc.setQueryData<Historia[]>(K.historias, (l) => (l ?? []).filter((x) => x.id !== v.id));
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: K.historias }),
+  });
+}
+
+// ---------- La casa (previa) ----------
+
+const QUIETA = { staleTime: 60 * 60_000, refetchInterval: false } as const;
+
+export const useCasa = () =>
+  useQuery({ queryKey: K.casa, queryFn: async () => (await unwrap<{ data: Casa }>(db.from("casa").select("data").eq("id", 1).single())).data, ...QUIETA });
+
+/** Lista de fotos sin las imágenes: alcanza para armar la grilla con las medidas justas. */
+export const useCasaFotos = () =>
+  useQuery({ queryKey: K.casaFotos, queryFn: () => unwrap<CasaFoto[]>(db.from("casa_fotos").select("id,room,w,h").order("sort")), ...QUIETA });
+
+/** Miniaturas de un ambiente, recién cuando está por verse. */
+export const useCasaThumbs = (ids: number[], on: boolean) =>
+  useQuery({
+    queryKey: [CASA_THUMBS, ids.join()],
+    enabled: on && ids.length > 0,
+    queryFn: async () => {
+      const rows = await unwrap<{ id: number; thumb: string }[]>(db.from("casa_fotos").select("id,thumb").in("id", ids));
+      return Object.fromEntries(rows.map((r) => [r.id, r.thumb])) as Record<number, string>;
+    },
+    staleTime: Infinity,
+    refetchInterval: false,
+  });
+
+const casaFoto = (id: number | undefined) => ({
+  queryKey: [CASA_FOTO, id],
+  queryFn: async () => (await unwrap<{ photo: string }>(db.from("casa_fotos").select("photo").eq("id", id!).single())).photo,
+  staleTime: Infinity,
+  refetchInterval: false as const,
+  gcTime: 10 * 60_000,
+});
+export const useCasaFoto = (id: number | undefined) => useQuery({ ...casaFoto(id), enabled: id != null });
+/** Deja lista la foto de al lado, así pasar es instantáneo. */
+export function usePrecargaCasa(ids: (number | undefined)[]) {
+  const qc = useQueryClient();
+  const k = ids.join();
+  useEffect(() => {
+    for (const id of ids) if (id != null) void qc.prefetchQuery(casaFoto(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k, qc]);
+}
 
 export type RetoInput = { id: string; partnerWin: string; day: string; member: string; partner: string; slug: string; photo: string; thumb: string };
 

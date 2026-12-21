@@ -1,12 +1,14 @@
-import { useMemo, useRef, useState } from "react";
-import { ArrowUpFromLine, Camera, Check, ChevronRight, X } from "lucide-react";
-import { Header, MemberChip, Sheet, uid } from "../components/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpFromLine, Camera, Check, ChevronRight, Lock, LockOpen, Plus, X } from "lucide-react";
+import { Face, Header, MemberChip, Sheet, uid } from "../components/ui";
 import { errorText, useCompleteReto, useDays, useRetoFoto, useRetos, useUndoReto } from "../data/hooks";
 import { MEMBER_IDS, nameOf, teamOf } from "../data/roster";
 import { long, short, todayISO } from "../lib/days";
 import { compress } from "../lib/photo";
 import { celebrate } from "../lib/confetti";
-import { doneBy, pairOf, RETO_POINTS, retoOf, schedule, type Pair, type RetoRow } from "../lib/retos";
+import { doneBy, pairOf, RETO_POINTS, RETOS, retoOf, schedule, type Pair, type Reto, type RetoRow } from "../lib/retos";
+import { abrir, frenado, pasos, useAbierto } from "../lib/desbloqueo";
+import { haptic, reduced } from "../lib/motion";
 import { useApp } from "../state";
 
 /** El programa de desafíos de todo el viaje, igual en todos los celulares. */
@@ -22,8 +24,10 @@ export function RetoCard({ onOpen }: { onOpen?: () => void }) {
   const plan = useSchedule();
   const retos = useRetos().data ?? [];
   const mine = me ? pairOf(plan.get(today), me) : undefined;
+  const seen = useAbierto(today, me);
   if (!me || !mine) return null;
   const done = doneBy(retos, today, me, mine.partner);
+  const open = seen || !!done;
   return (
     <section className={`card reto ${done ? "ok" : ""}`} aria-label="Desafío de hoy">
       <div className="row between">
@@ -35,19 +39,100 @@ export function RetoCard({ onOpen }: { onOpen?: () => void }) {
           </button>
         )}
       </div>
-      <div className="row" style={{ alignItems: "flex-start" }}>
-        <div className="duo" aria-hidden="true">
-          <MemberChip id={me} size="" />
-          <MemberChip id={mine.partner} size="" />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="hd" style={{ fontSize: 17, lineHeight: 1.25 }}>
-            Foto con {nameOf(mine.partner)} {mine.reto.text}
+      {/* La clave reinicia la ruleta al cambiar de día o de persona. */}
+      <Misterio key={`${today}|${me}`} partner={mine.partner} reto={mine.reto} me={me} open={open} onOpen={() => abrir(today, me)} />
+      {open && (
+        <div className="reto-abre col" style={{ gap: 12 }}>
+          <div className="hd" style={{ fontSize: 18, lineHeight: 1.25, textAlign: "center" }}>
+            Foto con {nameOf(mine.partner)} y {mine.reto.text}
           </div>
+          {done ? <Done row={done} me={me} /> : <Upload me={me} partner={mine.partner} day={today} slug={mine.reto.slug} />}
+        </div>
+      )}
+    </section>
+  );
+}
+
+type Fase = "cerrado" | "tiembla" | "cara" | "cosa";
+const PASOS = 14;
+
+/**
+ * Los dos casilleros del día: con quién y con qué. Tapados, tiemblan al tocar «Desbloquear» y
+ * giran como una ruleta que frena: primero sale la persona, después el objeto, y confetti.
+ */
+function Misterio({ partner, reto, me, open, onOpen }: { partner: string; reto: Reto; me: string; open: boolean; onOpen: () => void }) {
+  const [fase, setFase] = useState<Fase>("cerrado");
+  const [cara, setCara] = useState<string | null>(null);
+  const [cosa, setCosa] = useState<Reto | null>(null);
+  const [tick, setTick] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false; // se fue de la pantalla: la ruleta se corta y queda tapado
+    };
+  }, []);
+
+  const girar = async <T,>(xs: T[], set: (x: T) => void) => {
+    for (let i = 0; i < xs.length; i++) {
+      if (!vivo.current) return;
+      set(xs[i]);
+      setTick((t) => t + 1);
+      haptic(i === xs.length - 1 ? [18, 30, 24] : 5);
+      await new Promise((r) => setTimeout(r, i === xs.length - 1 ? 420 : frenado(i, xs.length)));
+    }
+  };
+
+  const desbloquear = async () => {
+    if (fase !== "cerrado") return;
+    if (reduced()) return onOpen();
+    haptic([10, 40, 10, 40, 10]);
+    setFase("tiembla");
+    await new Promise((r) => setTimeout(r, 520));
+    if (!vivo.current) return;
+    setFase("cara");
+    await girar(pasos(MEMBER_IDS.filter((m) => m !== me), partner, PASOS), setCara);
+    if (!vivo.current) return;
+    setFase("cosa");
+    await girar(pasos(RETOS, reto, PASOS), setCosa);
+    if (!vivo.current) return;
+    onOpen();
+    const r = box.current?.getBoundingClientRect();
+    celebrate(r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }, 30);
+  };
+
+  const verCara = open ? partner : cara;
+  const verCosa = open ? reto : cosa;
+  const caraLista = open || fase === "cosa";
+  const giraCara = !open && fase === "cara";
+  const giraCosa = !open && fase === "cosa";
+  const caja = (gira: boolean, lista: boolean) => `mist-caja ${gira ? "gira" : ""} ${lista ? "lista" : ""} ${fase === "tiembla" && !open ? "tiembla" : ""}`;
+
+  return (
+    <>
+      <div className="mist" ref={box}>
+        <div className="mist-col">
+          <div className={`${caja(giraCara, caraLista)} eq-${teamOf(partner)}`} aria-hidden="true">
+            {verCara ? <span key={giraCara ? tick : "fin"} className="mist-in"><Face id={verCara} /></span> : <span className="mist-q">?</span>}
+          </div>
+          <span className="mist-n">{caraLista ? nameOf(partner) : "¿Con quién?"}</span>
+        </div>
+        <Plus className="mist-mas" strokeWidth={3.5} aria-hidden="true" />
+        <div className="mist-col">
+          <div className={`${caja(giraCosa, open)} dos`} aria-hidden="true">
+            {verCosa ? <span key={giraCosa ? tick : "fin"} className="mist-in emo">{verCosa.emoji}</span> : <span className="mist-q">?</span>}
+          </div>
+          <span className="mist-n">{open ? reto.name : "¿Con qué?"}</span>
         </div>
       </div>
-      {done ? <Done row={done} me={me} /> : <Upload me={me} partner={mine.partner} day={today} slug={mine.reto.slug} />}
-    </section>
+      {!open && (
+        <button className={`btn mist-btn ${fase === "cerrado" ? "" : "va"}`} onClick={desbloquear} disabled={fase !== "cerrado"} type="button">
+          {fase === "cerrado" ? <Lock aria-hidden="true" /> : <LockOpen aria-hidden="true" />}
+          {fase === "cerrado" ? "Desbloquear" : fase === "cosa" ? "¿Y con qué…?" : "¿Con quién te toca…?"}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -154,6 +239,10 @@ export default function Desafios({ back }: { back: () => void }) {
   const rows = retos.data ?? [];
   const [open, setOpen] = useState<RetoRow | null>(null);
   const pairs = plan.get(today) ?? [];
+  const mine = me ? pairOf(pairs, me) : undefined;
+  const seen = useAbierto(today, me);
+  // Con las otras cinco duplas a la vista, la tuya se saca por descarte: la lista espera.
+  const tapado = !!me && !!mine && !seen && !doneBy(rows, today, me, mine.partner);
   const byDay = [...new Set(rows.map((r) => r.day))].sort().reverse();
 
   return (
@@ -162,16 +251,20 @@ export default function Desafios({ back }: { back: () => void }) {
       <main className="body stg">
         <RetoCard />
         <p className="mut" style={{ margin: "0 2px", fontSize: 13.5, lineHeight: 1.45 }}>
-          Cada día el grupo se arma en duplas de equipos distintos, con un desafío por dupla. Una foto de los dos lo cumple: <b>+{RETO_POINTS} a cada uno</b> en la tabla individual.
+          Cada día te toca alguien de otro equipo y algo raro que tiene que salir en la foto. Con los dos y el objeto, está cumplido: <b>+{RETO_POINTS} a cada uno</b> en la tabla individual.
         </p>
         {pairs.length > 0 && (
           <>
             <h2 className="hd sec">Las duplas de hoy</h2>
+            {tapado ? (
+              <div className="mut" style={{ fontSize: 14, margin: "0 2px" }}>Desbloqueá tu desafío para ver qué les tocó a los demás.</div>
+            ) : (
             <div className="card" style={{ padding: "4px 14px", gap: 0 }}>
               {pairs.map((p) => (
                 <PairRow key={p.a} p={p} row={doneBy(rows, today, p.a, p.b)} me={me} onOpen={setOpen} />
               ))}
             </div>
+            )}
           </>
         )}
         <h2 className="hd sec">Fotos del viaje</h2>
@@ -208,7 +301,7 @@ function PairRow({ p, row, me, onOpen }: { p: Pair; row: RetoRow | undefined; me
         <div style={{ fontWeight: 700, fontSize: 14 }}>
           {nameOf(p.a)} y {nameOf(p.b)} {mine && <span className="pill" style={{ height: 20, fontSize: 11, padding: "0 6px" }}>Vos</span>}
         </div>
-        <div className="mut" style={{ fontSize: 13 }}>{p.reto.text}</div>
+        <div className="mut" style={{ fontSize: 13 }}>{p.reto.emoji} {p.reto.text}</div>
       </div>
       {row ? (
         <button className="thumb-btn" onClick={() => onOpen(row)} aria-label="Ver foto">
