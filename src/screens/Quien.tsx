@@ -1,4 +1,5 @@
-import { MEMBERS, TEAMS, initials } from "../data/roster";
+import { MEMBERS, TEAMS } from "../data/roster";
+import { Face } from "../components/ui";
 import { useApp } from "../state";
 
 export default function Quien() {
@@ -27,7 +28,7 @@ export default function Quien() {
                   style={{ border: 0, background: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, font: "700 13px Inter,sans-serif", color: "var(--ink)", cursor: "pointer", padding: "4px 0" }}
                 >
                   <span className={`chip ${t.cls}`} style={{ width: 60, height: 60, borderRadius: 30, fontSize: 20 }} aria-hidden="true">
-                    {initials(m.id)}
+                    <Face id={m.id} />
                   </span>
                   {m.name}
                 </button>

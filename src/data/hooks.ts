@@ -3,7 +3,7 @@
 // localStorage, así que sin señal la app muestra lo último que vio.
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { db, unwrap } from "./supabase";
-import type { Expense, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus } from "./types";
+import type { Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus } from "./types";
 import { fetchRate } from "../lib/rate";
 
 export const K = {
@@ -17,15 +17,37 @@ export const K = {
   voteStatus: ["voteStatus"],
   voteResults: ["voteResults"],
   rate: ["rate"],
+  photos: ["photos"],
+  info: ["info"],
 } as const;
 
 const num = (v: unknown) => (v == null ? null : Number(v));
+
+/** Fotos de perfil (data URL). Cambian casi nunca: no entran en el refresco de 15 s. */
+export const usePhotos = () =>
+  useQuery({
+    queryKey: K.photos,
+    queryFn: async () => {
+      const rows = await unwrap<{ id: string; photo: string }[]>(db.from("members").select("id,photo").not("photo", "is", null));
+      return Object.fromEntries(rows.map((r) => [r.id, r.photo])) as Record<string, string>;
+    },
+    staleTime: 6 * 60 * 60_000,
+    refetchInterval: false,
+  });
+
+/** Datos clave de la previa. Se cargan desde la base, la app solo los lee. */
+export const useInfo = () =>
+  useQuery({
+    queryKey: K.info,
+    queryFn: () => unwrap<Info[]>(db.from("info").select("id,sort,icon,title,body").order("sort").order("id")),
+    refetchInterval: 5 * 60_000,
+  });
 
 export const useTrip = () =>
   useQuery({
     queryKey: K.trip,
     queryFn: async () => {
-      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl").eq("id", 1).single());
+      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url").eq("id", 1).single());
       return { ...t, ars_per_brl: num(t.ars_per_brl) };
     },
   });

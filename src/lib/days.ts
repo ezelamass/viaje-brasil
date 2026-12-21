@@ -3,7 +3,19 @@
 
 export const TZ = "America/Sao_Paulo";
 
-export function todayISO(now = new Date()): string {
+/** Para probar la app en otra fecha: `?hoy=2027-01-05`. Solo cambia "hoy", no la hora real. */
+function forcedToday(): string | null {
+  if (typeof window === "undefined") return null;
+  const v = new URLSearchParams(window.location.search).get("hoy");
+  return v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
+}
+
+export function todayISO(now?: Date): string {
+  if (!now) {
+    const f = forcedToday();
+    if (f) return f;
+    now = new Date();
+  }
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 

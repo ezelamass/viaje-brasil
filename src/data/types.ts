@@ -1,7 +1,8 @@
 export type TeamId = "azul" | "verde" | "amarillo";
 export type Member = { id: string; name: string; team_id: TeamId };
 export type Team = { id: TeamId; name: string };
-export type Trip = { name: string; start_date: string | null; end_date: string | null; votes_reveal_at: string | null; ars_per_brl: number | null };
+export type Trip = { name: string; start_date: string | null; end_date: string | null; votes_reveal_at: string | null; ars_per_brl: number | null; chat_url: string | null };
+export type Info = { id: number; sort: number; icon: string; title: string; body: string };
 export type TripDay = { block: number; day: string };
 export type Period = "dia" | "manana" | "tarde" | "noche";
 export type Kind = "playa" | "trilha" | "barco" | "salida" | "otro";

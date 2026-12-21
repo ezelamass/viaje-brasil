@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, RefreshCw, TriangleAlert, WifiOff, Waves, Mountain, Ship, Music, Dices, type LucideIcon } from "lucide-react";
+import { usePhotos } from "../data/hooks";
 import { initials, teamCls, teamOf, nameOf, team } from "../data/roster";
 import type { Kind, TeamId } from "../data/types";
 import { useApp } from "../state";
@@ -27,7 +28,7 @@ export function Header({ kicker, title, back }: { kicker: string; title: string;
             onClick={() => setMe(null)}
             aria-label={`Sos ${nameOf(me)}, equipo ${team(teamOf(me))?.name}. Tocá para cambiar`}
           >
-            {initials(me)}
+            <Face id={me} />
           </button>
         )}
       </header>
@@ -36,10 +37,16 @@ export function Header({ kicker, title, back }: { kicker: string; title: string;
   );
 }
 
+/** Cara de un integrante: la foto si hay, si no las iniciales. El color del equipo queda en el borde. */
+export function Face({ id }: { id: string }) {
+  const src = usePhotos().data?.[id];
+  return src ? <img src={src} alt="" draggable={false} /> : <>{initials(id)}</>;
+}
+
 export function MemberChip({ id, size = "s", off, className = "" }: { id: string; size?: "" | "s" | "xs"; off?: boolean; className?: string }) {
   return (
     <span className={`chip ${size} ${teamCls(teamOf(id))} ${off ? "off" : ""} ${className}`} title={nameOf(id)} aria-label={nameOf(id)}>
-      {initials(id)}
+      <Face id={id} />
     </span>
   );
 }

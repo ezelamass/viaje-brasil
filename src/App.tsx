@@ -5,6 +5,10 @@ import Plan from "./screens/Plan";
 import Gastos from "./screens/Gastos";
 import Comida from "./screens/Comida";
 import Equipos from "./screens/Equipos";
+import Previa from "./screens/Previa";
+import { useTrip } from "./data/hooks";
+import { todayISO } from "./lib/days";
+import { isPrevia } from "./lib/previa";
 import { useApp, type Tab } from "./state";
 
 const NAV: { id: Tab; label: string; icon: typeof Sun }[] = [
@@ -17,6 +21,9 @@ const NAV: { id: Tab; label: string; icon: typeof Sun }[] = [
 
 export default function App() {
   const { me, tab, go, toast, hideToast } = useApp();
+  const trip = useTrip();
+  // Antes del 3 de enero no hay nada que cargar: solo la previa, sin "quién sos" ni pestañas.
+  if (isPrevia(todayISO(), trip.data?.start_date)) return <div className="app"><Previa /></div>;
   if (!me) return <div className="app"><Quien /></div>;
   const Screen = { hoy: Hoy, plan: Plan, gastos: Gastos, comida: Comida, equipos: Equipos }[tab];
   return (

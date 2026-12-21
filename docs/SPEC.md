@@ -143,3 +143,16 @@ Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursion
 | Una cotización de hace días, guardada en la caché, contaba como "en vivo" y podía pisar la de la base. | La de la caché vale una hora. Después manda `trip.ars_per_brl`, y la vieja nunca se escribe. |
 
 **Riesgo aceptado: el voto no tiene identidad.** Quien tenga la clave pública puede llamar `cast_vote` a nombre de otro. Es consecuencia directa de "sin login" (brief): entre 12 amigos, el costo de un PIN es mayor que el riesgo. Si alguien lo hace, se nota en `vote_status` (quién votó qué comida).
+
+## 9. Previa, fotos e ícono (después de la PR #1)
+
+- **Previa.** Mientras "hoy" en Brasil sea anterior a `trip.start_date`, la app muestra una sola pantalla, sin "¿Quién sos?" ni pestañas:
+  - cuenta regresiva a la medianoche del 3 de enero, hora de Brasil;
+  - tarjeta para unirse al chat del Airbnb (`trip.chat_url`);
+  - datos clave (`viaje.info`, solo lectura);
+  - itinerario por día.
+
+  El 3 de enero desaparece sola y aparece la app completa. Para probarla en otra fecha se usa `?hoy=2027-01-05`.
+- **Fotos.** Van en `viaje.members.photo`: data URL JPEG de 160 px, unos 5 KB. Están en la base y no en el repo porque el repo es público. Sin foto se ven las iniciales, y el color del equipo pasa al borde.
+- **Ícono.** Caipirinha, con una versión "maskable" con margen para Android.
+- **Esquema.** Los cambios están en `db/viaje-previa.sql`.

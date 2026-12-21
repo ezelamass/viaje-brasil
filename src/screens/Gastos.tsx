@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeftRight, ArrowRight, Calendar, Check, ChevronDown, Plus, RefreshCw, Trash2, Wallet, WifiOff } from "lucide-react";
-import { Empty, ErrorState, Header, MemberChip, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
+import { Empty, ErrorState, Face, Header, MemberChip, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
 import { errorText, useDeleteExpense, useExpenses, useRate, useSaveExpense } from "../data/hooks";
-import { MEMBERS, MEMBER_IDS, TEAMS, initials, membersOf, nameOf, teamCls, teamOf } from "../data/roster";
+import { MEMBERS, MEMBER_IDS, TEAMS, membersOf, nameOf, teamCls, teamOf } from "../data/roster";
 import type { Expense } from "../data/types";
 import { balances, settle, toBrlCents, type Transfer } from "../lib/balances";
 import { cap, long, short, todayISO } from "../lib/days";
@@ -288,7 +288,7 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
       <div className="row between">
         <span className="label">{transfer ? "Pagó" : "Pagó"}</span>
         <label className="pill" style={{ height: 44, position: "relative", gap: 8 }}>
-          <span className={`chip xs ${teamCls(teamOf(payer))}`} aria-hidden="true">{initials(payer)}</span>
+          <span className={`chip xs ${teamCls(teamOf(payer))}`} aria-hidden="true"><Face id={payer} /></span>
           {payer === me ? "Yo" : nameOf(payer)}
           <ChevronDown aria-hidden="true" />
           <select aria-label="Quién pagó" value={payer} onChange={(x) => setPayer(x.target.value)} style={{ position: "absolute", inset: 0, opacity: 0, width: "100%" }}>
@@ -315,7 +315,7 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
           <div style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 8, justifyItems: "center" }}>
             {MEMBERS.map((m) => (
               <button key={m.id} type="button" className={`chip s ${teamCls(m.team_id)} ${split.includes(m.id) ? "" : "off"}`} aria-pressed={split.includes(m.id)} aria-label={m.name} onClick={() => toggle(m.id)} style={{ width: 44, height: 44, borderRadius: 22 }}>
-                {initials(m.id)}
+                <Face id={m.id} />
               </button>
             ))}
           </div>

@@ -144,7 +144,7 @@ function DayTabs({ days, sel, today, onSel }: { days: TripDay[]; sel: Sel; today
   );
 }
 
-function Pills({ p }: { p: PlanT }) {
+export function Pills({ p }: { p: PlanT }) {
   const dur = durationLabel(p);
   const items = [
     dur && (
