@@ -10,6 +10,7 @@ import { AppProvider } from "./state";
 import "./index.css";
 import "./motion.css";
 import "./brand.css";
+import "./social.css";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 

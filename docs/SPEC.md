@@ -261,3 +261,13 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 - Las miniaturas se piden por ambiente cuando están por verse y la foto grande al abrirla (con las de al lado precargadas). No se persisten: `PESADAS` en `data/hooks.ts`.
 - **Escritorio**: solo la bienvenida, la previa y la casa se adaptan (≥ 900 px). El viaje es de celular y queda en una columna de 480 px.
 - **Atrás del celular** (`lib/atras.ts`): cierra la foto o la pantalla abierta en vez de salir de la app.
+
+## 21. Historias, planes con fotos y carrusel de la previa
+
+- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira arriba de la previa y de Hoy. Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
+- **Qué viste** queda en cada celular (`viaje.historias.vistas`).
+- **Planes en la previa** (`components/Planes.tsx`): agregar, historial con quién y cuándo, y detalle al expandir. Los del itinerario original no tienen autor y no entran al historial. Hasta 4 fotos por plan (`viaje.plan_fotos`), también en Plan durante el viaje.
+- **Quién sos en la previa**: mirar no pide nada; se pregunta al cargar algo y sigue donde estaba.
+- **Dónde van las fotos**: en el esquema `viaje` como data URL, igual que los desafíos. Bunny queda afuera: la única cuenta en uso es la de Vento, que no se toca, y subir exige una clave secreta que no puede ir en el front. `storage` de Chess también está fuera de alcance.
+- **Velocidad**: las listas viajan sin imágenes; cada foto se comprime en el celular, se baja una sola vez y las que siguen se precargan. No se persisten en localStorage (`PESADAS`).
+- **Carrusel** (`components/Funciones.tsx`): 10 escenas con `transform`/`opacity` que se mueven solo a la vista. SQL en `db/viaje-historias.sql`.

@@ -198,7 +198,7 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 
 /* ---------- Previa y casa ---------- */
 .body.previa{padding-bottom:calc(40px + env(safe-area-inset-bottom))}
-.pv,.pv-dias{display:flex;flex-direction:column;gap:12px;min-width:0}
+.pv,.pv-a,.pv-dias{display:flex;flex-direction:column;gap:12px;min-width:0}
 .card.chat{flex-direction:column;align-items:stretch;gap:14px}
 .chat-btns{display:flex;flex-direction:column;gap:10px}
 .chat-ver{background:var(--amar);color:var(--ink)}
@@ -235,8 +235,9 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
   .app:has(>.previa){--lado:max(32px,calc((100vw - 1180px)/2))}
   .app:has(>.previa)>.hdr{padding-left:var(--lado);padding-right:var(--lado)}
   .body.previa{padding:24px var(--lado) 60px;gap:24px}
-  .body.previa:not(.casa){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;gap:28px}
-  .pv{gap:16px}
+  .body.previa:not(.casa){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start;align-content:start;grid-auto-rows:max-content;gap:18px 28px}
+  .pv,.pv-a{gap:16px}
+  .body.previa>.hist{grid-column:1/-1}
   .pv-it>.sec{margin-top:0}
   .pv-dias{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
   .pv .cd-n{font-size:38px}

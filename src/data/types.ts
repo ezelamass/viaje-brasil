@@ -67,3 +67,7 @@ export type Casa = {
   extra: string[];
 };
 export type CasaFoto = { id: number; room: string; w: number; h: number };
+
+export type PlanFoto = { id: string; plan_id: string };
+/** Historia de 24 h. Sin foto solo si comparte otra (`reply_to`). La imagen se pide aparte. */
+export type Historia = { id: string; member: string; caption: string | null; reply_to: string | null; con_foto: boolean; created_at: string };

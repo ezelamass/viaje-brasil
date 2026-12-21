@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BedDouble, Camera, Car, Check, ChevronLeft, ChevronRight, CigaretteOff, Flame, Images, Info, KeyRound, Luggage, Moon, Shirt, ShowerHead, Users, Waves, X, type LucideIcon } from "lucide-react";
+import { BedDouble, Camera, Car, Check, CigaretteOff, Flame, Images, Info, KeyRound, Luggage, Moon, Shirt, ShowerHead, Users, Waves, X, type LucideIcon } from "lucide-react";
 import { ErrorState, Header, Skeleton } from "../components/ui";
 import { useCasa, useCasaFoto, useCasaFotos, useCasaThumbs, usePrecargaCasa } from "../data/hooks";
 import type { CasaFoto } from "../data/types";
+import { Visor } from "../components/Visor";
 import { useAtras } from "../lib/atras";
 
 const ICONS: Record<string, LucideIcon> = { moon: Moon, nosmoke: CigaretteOff, users: Users, camera: Camera, car: Car, waves: Waves, luggage: Luggage, key: KeyRound, shower: ShowerHead, flame: Flame, shirt: Shirt };
@@ -92,7 +93,7 @@ export default function Casa({ back }: { back: () => void }) {
           </section>
         )}
       </main>
-      {open != null && list[open] && <Visor list={list} i={open} go={setOpen} close={() => setOpen(null)} />}
+      {open != null && list[open] && <VisorCasa list={list} i={open} go={setOpen} close={() => setOpen(null)} />}
     </>
   );
 }
@@ -165,50 +166,10 @@ function Ambiente({ nombre, fotos, ver }: { nombre: string; fotos: CasaFoto[]; v
   );
 }
 
-function Visor({ list, i, go, close }: { list: CasaFoto[]; i: number; go: (i: number) => void; close: () => void }) {
-  useAtras(close);
+function VisorCasa({ list, i, go, close }: { list: CasaFoto[]; i: number; go: (i: number) => void; close: () => void }) {
   const f = list[i];
-  const mover = (d: number) => {
-    const j = i + d;
-    if (j >= 0 && j < list.length) go(j);
-  };
-  const big = useCasaFoto(f.id);
+  const big = useCasaFoto(f.id).data;
   const mini = useCasaThumbs(list.filter((x) => x.room === f.room).map((x) => x.id), true).data?.[f.id];
   usePrecargaCasa([list[i + 1]?.id, list[i - 1]?.id]);
-  const x0 = useRef<number | null>(null);
-  const cerrar = useRef<HTMLButtonElement>(null);
-  useEffect(() => cerrar.current?.focus(), []);
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") mover(1);
-      if (e.key === "ArrowLeft") mover(-1);
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("keydown", on);
-    return () => window.removeEventListener("keydown", on);
-  });
-  const src = big.data ?? mini;
-  return (
-    <div
-      className="viewer casa-visor"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${f.room}, foto ${i + 1} de ${list.length}`}
-      onPointerDown={(e) => (x0.current = e.clientX)}
-      onPointerCancel={() => (x0.current = null)}
-      onPointerUp={(e) => {
-        const dx = x0.current == null ? 0 : e.clientX - x0.current;
-        x0.current = null;
-        if (Math.abs(dx) > 40) mover(dx < 0 ? 1 : -1);
-      }}
-    >
-      <button ref={cerrar} className="pill viewer-x" aria-label="Cerrar" onClick={close}><X aria-hidden="true" /></button>
-      {src && <img key={f.id} src={src} alt={f.room} draggable={false} className={big.data ? "" : "blur"} style={{ aspectRatio: `${f.w}/${f.h}` }} />}
-      <div className="row casa-nav">
-        <button className="pill" onClick={() => mover(-1)} disabled={i === 0} aria-label="Anterior"><ChevronLeft aria-hidden="true" /></button>
-        <div className="viewer-cap" style={{ gap: 0 }}><b>{f.room}</b><span style={{ fontSize: 13, opacity: 0.8 }}>{i + 1} de {list.length}</span></div>
-        <button className="pill" onClick={() => mover(1)} disabled={i === list.length - 1} aria-label="Siguiente"><ChevronRight aria-hidden="true" /></button>
-      </div>
-    </div>
-  );
+  return <Visor src={big ?? mini} borrosa={!big} ratio={`${f.w}/${f.h}`} label={f.room} i={i} n={list.length} go={go} close={close} />;
 }

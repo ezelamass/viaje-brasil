@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BedDouble, Car, Clock, House, Info as InfoIcon, Luggage, MapPin, ExternalLink, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
 import { BrandTile, Header, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
 import { ClimaChip } from "../components/Clima";
@@ -8,6 +8,11 @@ import { dayOfBlock, sortPlans } from "../lib/derive";
 import { countdown, startMs } from "../lib/previa";
 import { useApp } from "../state";
 import Casa from "./Casa";
+import Quien from "./Quien";
+import Funciones from "../components/Funciones";
+import Historias from "../components/Historias";
+import Planes from "../components/Planes";
+import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
 import { VerApp, enPrueba } from "../components/Prueba";
 import { DescargarArq } from "../components/Tienda";
@@ -18,8 +23,16 @@ const ICONS: Record<string, LucideIcon> = { plane: Plane, home: BedDouble, clock
 
 /** Antes del 3 de enero la app es solo esto: cuenta regresiva, chat del Airbnb, datos clave e itinerario. */
 export default function Previa() {
-  const { online } = useApp();
+  const { online, me } = useApp();
   const [casa, setCasa] = useState(false);
+  // Mirar no pide nada; recién al cargar algo se pregunta quién sos, y al volver sigue donde estaba.
+  const [pide, setPide] = useState<"plan" | "historia" | "cambio" | null>(null);
+  const antes = useRef(me);
+  useEffect(() => {
+    if (antes.current && !me) setPide("cambio"); // tocó su cara en el encabezado
+    antes.current = me;
+  }, [me]);
+  const listo = () => setPide(null);
   const trip = useTrip();
   const days = useDays();
   const plans = usePlans();
@@ -33,14 +46,17 @@ export default function Previa() {
   const blocks = [...d].sort((a, b) => a.block - b.block).map((x) => ({ ...x, plans: sortPlans(list.filter((p) => p.block === x.block)) }));
   const ideas = sortPlans(list.filter((p) => p.block == null));
 
+  if (pide && !me) return <Quien back={listo} />;
   if (casa) return <Casa back={() => setCasa(false)} />;
 
   return (
     <>
       <Header kicker={long(today)} title="Floripa" mark />
       <main className="body stg previa">
-        {/* En compu son dos columnas; en el celu, una sola tira. */}
+        <Historias inicio={pide === "historia"} pedir={() => setPide("historia")} listo={listo} />
+        {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
+        <div className="pv-a">
         {!enPrueba() && <VerApp />}
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Countdown target={target} flight={!!trip.data?.departs_at} />
@@ -65,8 +81,10 @@ export default function Previa() {
             )}
           </div>
         </section>
+        <Planes inicio={pide === "plan"} pedir={() => setPide("plan")} listo={listo} />
+        </div>
         {(info.data ?? []).length > 0 && (
-          <section className="col" style={{ gap: 10 }} aria-label="Datos clave">
+          <section className="col pv-info" style={{ gap: 10 }} aria-label="Datos clave">
             <h2 className="hd sec">Lo importante</h2>
             {info.data!.map((x) => {
               const I = ICONS[x.icon] ?? InfoIcon;
@@ -86,6 +104,8 @@ export default function Previa() {
           </section>
         )}
         </div>
+        <div className="pv">
+        <Funciones />
         <section className="col pv-it" style={{ gap: 10 }} aria-label="Itinerario">
           <h2 className="hd sec">Itinerario</h2>
           <div className="pv-dias">
@@ -115,6 +135,7 @@ export default function Previa() {
           )}
           </div>
         </section>
+        </div>
       </main>
     </>
   );
@@ -128,6 +149,7 @@ function PlanRow({ p }: { p: Plan }) {
         <span style={{ fontWeight: 700, lineHeight: 1.25 }}>{p.title}</span>
         <Pills p={p} />
       </div>
+      <PlanMini planId={p.id} />
     </div>
   );
 }

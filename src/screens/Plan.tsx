@@ -2,7 +2,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ClimaChip, ClimaCard } from "../components/Clima";
 import { ArrowLeftRight, Calendar, Check, ChevronDown, Clock, ExternalLink, Lightbulb, Luggage, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, WifiOff } from "lucide-react";
 import { BrandGlyph, Empty, ErrorState, Header, KIND, KindIcon, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
-import { errorText, useDeletePlan, useDays, useMeals, usePlans, useSavePlan, useSwapDays, type PlanInput } from "../data/hooks";
+import { FotosInput, PlanGaleria, PlanMini, useFotosPlan } from "../components/PlanFotos";
+import { errorText, useDeletePlan, useGuardarPlanFotos, useDays, useMeals, usePlans, useSavePlan, useSwapDays, type PlanInput } from "../data/hooks";
 import { BRANDS, brandOf } from "../data/brands";
 import type { Difficulty, Kind, Period, Plan as PlanT, TripDay } from "../data/types";
 import { cap, currentBlock, dayNum, dow, long, short, todayISO } from "../lib/days";
@@ -191,6 +192,7 @@ function PlanCard({ p, onOpen }: { p: PlanT; onOpen: () => void }) {
           <span style={{ fontWeight: 700, lineHeight: 1.25 }}>{p.title}</span>
           <Pills p={p} />
         </div>
+        <PlanMini planId={p.id} />
         {!p.confirmed && (
           <span style={{ color: "#B5651D", display: "flex" }} role="img" aria-label="Sin confirmar">
             <TriangleAlert size={18} aria-hidden="true" />
@@ -248,12 +250,40 @@ function hostOf(url: string): string | null {
   }
 }
 
+/** Todo lo que se cargó de un plan, con sus fotos. Lo usan la hoja del viaje y el historial de la previa. */
+export function PlanInfo({ p }: { p: PlanT }) {
+  const q = encodeURIComponent(`${p.place || p.title}, Florianópolis`);
+  const host = p.source_url ? (hostOf(p.source_url) ?? p.source_url) : null;
+  return (
+    <>
+      <PlanGaleria planId={p.id} titulo={p.title} />
+      <Pills p={{ ...p, notes: null }} />
+      {p.how_to_get && <Sec t="Cómo llegar">{p.how_to_get}</Sec>}
+      {p.bring && <Sec t="Qué llevar">{p.bring}</Sec>}
+      {p.notes && <Sec t="Notas">{p.notes}</Sec>}
+      {p.source_url && (
+        <Sec t="Fuente">
+          <a href={p.source_url} target="_blank" rel="noreferrer" className="src-link">
+            {brandOf(p.source_url) && <BrandGlyph brand={brandOf(p.source_url)!} size={18} />}
+            <span>{brandOf(p.source_url) ? `Ver en ${BRANDS[brandOf(p.source_url)!].name}` : host}</span>
+            <ExternalLink size={14} aria-hidden="true" />
+          </a>
+        </Sec>
+      )}
+      <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noreferrer">
+        <span className="brand-dot" aria-hidden="true">
+          <BrandGlyph brand="maps" size={16} />
+        </span>
+        Ver en Google Maps
+      </a>
+    </>
+  );
+}
+
 function PlanDetail({ p, days, onClose, onEdit, onAssign }: { p: PlanT; days: TripDay[]; onClose: () => void; onEdit: () => void; onAssign: () => void }) {
   const del = useDeletePlan();
   const { showToast } = useApp();
   const day = dayOfBlock(days, p.block);
-  const q = encodeURIComponent(`${p.place || p.title}, Florianópolis`);
-  const host = p.source_url ? (hostOf(p.source_url) ?? p.source_url) : null;
   const remove = async () => {
     onClose();
     try {
@@ -278,25 +308,7 @@ function PlanDetail({ p, days, onClose, onEdit, onAssign }: { p: PlanT; days: Tr
           </span>
         )}
       </div>
-      <Pills p={{ ...p, notes: null }} />
-      {p.how_to_get && <Sec t="Cómo llegar">{p.how_to_get}</Sec>}
-      {p.bring && <Sec t="Qué llevar">{p.bring}</Sec>}
-      {p.notes && <Sec t="Notas">{p.notes}</Sec>}
-      {p.source_url && (
-        <Sec t="Fuente">
-          <a href={p.source_url} target="_blank" rel="noreferrer" className="src-link">
-            {brandOf(p.source_url) && <BrandGlyph brand={brandOf(p.source_url)!} size={18} />}
-            <span>{brandOf(p.source_url) ? `Ver en ${BRANDS[brandOf(p.source_url)!].name}` : host}</span>
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        </Sec>
-      )}
-      <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noreferrer">
-        <span className="brand-dot" aria-hidden="true">
-          <BrandGlyph brand="maps" size={16} />
-        </span>
-        Ver en Google Maps
-      </a>
+      <PlanInfo p={p} />
       <div className="row" style={{ gap: 8 }}>
         <button className="btn btn-gh" style={{ flex: 1, height: 48 }} onClick={onEdit}>
           <Pencil aria-hidden="true" />
@@ -412,9 +424,10 @@ const strip = (p: PlanT): PlanInput => {
   return rest;
 };
 
-function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: TripDay[]; defaultBlock: number | null; onClose: () => void }) {
+export function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: TripDay[]; defaultBlock: number | null; onClose: () => void }) {
   const { me } = useApp();
   const save = useSavePlan();
+  const guardarFotos = useGuardarPlanFotos();
   const [id] = useState(() => plan?.id ?? uid());
   const [f, setF] = useState({
     title: plan?.title ?? "",
@@ -431,6 +444,7 @@ function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: T
     url: plan?.source_url ?? "",
     confirmed: plan?.confirmed ?? false,
   });
+  const fotos = useFotosPlan(plan?.id);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -466,6 +480,8 @@ function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: T
         confirmed: f.confirmed,
         created_by: plan?.created_by ?? me,
       });
+      // El plan ya quedó: si una foto falla, reintentar completa solo lo que falta.
+      if (fotos.cambios) await guardarFotos.mutateAsync({ planId: id, member: me, nuevas: fotos.nuevas, sacadas: fotos.sacadas });
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -530,6 +546,7 @@ function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: T
           <input className="field" inputMode="decimal" value={f.cost} onChange={(e) => set("cost", e.target.value)} placeholder="c/u" aria-label="Costo por persona en reales" style={{ paddingLeft: 44 }} />
         </label>
       </div>
+      <FotosInput f={fotos} />
       <button type="button" className="row between mut" style={{ minHeight: 44, background: "none", border: 0, padding: 0, font: "inherit", color: "var(--mut)", cursor: "pointer" }} aria-expanded={more} onClick={() => setMore(!more)}>
         <span>Lugar, cómo llegar, qué llevar, notas, link</span>
         <ChevronDown size={20} style={{ transform: more ? "rotate(180deg)" : undefined, transition: "transform .25s" }} aria-hidden="true" />
@@ -556,9 +573,9 @@ function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: T
           </label>
         </div>
       )}
-      <button className="btn" type="submit" disabled={save.isPending}>
+      <button className="btn" type="submit" disabled={save.isPending || guardarFotos.isPending || fotos.busy}>
         {err && !/Falta|inválido|minutos/.test(err) ? <RefreshCw aria-hidden="true" /> : null}
-        {err && !/Falta|inválido|minutos/.test(err) ? "Reintentar" : "Guardar"}
+        {err && !/Falta|inválido|minutos/.test(err) ? "Reintentar" : guardarFotos.isPending ? "Subiendo fotos…" : "Guardar"}
       </button>
     </Sheet>
   );

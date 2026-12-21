@@ -1,15 +1,21 @@
+import { ChevronLeft } from "lucide-react";
 import { MEMBERS, TEAMS } from "../data/roster";
 import { Face } from "../components/ui";
 import { useApp } from "../state";
 import { Marca } from "../components/Marca";
 
-export default function Quien() {
+export default function Quien({ back }: { back?: () => void }) {
   const { setMe } = useApp();
   return (
     <>
       <header className="hdr">
         <div className="quien-hero">
-          <Marca size={52} animated />
+          {back && (
+            <button className="back" onClick={back} aria-label="Volver" type="button">
+              <ChevronLeft />
+            </button>
+          )}
+          {!back && <Marca size={52} animated />}
           <div>
             <div className="kick">Floripa · 3 → 10 ene</div>
             <h1 className="hd ttl">¿Quién sos?</h1>
