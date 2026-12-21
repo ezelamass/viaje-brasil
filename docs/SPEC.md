@@ -220,3 +220,14 @@ Pronóstico de Open-Meteo (gratis, sin clave, con CORS): lo pide cada celular di
 ## 15. Tu viaje en números (Wrapped)
 
 Desde el último día del viaje, Hoy muestra "Tu viaje en números": historias a pantalla completa (tocar para avanzar) con plata, planes, mejor cocina, desafíos, campeón de la tabla y equipo ganador. Todo se calcula de lo que ya está en la base (`src/lib/wrapped.ts`); una historia sin datos no se muestra. Con movimiento reducido no avanza solo.
+
+## 16. Marca «Verde-Amarelo» (dic 2026)
+
+Toda la app pasa a verde (`#00843D`, actuar), amarillo (`#FFDF00`, festejar/resaltar) y azul anil (`#0A2A5E`, tinta), sobre crema `#FFF6D9`. Brand book completo en un artifact Design System (privado de Eze).
+
+- **Símbolo** (`components/Marca.tsx`): losango + círculo + banda, animable. Reemplaza el ícono caipirinha en favicon, apple-touch e íconos PWA.
+- **Pantalla de carga** (`Splash`): una vez por sesión (`sessionStorage viaje.splash`), mín 1,5 s, máx 3 s o hasta que carga el viaje.
+- **Bienvenida**: tres pantallas la primera vez (`localStorage viaje.bienvenida`), antes de Previa y ¿Quién sos?
+- **Festejo** (`lib/confetti.ts`): confetti con la bandera al cumplir un desafío, sumar puntos, registrar victoria o votar. Nada con movimiento reducido.
+- **Microinteracciones** (`brand.css`): foco con anillo verde, pastilla que rebota, ícono de tarjeta que gira, contenido que sube al cambiar pestaña.
+- **Desafío**: «Sacar foto» (abre la cámara) + «Galería». La foto se sube a `viaje.retos` y el desafío queda cumplido al publicar; el Drive queda solo como álbum en alta.

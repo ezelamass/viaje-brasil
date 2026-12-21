@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react";
-import { Camera, Check, ChevronRight, X } from "lucide-react";
+import { Camera, Check, ChevronRight, Images, X } from "lucide-react";
 import { Header, MemberChip, Sheet, uid } from "../components/ui";
 import { errorText, useCompleteReto, useDays, useRetoFoto, useRetos, useUndoReto } from "../data/hooks";
 import { MEMBER_IDS, nameOf, teamOf } from "../data/roster";
 import { long, short, todayISO } from "../lib/days";
 import { compress } from "../lib/photo";
+import { celebrate } from "../lib/confetti";
 import { doneBy, pairOf, RETO_POINTS, retoOf, schedule, type Pair, type RetoRow } from "../lib/retos";
 import { useApp } from "../state";
 
@@ -68,6 +69,7 @@ function Done({ row, me }: { row: RetoRow; me: string }) {
 /** Elegir foto → vista previa → publicar. La foto se achica en el celular antes de subir. */
 function Upload({ me, partner, day, slug }: { me: string; partner: string; day: string; slug: string }) {
   const input = useRef<HTMLInputElement>(null);
+  const cam = useRef<HTMLInputElement>(null);
   const [shot, setShot] = useState<{ photo: string; thumb: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -86,6 +88,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
+      if (cam.current) cam.current.value = "";
     }
   };
 
@@ -96,6 +99,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
     try {
       await done.mutateAsync({ ...ids, day, member: me, partner, slug, ...shot });
       setShot(null);
+      celebrate();
       showToast(`Desafío cumplido: +${RETO_POINTS} para vos y ${nameOf(partner)}`, () => undo.mutate(ids));
     } catch (e) {
       setErr(errorText(e));
@@ -104,11 +108,19 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
 
   return (
     <>
-      <label className={`btn ${busy ? "is-busy" : ""}`} style={{ height: 50, cursor: "pointer" }}>
-        <Camera aria-hidden="true" />
-        {busy ? "Preparando…" : "Subir la foto"}
-        <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
-      </label>
+      <div className="row" style={{ gap: 8 }}>
+        <label className={`btn ${busy ? "is-busy" : ""}`} style={{ height: 50, cursor: "pointer", flex: 3 }}>
+          <Camera aria-hidden="true" />
+          {busy ? "Preparando…" : "Sacar foto"}
+          <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        </label>
+        <label className="btn btn-gh" style={{ height: 50, cursor: "pointer", flex: 2, padding: "0 12px" }} aria-label="Elegir de la galería">
+          <Images aria-hidden="true" />
+          Galería
+          <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        </label>
+      </div>
+      <div className="mut" style={{ fontSize: 12.5, textAlign: "center", marginTop: -2 }}>Se sube acá mismo y el desafío queda cumplido al publicarla.</div>
       {err && !shot && <div className="err">{err}</div>}
       {shot && (
         <Sheet label="Publicar desafío" onClose={() => setShot(null)}>
@@ -185,7 +197,7 @@ export default function Desafios({ back }: { back: () => void }) {
 function PairRow({ p, row, me, onOpen }: { p: Pair; row: RetoRow | undefined; me: string | null; onOpen: (r: RetoRow) => void }) {
   const mine = me === p.a || me === p.b;
   return (
-    <div className="li" style={{ borderBottom: "1.5px dashed #C9BCA6", padding: "8px 0", gap: 10 }}>
+    <div className="li" style={{ borderBottom: "1.5px dashed var(--dash)", padding: "8px 0", gap: 10 }}>
       <div className="duo s" aria-hidden="true">
         <MemberChip id={p.a} size="xs" />
         <MemberChip id={p.b} size="xs" />

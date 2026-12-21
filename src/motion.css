@@ -22,7 +22,7 @@
    y (con mouse) se levanta un poco al pasar. La sombra dura es el "costado" de la pieza. */
 .btn,.fab,button.card,a.card{transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease),background-color var(--m-corto) var(--ease),opacity var(--m-corto) var(--ease)}
 .btn,.fab{box-shadow:4px 4px 0 var(--ink),var(--bevel)}
-.btn-gh{box-shadow:4px 4px 0 var(--ink),inset 0 -3px 0 rgba(22,20,18,.08)}
+.btn-gh{box-shadow:4px 4px 0 var(--ink),inset 0 -3px 0 rgba(10,42,94,.08)}
 .btn:active:not(:disabled),.fab:active{transform:translate(3px,3px)!important;box-shadow:1px 1px 0 var(--ink),inset 0 2px 0 rgba(0,0,0,.15)!important}
 a.card:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 @media (hover:hover) and (pointer:fine){
@@ -90,7 +90,7 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
 @keyframes voltea{from{transform:rotateY(-90deg);opacity:.4}}
 /* Adiviná: destello al acertar o pasar */
 .hu-flash{position:absolute;inset:0;pointer-events:none;animation:flash .35s var(--ease-sale) both}
-.hu-flash.ok{background:rgba(18,128,74,.85)}.hu-flash.no{background:rgba(22,20,18,.55)}
+.hu-flash.ok{background:rgba(18,128,74,.85)}.hu-flash.no{background:rgba(10,42,94,.55)}
 @keyframes flash{from{opacity:1}to{opacity:0}}
 .hu-word{animation:rise var(--m-medio) var(--ease) backwards}
 /* Bomba: al explotar, sacude */
@@ -124,7 +124,7 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
 .verdict.playa{background:var(--amar)}.verdict.ojo{background:var(--sand2)}.verdict.trilha{background:#DCE7FA}
 
 /* Desafío del día */
-.card.reto{background:#FFF4CC;--gap:#FFF4CC}
+.card.reto{background:#FFF1A8;--gap:#FFF1A8}
 .card.reto.ok{background:#DDF2E5;--gap:#DDF2E5}
 .duo{display:flex;flex:none;padding:4px}.duo>*+*{margin-left:-8px}.duo.s{padding:3px}.duo.s>*+*{margin-left:-5px}
 .thumb{width:56px;height:56px;border-radius:12px;border:2px solid var(--ink);object-fit:cover;flex:none;animation:crece var(--m-medio,280ms) var(--ease-pop) backwards}
@@ -135,19 +135,19 @@ label.btn.is-busy{opacity:.7;pointer-events:none}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .gal button{aspect-ratio:1;padding:0;border:2px solid var(--ink);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--sand2)}
 .gal img{width:100%;height:100%;object-fit:cover;display:block}
-.viewer{position:absolute;inset:0;z-index:70;background:rgba(10,9,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;animation:fade var(--m-corto,200ms) var(--ease) backwards}
+.viewer{position:absolute;inset:0;z-index:70;background:rgba(6,27,61,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;animation:fade var(--m-corto,200ms) var(--ease) backwards}
 .viewer>img{max-width:100%;max-height:72%;border-radius:14px;object-fit:contain;animation:crece var(--m-largo,320ms) var(--ease) backwards}
 .viewer>img.blur{filter:blur(6px)}
 .viewer-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;height:40px;width:40px;justify-content:center}
-.viewer-cap{--gap:#0a0908;color:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.viewer-cap{--gap:#061B3D;color:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 
 /* Wrapped del viaje */
-.card.wr-card{flex-direction:row;align-items:center;background:linear-gradient(120deg,var(--acc),#E8772E 55%,var(--amar));color:#fff;animation:rise .4s backwards,ring 1.6s 1s ease-out 2}
+.card.wr-card{flex-direction:row;align-items:center;background:linear-gradient(120deg,var(--acc) 10%,#2FA84F 45%,var(--amar));color:#fff;animation:rise .4s backwards,ring 1.6s 1s ease-out 2}
 .wr{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;transition:background-color var(--m-largo,320ms) var(--ease)}
 .wr.t-acc{background:var(--acc);color:#fff}.wr.t-ink{background:var(--ink);color:#fff}
 .wr-bars{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;position:relative;z-index:3}
 .wr-bars span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
-.wr.t-amar .wr-bars span{background:rgba(22,20,18,.25)}
+.wr.t-amar .wr-bars span{background:rgba(10,42,94,.25)}
 .wr-bars i{display:block;height:100%;background:currentColor;transform:scaleX(0);transform-origin:left}
 .wr-bars i.full{transform:none}
 .wr-bars i.run{animation:llena linear forwards}

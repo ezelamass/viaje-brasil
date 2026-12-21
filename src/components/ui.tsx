@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Marca } from "./Marca";
 import { createPortal } from "react-dom";
 import { ChevronLeft, RefreshCw, TriangleAlert, WifiOff, Waves, Mountain, Ship, Music, Dices, type LucideIcon } from "lucide-react";
 import { usePhotos } from "../data/hooks";
@@ -8,7 +9,7 @@ import { ghostExit, useCountUp } from "../lib/motion";
 import { BRANDS, type Brand } from "../data/brands";
 import { useApp } from "../state";
 
-export function Header({ kicker, title, back }: { kicker: string; title: string; back?: () => void }) {
+export function Header({ kicker, title, back, mark }: { kicker: string; title: string; back?: () => void; mark?: boolean }) {
   const { me, setMe } = useApp();
   return (
     <>
@@ -19,6 +20,7 @@ export function Header({ kicker, title, back }: { kicker: string; title: string;
               <ChevronLeft />
             </button>
           )}
+          {mark && !back && <Marca size={44} animated />}
           <div style={{ minWidth: 0 }}>
             <div className="kick">{kicker}</div>
             <h1 className="hd ttl">{title}</h1>

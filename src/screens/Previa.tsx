@@ -31,7 +31,7 @@ export default function Previa() {
 
   return (
     <>
-      <Header kicker={long(today)} title="Floripa" />
+      <Header kicker={long(today)} title="Floripa" mark />
       <main className="body stg" style={{ paddingBottom: 40 }}>
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Countdown target={target} flight={!!trip.data?.departs_at} />
