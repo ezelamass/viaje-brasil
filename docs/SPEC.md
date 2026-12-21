@@ -193,3 +193,10 @@ Adaptado del sistema de Vento (`vento-enroque-y-marca-personal/docs/design-syste
 - **Juegos:** la tarjeta del Impostor se da vuelta, Adiviná destella verde/gris al acertar/pasar, la Bomba sacude al explotar, la respuesta de Trivia crece.
 - **Reglas de Vento que se mantienen:** solo `transform` y `opacity`, nada bloquea un toque, una cosa que brille por pantalla, y con movimiento reducido todo queda en su estado final (sin copias de salida, sin deslizamiento).
 - **Lo que no se tomó:** su paleta, la malla de IA y la prohibición de rebote (acá el rebote queda solo para festejos, que la marca es de playa).
+
+## 12. Logos de apps externas
+
+Toda tarjeta o link que saca de la app (Airbnb, Google Drive, Google Maps, la fuente de un plan) lleva el logo oficial de esa app, como en Vento: glifo de simple-icons (CC0) en su color de marca, nunca recoloreado, siempre junto al nombre. Así se sabe antes de tocar a dónde te lleva.
+
+- `src/data/brands.ts`: glifos y `brandOf(url)` (reconoce la app por el dominio; si no la reconoce, se muestra el dominio).
+- `BrandTile` (tarjetas) y `BrandGlyph` (botones y links) en `src/components/ui.tsx`.

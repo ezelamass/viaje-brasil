@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { BedDouble, Car, Clock, Info as InfoIcon, Luggage, MapPin, MessageCircle, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
-import { Header, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
+import { BedDouble, Car, Clock, Info as InfoIcon, Luggage, MapPin, ExternalLink, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
+import { BrandTile, Header, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
 import { useDays, useInfo, usePlans, useTrip } from "../data/hooks";
 import { long, todayISO } from "../lib/days";
 import { dayOfBlock, sortPlans } from "../lib/derive";
@@ -36,13 +36,12 @@ export default function Previa() {
         <Countdown target={target} flight={!!trip.data?.departs_at} />
         {trip.data?.chat_url && (
           <a className="card chat" href={trip.data.chat_url} target="_blank" rel="noreferrer">
-            <span className="chat-ic" aria-hidden="true">
-              <MessageCircle />
-            </span>
+            <BrandTile brand="airbnb" size={46} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span className="hd" style={{ fontSize: 17, display: "block" }}>Unite al viaje en Airbnb</span>
               <span style={{ fontSize: 13, opacity: 0.85 }}>Check-in, mensajes de la casa y todo lo del alojamiento. Esta tarjeta se va el 3 de enero.</span>
             </span>
+            <ExternalLink size={20} aria-hidden="true" style={{ flex: "none" }} />
           </a>
         )}
         {(info.data ?? []).length > 0 && (

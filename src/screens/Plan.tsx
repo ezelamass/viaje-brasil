@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowLeftRight, Calendar, Check, ChevronDown, Clock, ExternalLink, Lightbulb, Luggage, MapPin, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, WifiOff } from "lucide-react";
-import { Empty, ErrorState, Header, KIND, KindIcon, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
+import { ArrowLeftRight, Calendar, Check, ChevronDown, Clock, ExternalLink, Lightbulb, Luggage, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, WifiOff } from "lucide-react";
+import { BrandGlyph, Empty, ErrorState, Header, KIND, KindIcon, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
 import { errorText, useDeletePlan, useDays, useMeals, usePlans, useSavePlan, useSwapDays, type PlanInput } from "../data/hooks";
+import { BRANDS, brandOf } from "../data/brands";
 import type { Difficulty, Kind, Period, Plan as PlanT, TripDay } from "../data/types";
 import { cap, currentBlock, dayNum, dow, long, short, todayISO } from "../lib/days";
 import { dayOfBlock, DIFF, durationLabel, PERIOD, sortPlans } from "../lib/derive";
@@ -279,15 +280,18 @@ function PlanDetail({ p, days, onClose, onEdit, onAssign }: { p: PlanT; days: Tr
       {p.notes && <Sec t="Notas">{p.notes}</Sec>}
       {p.source_url && (
         <Sec t="Fuente">
-          <a href={p.source_url} target="_blank" rel="noreferrer" style={{ color: "inherit", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            {host}
+          <a href={p.source_url} target="_blank" rel="noreferrer" className="src-link">
+            {brandOf(p.source_url) && <BrandGlyph brand={brandOf(p.source_url)!} size={18} />}
+            <span>{brandOf(p.source_url) ? `Ver en ${BRANDS[brandOf(p.source_url)!].name}` : host}</span>
             <ExternalLink size={14} aria-hidden="true" />
           </a>
         </Sec>
       )}
       <a className="btn" href={`https://www.google.com/maps/search/?api=1&query=${q}`} target="_blank" rel="noreferrer">
-        <MapPin aria-hidden="true" />
-        Mapa
+        <span className="brand-dot" aria-hidden="true">
+          <BrandGlyph brand="maps" size={16} />
+        </span>
+        Ver en Google Maps
       </a>
       <div className="row" style={{ gap: 8 }}>
         <button className="btn btn-gh" style={{ flex: 1, height: 48 }} onClick={onEdit}>

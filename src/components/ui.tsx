@@ -5,6 +5,7 @@ import { usePhotos } from "../data/hooks";
 import { initials, teamCls, teamOf, nameOf, team } from "../data/roster";
 import type { Kind, TeamId } from "../data/types";
 import { ghostExit, useCountUp } from "../lib/motion";
+import { BRANDS, type Brand } from "../data/brands";
 import { useApp } from "../state";
 
 export function Header({ kicker, title, back }: { kicker: string; title: string; back?: () => void }) {
@@ -195,4 +196,23 @@ export const uid = () => crypto.randomUUID();
 export function Num({ value, format = (n) => String(Math.round(n)), ms, from }: { value: number; format?: (n: number) => string; ms?: number; from?: number }) {
   const shown = useCountUp(value, ms, from);
   return <span className="num">{format(shown)}</span>;
+}
+
+/** Logo oficial de una app, en su color. Decorativo: el texto de al lado dice qué app es. */
+export function BrandGlyph({ brand, size = 20, color }: { brand: Brand; size?: number; color?: string }) {
+  const b = BRANDS[brand];
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill={color ?? b.hex} aria-hidden="true" focusable="false" style={{ flex: "none" }}>
+      <path d={b.path} />
+    </svg>
+  );
+}
+
+/** Logo en su baldosa: para la cabeza de una tarjeta que abre esa app. */
+export function BrandTile({ brand, size = 42 }: { brand: Brand; size?: number }) {
+  return (
+    <span className="brand" style={{ width: size, height: size }} aria-hidden="true">
+      <BrandGlyph brand={brand} size={Math.round(size * 0.55)} />
+    </span>
+  );
 }

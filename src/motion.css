@@ -103,3 +103,10 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
   .nav-ind{transition:none}
   .btn:hover,.fab:hover,button.card:hover,a.card:hover{transform:none}
 }
+
+/* Logos de apps externas (regla de Vento: logos-de-marcas.md). El logo va en su color, nunca recoloreado. */
+.brand{display:flex;align-items:center;justify-content:center;flex:none;border-radius:13px;background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.chat{background:#FF5A5F;color:var(--ink)}
+.chat .brand{animation:pop .5s .2s var(--ease-pop) backwards}
+.brand-dot{width:28px;height:28px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);flex:none}
+.src-link{color:inherit;display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;border-bottom:1.5px solid currentColor;padding-bottom:1px}

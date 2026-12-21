@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { Camera, ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
+import { ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
 import Cotizador from "../components/Cotizador";
-import { Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
+import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
 import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
 import { MEMBER_IDS, team } from "../data/roster";
 import { balances } from "../lib/balances";
@@ -86,12 +86,10 @@ export default function Hoy() {
 
             {folder && (
               <a className="card" href={folder} target="_blank" rel="noreferrer" style={{ flexDirection: "row", alignItems: "center" }}>
-                <div className="ic">
-                  <Camera aria-hidden="true" />
-                </div>
+                <BrandTile brand="drive" />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700 }}>Subí tus fotos del viaje</div>
-                  <div className="mut" style={{ fontSize: 13 }}>Tu carpeta en Drive. Fotos y videos, sin comprimir.</div>
+                  <div className="mut" style={{ fontSize: 13 }}>Tu carpeta en Google Drive. Fotos y videos, sin comprimir.</div>
                 </div>
                 <ExternalLink size={20} aria-hidden="true" />
               </a>
