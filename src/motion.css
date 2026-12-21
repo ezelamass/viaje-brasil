@@ -165,7 +165,7 @@ label.btn.is-busy{opacity:.7;pointer-events:none}
 .wr-p{font-size:17px;line-height:1.4}
 .wr-ic{width:44px;height:44px}
 .wr-who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;line-height:1.35}
-.wr-who.big .chip{width:72px;height:72px}
+.wr-who.big .chip:has(>img){width:72px;min-width:72px;max-width:72px;height:72px}
 .wr .chip{--gap:transparent}
 .wr-row{display:flex;flex-wrap:wrap;gap:8px}
 .wr-row span{border:2px solid currentColor;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}

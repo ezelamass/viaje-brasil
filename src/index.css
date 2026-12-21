@@ -63,13 +63,16 @@ button.chip{cursor:pointer}
 .chip.off{opacity:.28}
 /* Con foto: la cara llena el círculo, sin borde que se la coma. El equipo va en un anillo fino
    separado por una luz del color del fondo (--gap), como las historias: se lee aun encimadas. */
-.chip:has(>img),.av:has(>img){padding:0;border:0;border-radius:50%;--ring:var(--ink);box-shadow:0 0 0 2px var(--gap,var(--bg)),0 0 0 4px var(--ring);background:var(--sand2)}
-.chip:has(>img){width:44px}.chip.s:has(>img){width:32px}
-.chip.xs:has(>img){width:24px;box-shadow:0 0 0 1.5px var(--gap,var(--bg)),0 0 0 3px var(--ring)}
+.chip:has(>img),.av:has(>img){display:block;position:relative;overflow:hidden;padding:0;border:0;border-radius:50%;aspect-ratio:1/1;--ring:var(--ink);box-shadow:0 0 0 2px var(--gap,var(--bg)),0 0 0 4px var(--ring);background:var(--sand2);line-height:0}
+/* Tamaño fijo en las dos direcciones: Safari estiraba el alto y el círculo quedaba óvalo. */
+.chip:has(>img){width:44px;min-width:44px;max-width:44px;height:44px}
+.chip.s:has(>img){width:32px;min-width:32px;max-width:32px;height:32px}
+.chip.xs:has(>img){width:24px;min-width:24px;max-width:24px;height:24px;box-shadow:0 0 0 1.5px var(--gap,var(--bg)),0 0 0 3px var(--ring)}
+.av:has(>img){width:46px;min-width:46px;height:46px}
 .chip.t-azul:has(>img),.av.t-azul:has(>img){--ring:var(--azul)}
 .chip.t-verde:has(>img),.av.t-verde:has(>img){--ring:var(--verde)}
 .chip.t-amar:has(>img),.av.t-amar:has(>img){--ring:var(--amar)}
-.chip>img,.av>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.chip>img,.av>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;display:block;border-radius:50%}
 .hdr{--gap:var(--ink)}.card{--gap:var(--sur)}
 .chip:active{transform:scale(.95)}
 
