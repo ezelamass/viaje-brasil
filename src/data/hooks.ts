@@ -7,6 +7,7 @@ import { db, unwrap } from "./supabase";
 import type { Casa, CasaFoto, Historia, PlanFoto, Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
 import { fetchRate } from "../lib/rate";
 import { fetchClima } from "../lib/clima";
+import type { Premio } from "../lib/premios";
 import { RETO_GAME, RETO_POINTS, type RetoRow } from "../lib/retos";
 
 export const K = {
@@ -23,6 +24,7 @@ export const K = {
   photos: ["photos", 2], // subir el número cuando cambian fotos: los celus las bajan de nuevo
   info: ["info"],
   wins: ["wins"],
+  premios: ["premios"],
   folders: ["folders"],
   retos: ["retos"],
   clima: ["clima"],
@@ -111,6 +113,9 @@ export const usePoints = () =>
 
 export const useWins = () =>
   useQuery({ queryKey: K.wins, queryFn: () => unwrap<Win[]>(db.from("wins").select("*").is("deleted_at", null).order("created_at", { ascending: false })) });
+
+export const usePremios = () =>
+  useQuery({ queryKey: K.premios, queryFn: () => unwrap<Premio[]>(db.from("premios").select("*").is("deleted_at", null).order("created_at", { ascending: false })) });
 
 export const useVoteStatus = () => useQuery({ queryKey: K.voteStatus, queryFn: () => unwrap<VoteStatus[]>(db.rpc("vote_status")) });
 
@@ -497,6 +502,45 @@ export const useDeleteWins = () =>
     ({ ids }) => unwrap(db.from("wins").update({ deleted_at: new Date().toISOString() }).in("id", ids)),
     (list, v) => list.filter((x) => !v.ids.includes(x.id)),
   );
+
+// ---------- Premios ----------
+
+export const useAddPremio = () =>
+  useListMutation<Premio, Omit<Premio, "created_at" | "deleted_at">>(
+    K.premios,
+    (row) => unwrap(db.from("premios").upsert(row, { onConflict: "id", ignoreDuplicates: true })),
+    (list, v) => [{ ...v, created_at: new Date().toISOString(), deleted_at: null }, ...list.filter((x) => x.id !== v.id)],
+  );
+
+export const useDeletePremio = () =>
+  useListMutation<Premio, string>(
+    K.premios,
+    (id) => unwrap(db.from("premios").update({ deleted_at: new Date().toISOString() }).eq("id", id)),
+    (list, id) => list.filter((x) => x.id !== id),
+  );
+
+/** Pone o saca un premio de un gasto ya cargado: quiénes ponen y qué premio se usó, en una sola escritura. */
+export const useDescontar = () =>
+  useListMutation<Expense, { id: string; split: string[]; premios: string[] }>(
+    K.expenses,
+    ({ id, ...v }) => unwrap(db.from("expenses").update(v).eq("id", id)),
+    (list, v) => list.map((x) => (x.id === v.id ? { ...x, ...v } : x)),
+  );
+
+/** Premio del primero de la tabla individual. */
+export function useSetPrize() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (prize: string) => (navigator.onLine ? unwrap(db.from("trip").update({ prize }).eq("id", 1)) : Promise.reject(new TypeError("Failed to fetch: offline"))),
+    onSuccess: (_r, prize) => {
+      qc.setQueryData<Trip>(K.trip, (t) => t && { ...t, prize });
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: K.trip });
+    },
+  });
+}
 
 export function useCastVote() {
   const qc = useQueryClient();

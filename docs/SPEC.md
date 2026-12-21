@@ -297,3 +297,20 @@ Los nombres de los botones salen de la ayuda de Apple («Convertir un sitio web 
 - La función no usa `service_role`. Las claves propias del viaje están como secrets: `VIAJE_VAPID_PUBLIC`, `VIAJE_VAPID_PRIVATE` y `VIAJE_PUSH_TOKEN` (esta última también en `viaje.push_config`). Nada de lo de avisos de Chess se usa ni se toca.
 - En iPhone los avisos existen solo con la app instalada (iOS 16.4 o más).
 - **Después del viaje**: correr `db/viaje-avisos-baja.sql` y borrar la función y los tres secrets.
+
+## 23. Premios que se pagan con los gastos
+
+**Pedido.** Que ganar tenga premio de verdad: Uber, caipi o cena gratis, descontado de un gasto grupal o de la próxima compra, que paga el resto.
+
+**Cómo funciona** (`components/Premios.tsx`, `lib/premios.ts`, tarjeta en Equipos → Juegos):
+- **Para la próxima compra**: el premio queda «sin usar» y aparece al cargar un gasto. Al tocarlo, el ganador sale de la división y lo cubre el resto.
+- **Algo ya cargado**: se elige el gasto y se descuenta en el momento. Antes de confirmar se ve cuánto se ahorra y cuánto le suma a cada uno.
+- **Al primero del viaje** (`trip.prize`): lo elige el grupo desde la app. El último día aparece «Dárselo a …»; con empate, uno por ganador.
+- Las ideas muestran cuánto viene costando la parte de uno, según los gastos con ese nombre.
+
+**Decisiones**
+- El saldo no sabe de premios: el ganador queda afuera de `expenses.split`. `balances.ts` no cambió, así que un celular con la versión vieja calcula lo mismo.
+- El premio no guarda si se usó: lo dice `expenses.premios`. Borrar o deshacer el gasto lo devuelve solo.
+- Como todo lo demás, cualquiera puede dar un premio y queda a la vista. Los sin usar los borra quien los dio.
+
+SQL en `db/viaje-premios.sql`.

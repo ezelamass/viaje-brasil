@@ -38,6 +38,8 @@ export type Expense = {
   payer: string;
   split: string[];
   spent_on: string;
+  /** Premios usados acá (viaje.premios). Falta en la caché vieja del celular. */
+  premios?: string[];
   created_by: string;
   created_at: string;
   deleted_at: string | null;
