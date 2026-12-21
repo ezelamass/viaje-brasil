@@ -47,7 +47,7 @@ export const useTrip = () =>
   useQuery({
     queryKey: K.trip,
     queryFn: async () => {
-      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url").eq("id", 1).single());
+      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url,departs_at").eq("id", 1).single());
       return { ...t, ars_per_brl: num(t.ars_per_brl) };
     },
   });

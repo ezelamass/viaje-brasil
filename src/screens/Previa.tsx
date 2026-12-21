@@ -19,7 +19,8 @@ export default function Previa() {
   const days = useDays();
   const plans = usePlans();
   const info = useInfo();
-  const target = startMs(trip.data?.start_date);
+  // Cuenta hasta que despega el vuelo; si no está cargado, hasta la medianoche del primer día.
+  const target = trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date);
   const today = todayISO();
 
   const d = days.data ?? [];
@@ -32,15 +33,15 @@ export default function Previa() {
       <Header kicker={long(today)} title="Floripa" />
       <main className="body stg" style={{ paddingBottom: 40 }}>
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
-        <Countdown target={target} />
+        <Countdown target={target} flight={!!trip.data?.departs_at} />
         {trip.data?.chat_url && (
           <a className="card chat" href={trip.data.chat_url} target="_blank" rel="noreferrer">
             <span className="chat-ic" aria-hidden="true">
               <MessageCircle />
             </span>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <span className="hd" style={{ fontSize: 17, display: "block" }}>Unite al chat del Airbnb</span>
-              <span style={{ fontSize: 13, opacity: 0.85 }}>Ahí pasa todo lo de la casa. Desaparece el 3 de enero.</span>
+              <span className="hd" style={{ fontSize: 17, display: "block" }}>Unite al viaje en Airbnb</span>
+              <span style={{ fontSize: 13, opacity: 0.85 }}>Check-in, mensajes de la casa y todo lo del alojamiento. Esta tarjeta se va el 3 de enero.</span>
             </span>
           </a>
         )}
@@ -104,7 +105,7 @@ function PlanRow({ p }: { p: Plan }) {
   );
 }
 
-function Countdown({ target }: { target: number }) {
+function Countdown({ target, flight }: { target: number; flight: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -128,7 +129,7 @@ function Countdown({ target }: { target: number }) {
           </div>
         ))}
       </div>
-      <span className="cd-f">3 al 10 de enero · Florianópolis</span>
+      <span className="cd-f">{flight ? "Hasta que despega el vuelo · dom 3, 5:29" : "3 al 10 de enero · Florianópolis"}</span>
     </section>
   );
 }

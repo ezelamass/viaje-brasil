@@ -24,3 +24,6 @@ grant select on viaje.info to anon;
 create policy r on viaje.info for select to anon using (true);
 
 commit;
+
+-- Hora en que despega el vuelo de ida: la cuenta regresiva de la previa apunta acá.
+alter table viaje.trip add column if not exists departs_at timestamptz;
