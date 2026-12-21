@@ -20,12 +20,12 @@ export const MEMBERS: Member[] = [
   { id: "cande", name: "Cande", team_id: "amarillo" },
   { id: "tade", name: "Tade", team_id: "amarillo" },
   { id: "asconita", name: "Asconita", team_id: "amarillo" },
-  { id: "luan", name: "Luan", team_id: "amarillo" },
+  { id: "luan", name: "Luana", team_id: "amarillo" },
 ];
 
 export const MEMBER_IDS = MEMBERS.map((m) => m.id);
 
-// Iniciales que no se repiten entre los 12 (Luli/Luan, Mica/Moli).
+// Iniciales que no se repiten entre los 12 (Luli/Luana, Mica/Moli).
 const INITIALS: Record<string, string> = {
   luli: "L", mica: "Mi", moli: "Mo", juan: "J", benito: "B", fausti: "F",
   sofi: "S", eze: "E", cande: "C", tade: "T", asconita: "A", luan: "Lu",
