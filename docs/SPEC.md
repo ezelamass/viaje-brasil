@@ -231,3 +231,10 @@ Toda la app pasa a verde (`#00843D`, actuar), amarillo (`#FFDF00`, festejar/resa
 - **Festejo** (`lib/confetti.ts`): confetti con la bandera al cumplir un desafío, sumar puntos, registrar victoria o votar. Nada con movimiento reducido.
 - **Microinteracciones** (`brand.css`): foco con anillo verde, pastilla que rebota, ícono de tarjeta que gira, contenido que sube al cambiar pestaña.
 - **Desafío**: «Sacar foto» (abre la cámara) + «Galería». La foto se sube a `viaje.retos` y el desafío queda cumplido al publicar; el Drive queda solo como álbum en alta.
+
+## 17. Diccionario español ⇄ portugués
+
+Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin tildes, exactas primero, después por prefijo y uso) y avisa los falsos amigos más comunes (`data/falsos.ts`, curados a mano).
+
+- Datos: WikDict (Wiktionary), CC BY-SA 3.0, con la atribución en la tarjeta. ~25 mil entradas ES→PT y ~19 mil PT→ES; se regeneran con `scripts/dicionario.py`.
+- Se carga recién al tocar la tarjeta (chunk de 1,2 MB, 400 KB gzip) y entra en el precache del service worker: anda sin señal.

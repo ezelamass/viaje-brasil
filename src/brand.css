@@ -111,3 +111,24 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 /* Pestaña activa: ícono azul sobre la pastilla amarilla, etiqueta amarilla sobre el fondo azul. */
 .nav button.on{color:var(--amar)}
 .nav button.on svg{color:var(--ink)}
+
+/* ---------- Diccionario ---------- */
+.dic-in{display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 14px;border:2px solid var(--ink);border-radius:14px;background:var(--bg);transition:box-shadow var(--m-corto) var(--ease),border-color var(--m-corto)}
+.dic-in:focus-within{border-color:var(--verde);box-shadow:3px 3px 0 var(--ink),0 0 0 4px rgba(0,132,61,.22)}
+.dic-in>svg{width:20px;height:20px;flex:none;color:var(--mut)}
+.dic-in input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 16px Inter,sans-serif;color:var(--ink);height:100%}
+.app .dic-in input:focus-visible{box-shadow:none}
+.dic-in input::-webkit-search-cancel-button{display:none}
+.dic-in button{width:40px;height:40px;border:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:10px}
+.dic-in button:active{transform:scale(.9)}
+.dic-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.dic-list li{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;padding:10px 2px;border-top:1.5px dashed var(--dash);animation:rise var(--m-medio) var(--ease) backwards}
+.dic-list li:first-child{border-top:0}
+.dic-list li:nth-child(2){animation-delay:30ms}.dic-list li:nth-child(3){animation-delay:60ms}.dic-list li:nth-child(n+4){animation-delay:90ms}
+.dic-list li.ex .dic-w{font-size:18px}
+.dic-tag{grid-row:span 2;align-self:start;margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 6px;border-radius:7px;border:1.5px solid var(--ink);white-space:nowrap}
+.dic-tag.es{background:var(--accs)}.dic-tag.pt{background:var(--amar)}
+.dic-w{font:800 16px var(--hfont);letter-spacing:-.02em}
+.dic-t{font-size:14.5px;color:var(--mut);line-height:1.4}
+.dic-falso{display:flex;gap:10px;align-items:flex-start;background:var(--amar);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;animation:crece var(--m-medio) var(--ease-pop) backwards}
+.dic-falso svg{width:20px;height:20px;flex:none;margin-top:1px}

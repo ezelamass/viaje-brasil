@@ -5,6 +5,7 @@ import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
 import { wrappedOpen } from "../lib/wrapped";
 import Cotizador from "../components/Cotizador";
+import Dicionario from "../components/Dicionario";
 import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
 import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
 import { MEMBER_IDS, team } from "../data/roster";
@@ -56,6 +57,7 @@ export default function Hoy() {
       <main className="body stg">
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Cotizador />
+        <Dicionario />
         {loading ? (
           <Skeleton blocks={[140, 92, 72]} />
         ) : (

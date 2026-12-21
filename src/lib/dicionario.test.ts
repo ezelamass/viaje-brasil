@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { norm, search, type Dict } from "./dicionario";
+
+const D: Dict = {
+  es: [["playa", "praia"], ["cuenta", "conta"], ["cerveza", "cerveja"], ["cuento", "conto"], ["café", "café"]],
+  pt: [["conta", "cuenta, factura"], ["praia", "playa"], ["contador", "contador"], ["obrigado", "gracias"]],
+};
+
+describe("diccionario", () => {
+  it("ignora tildes, mayúsculas y espacios", () => {
+    expect(norm("  Café  ")).toBe("cafe");
+  });
+  it("busca en los dos idiomas sin elegir", () => {
+    expect(search(D, "playa")[0]).toMatchObject({ dir: "es", trans: "praia", exact: true });
+    expect(search(D, "obrigado")[0]).toMatchObject({ dir: "pt", trans: "gracias" });
+  });
+  // Lo exacto va antes que lo que solo empieza igual: «conta» → cuenta, no contador.
+  it("prioriza la palabra exacta", () => {
+    const r = search(D, "conta");
+    expect(r[0]).toMatchObject({ word: "conta", exact: true });
+    expect(r.map((h) => h.word)).toContain("contador");
+  });
+  it("encuentra sin la tilde", () => {
+    expect(search(D, "cafe")[0].word).toBe("café");
+  });
+  it("no busca con menos de dos letras", () => {
+    expect(search(D, "c")).toEqual([]);
+  });
+});
