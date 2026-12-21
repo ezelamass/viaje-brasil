@@ -67,9 +67,12 @@ export const useVoteResults = () =>
 /** Cotización en vivo; si no hay señal, la última guardada en la base. */
 export function useRate() {
   const trip = useTrip();
-  const live = useQuery({ queryKey: K.rate, queryFn: fetchRate, staleTime: 10 * 60_000, refetchInterval: 10 * 60_000 });
-  const arsPerBrl = live.data?.arsPerBrl ?? trip.data?.ars_per_brl ?? null;
-  return { arsPerBrl, live: live.data ?? null, fromCache: !live.data };
+  const q = useQuery({ queryKey: K.rate, queryFn: fetchRate, staleTime: 10 * 60_000, refetchInterval: 10 * 60_000 });
+  // La caché persiste 7 días: una cotización de hace días no es "en vivo". Pasada 1 h sin poder
+  // refrescarla, manda la última que quedó en la base (y esa vieja nunca se escribe encima).
+  const live = q.data && Date.now() - q.dataUpdatedAt < 60 * 60_000 ? q.data : null;
+  const arsPerBrl = live?.arsPerBrl ?? trip.data?.ars_per_brl ?? null;
+  return { arsPerBrl, live, fromCache: !live };
 }
 
 /** Deja en la base la última cotización vista, para el que abra sin señal. */
@@ -187,7 +190,12 @@ export const useDeleteShop = () =>
 export const useAddPoints = () =>
   useListMutation<Point, Omit<Point, "created_at" | "deleted_at">>(
     K.points,
-    (row) => unwrap(db.from("points").insert(row)),
+    // Los puntos son solo-alta (no hay GRANT de update sobre el monto). Si el alta llegó pero el celular
+    // vio un timeout, el reintento con el mismo id choca la clave: eso es "ya estaba guardado", no un error.
+    async (row) => {
+      const { error } = await db.from("points").insert(row);
+      if (error && error.code !== "23505") throw new Error(error.message);
+    },
     (list, v) => [...list, { ...v, created_at: new Date().toISOString(), deleted_at: null }],
   );
 
@@ -216,5 +224,6 @@ export function errorText(e: unknown): string {
   if (!navigator.onLine || /fetch|network|Load failed|abort|timeout/i.test(m)) return "Sin señal. No se guardó.";
   if (/equipo_propio/.test(m)) return "No podés votar a tu equipo.";
   if (/votacion_cerrada/.test(m)) return "La votación ya cerró.";
+  if (/plato_con_votos/.test(m)) return "Ya tiene votos: el equipo no se puede cambiar.";
   return "No se guardó. Probá de nuevo.";
 }

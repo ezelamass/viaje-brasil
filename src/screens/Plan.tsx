@@ -233,12 +233,22 @@ function Sec({ t, children }: { t: string; children: ReactNode }) {
   );
 }
 
+/** Dominio de un link, o null si no es un link. Un link roto no puede tirar abajo la pantalla. */
+function hostOf(url: string): string | null {
+  try {
+    const h = new URL(url).hostname;
+    return h.includes(".") ? h.replace(/^www\./, "") : null;
+  } catch {
+    return null;
+  }
+}
+
 function PlanDetail({ p, days, onClose, onEdit, onAssign }: { p: PlanT; days: TripDay[]; onClose: () => void; onEdit: () => void; onAssign: () => void }) {
   const del = useDeletePlan();
   const { showToast } = useApp();
   const day = dayOfBlock(days, p.block);
   const q = encodeURIComponent(`${p.place || p.title}, Florianópolis`);
-  const host = p.source_url ? new URL(p.source_url).hostname.replace(/^www\./, "") : null;
+  const host = p.source_url ? (hostOf(p.source_url) ?? p.source_url) : null;
   const remove = async () => {
     onClose();
     try {
@@ -428,6 +438,7 @@ function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: T
     let url = f.url.trim() || null;
     if (url && !/^https?:\/\//.test(url)) url = `https://${url}`;
     if (url) url = url.replace(/^http:\/\//, "https://");
+    if (url && !hostOf(url)) return setErr("Link inválido.");
     try {
       await save.mutateAsync({
         id,

@@ -130,3 +130,16 @@ Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursion
 
 - **El plan por días pasó a bloques** (`trip_days` y `swap_days`), por pedido de Eze: "el día 1 puede caer en el 3 de enero como en el 5".
 - **Guardar sin señal dejaba el botón girando para siempre.** `onSettled` devolvía la promesa de `invalidateQueries`, y ese refetch queda pausado hasta que vuelve la red, así que el error nunca llegaba al formulario. Ahora la invalidación no se espera y la mutación chequea `navigator.onLine` antes de salir.
+
+### Después del code review
+
+| Hallazgo | Arreglo |
+| --- | --- |
+| Un link inválido en un plan (`https://ver doc`) dejaba la app en blanco al abrirlo, en todos los celulares. | El formulario valida el link y el detalle nunca tira si el link está roto. |
+| Las hojas le sacaban el foco al campo cada 15 s (refresco), y el teclado se cerraba mientras tipeabas. | `onClose` va en un ref y el efecto corre una sola vez. |
+| "Pagado" y el alta de compras generaban un id nuevo por toque: un reintento tras un timeout duplicaba la fila. | Id fijo por transferencia al abrir "Saldar", y el mismo id mientras el texto de compras no cambie. |
+| Puntos con timeout: el reintento chocaba la clave primaria para siempre, y el usuario terminaba cargándolos dos veces. | El choque de clave (23505) cuenta como "ya estaba guardado". |
+| Cambiar qué equipo cocinó una comida ya votada movía votos ajenos a ese equipo y salteaba `equipo_propio`. | Trigger `meal_team_locked`: con votos, el equipo queda fijo (`plato_con_votos`). |
+| Una cotización de hace días, guardada en la caché, contaba como "en vivo" y podía pisar la de la base. | La de la caché vale una hora. Después manda `trip.ars_per_brl`, y la vieja nunca se escribe. |
+
+**Riesgo aceptado: el voto no tiene identidad.** Quien tenga la clave pública puede llamar `cast_vote` a nombre de otro. Es consecuencia directa de "sin login" (brief): entre 12 amigos, el costo de un PIN es mayor que el riesgo. Si alguien lo hace, se nota en `vote_status` (quién votó qué comida).

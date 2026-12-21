@@ -227,6 +227,22 @@ language sql stable security definer set search_path = '' as $$
   order by 2 desc
 $$;
 
-revoke execute on function swap_days(int, int), cast_vote(uuid, text, int, int, int), vote_status(), vote_results() from public;
+-- Con votos, el equipo que cocinó queda fijo. vote_results atribuye cada voto por meals.team_id:
+-- cambiarlo después movería votos ajenos al equipo que los emitió y saltearía 'equipo_propio'.
+-- security definer porque anon no puede leer votes.
+create function meal_team_locked()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.team_id is distinct from old.team_id
+     and exists (select 1 from viaje.votes v where v.meal_id = old.id) then
+    raise exception 'plato_con_votos';
+  end if;
+  return new;
+end $$;
+
+create trigger meal_team_locked before update on meals
+  for each row execute function meal_team_locked();
+
+revoke execute on function swap_days(int, int), cast_vote(uuid, text, int, int, int), vote_status(), vote_results(), meal_team_locked() from public;
 grant execute on function swap_days(int, int), cast_vote(uuid, text, int, int, int), vote_status(), vote_results() to anon;
 commit;

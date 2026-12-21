@@ -133,11 +133,13 @@ function SettleSheet({ bal, onClose }: { bal: Record<string, number>; onClose: (
   // Se congela al abrir: si no, la fila "Listo" desaparece apenas se refresca el saldo.
   const [list] = useState(() => settle(bal));
   const key = (t: Transfer) => `${t.from}>${t.to}>${t.amount}`;
+  // Un id fijo por transferencia: si "Pagado" se guardó pero el celular vio un timeout, reintentar no la duplica.
+  const [ids] = useState(() => new Map(list.map((t) => [key(t), uid()])));
   const pay = async (t: Transfer) => {
     setErr(null);
     try {
       await save.mutateAsync({
-        id: uid(),
+        id: ids.get(key(t))!,
         kind: "transfer",
         title: `${nameOf(t.from)} → ${nameOf(t.to)}`,
         amount_cents: t.amount,

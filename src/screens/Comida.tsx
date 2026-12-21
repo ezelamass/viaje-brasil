@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Plus, ShoppingCart, WifiOff, X } from "lucide-react";
 import { Empty, ErrorState, Header, OfflineBadge, Sheet, Skeleton, TeamChip, uid } from "../components/ui";
 import { errorText, useDeleteShop, useMeals, useSaveMeal, useSaveShop, useShopping, useTrip } from "../data/hooks";
@@ -147,12 +147,17 @@ function Compras() {
     return [...l.filter((x) => !x.checked_by), ...l.filter((x) => x.checked_by)];
   }, [shop.data, cat]);
 
+  // Si falla, el texto vuelve al campo con el mismo id: reintentar no duplica algo que sí llegó a guardarse.
+  const pending = useRef<{ raw: string; id: string } | null>(null);
   const add = async () => {
     const p = parseItem(raw);
     if (!p) return;
+    const id = pending.current?.raw === raw ? pending.current.id : uid();
+    pending.current = { raw, id };
     setRaw("");
     try {
-      await save.mutateAsync({ id: uid(), name: p.name, qty: p.qty, category: cat, checked_by: null });
+      await save.mutateAsync({ id, name: p.name, qty: p.qty, category: cat, checked_by: null });
+      pending.current = null;
     } catch (e) {
       setRaw(raw);
       showToast(errorText(e));

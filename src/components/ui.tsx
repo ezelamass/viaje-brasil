@@ -73,16 +73,20 @@ export function KindIcon({ kind }: { kind: Kind }) {
 /** Hoja inferior. Cierra con el fondo, con Escape o con el botón de volver del celular no (a propósito: no se pierde un formulario por error). */
 export function Sheet({ label, onClose, children, as = "div", onSubmit }: { label: string; onClose: () => void; children: ReactNode; as?: "div" | "form"; onSubmit?: () => void }) {
   const ref = useRef<HTMLElement>(null);
+  // onClose llega como flecha nueva en cada render del padre. Si el efecto dependiera de ella,
+  // cada refresco de 15 s le sacaría el foco al campo que estás tipeando y cerraría el teclado.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     window.addEventListener("keydown", onKey);
     ref.current?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("keydown", onKey);
       prev?.focus?.({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
   const props = {
     className: "sheet",
     role: "dialog",
