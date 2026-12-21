@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BookOpen, Search, X } from "lucide-react";
+import { AlertTriangle, BookOpen, Search, Volume2, X } from "lucide-react";
+import { decir, enPortugues, puedeHablar } from "../lib/voz";
 import { norm, search, type Dict } from "../lib/dicionario";
 import { falsoDe } from "../data/falsos";
 
 // Se carga recién al usarlo (≈400 KB). Queda en caché con la app: anda sin señal.
 let cache: Promise<Dict> | null = null;
-const load = () => (cache ??= import("../data/dicionario.json").then((m) => m.default as unknown as Dict));
+// Si falla (sin señal y todavía sin caché), se olvida la promesa para poder reintentar.
+const load = () =>
+  (cache ??= import("../data/dicionario.json").then(
+    (m) => m.default as unknown as Dict,
+    (e) => {
+      cache = null;
+      throw e;
+    },
+  ));
 
 const RAPIDAS = ["obrigado", "conta", "cerveza", "quanto", "praia", "propina"];
 
@@ -15,16 +24,27 @@ export default function Dicionario() {
   const [dict, setDict] = useState<Dict | null>(null);
   const [err, setErr] = useState(false);
 
+  const [busy, setBusy] = useState(false);
   const want = () => {
-    if (!dict) load().then(setDict, () => setErr(true));
+    if (dict || busy) return;
+    setBusy(true);
+    setErr(false);
+    load().then(setDict, () => setErr(true)).finally(() => setBusy(false));
   };
+  // Al escribir (o al volver la señal) se intenta de nuevo.
   useEffect(() => {
-    if (q && !dict) want();
+    if (q && !dict && !busy) want();
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const on = () => q && want();
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
   });
 
   const hits = useMemo(() => (dict ? search(dict, q, 6) : []), [dict, q]);
   const falso = q.trim().length > 2 ? falsoDe(norm(q), norm) : undefined;
   const typed = norm(q).length >= 2;
+  const voz = puedeHablar();
 
   return (
     <section className="card dic" aria-label="Diccionario español portugués">
@@ -80,7 +100,7 @@ export default function Dicionario() {
       )}
 
       {typed && err && <div className="err">No se pudo abrir el diccionario. Probá de nuevo con señal.</div>}
-      {typed && !dict && !err && <div className="mut" style={{ fontSize: 13 }}>Abriendo el diccionario…</div>}
+      {typed && !dict && !err && busy && <div className="mut" style={{ fontSize: 13 }}>Abriendo el diccionario…</div>}
       {typed && dict && hits.length === 0 && !falso && <div className="mut" style={{ fontSize: 13.5 }}>No está. Probá con la palabra sin conjugar (ir, no vamos).</div>}
       {hits.length > 0 && (
         <ul className="dic-list" aria-live="polite">
@@ -89,6 +109,11 @@ export default function Dicionario() {
               <span className={`dic-tag ${h.dir}`}>{h.dir === "es" ? "ES → PT" : "PT → ES"}</span>
               <span className="dic-w">{h.word}</span>
               <span className="dic-t">{h.trans}</span>
+              {voz && (
+                <button type="button" className="dic-voz" onClick={() => decir(enPortugues(h.dir, h.word, h.trans))} aria-label={`Escuchar «${enPortugues(h.dir, h.word, h.trans)}» en portugués`}>
+                  <Volume2 />
+                </button>
+              )}
             </li>
           ))}
         </ul>

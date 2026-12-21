@@ -242,3 +242,13 @@ Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin til
 ## 18. Modo prueba
 
 Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de la previa) abre la app como si fuera el primer día (`?hoy=2027-01-03`). Una barra amarilla arriba de todo dice el día simulado, lo mueve con ‹ › (de la víspera al día después, para ver el Wrapped) y sale con ✕. Lo que se carga en modo prueba se guarda de verdad.
+
+## 19. Ajustes de diciembre (PR #5)
+
+- **Modo prueba de solo lectura**: con `?hoy=` toda escritura se corta en el `fetch` de Supabase («Modo prueba: se ve todo, no se guarda nada»). Así un desafío o un gasto de prueba no queda en la base real.
+- **Alto de pantalla**: `--app-h` = `window.innerHeight`. En algunos Android 100dvh medía ~56 px de más y la barra de abajo quedaba tapada por la del sistema.
+- **Bienvenida**: sin «Saltar»; carril de tres pantallas que sigue al dedo (antes se rompía al volver).
+- **¿Quién sos?**: tarjetas con foto grande que reparten el alto de la pantalla.
+- **ARQ**: botón a la tienda del celular (App Store en iPhone/iPad, Google Play en Android, los dos en la compu).
+- **Diccionario**: botón de sonido que dice la palabra en portugués (voz del celular, pt-BR). Si falla la carga, se reintenta al escribir o al volver la señal.
+- **Desafío**: «Subir» con flecha en vez de «Galería»; los ids se fijan con la foto para que un reintento complete los puntos en vez de chocar con «ya lo cumplió».

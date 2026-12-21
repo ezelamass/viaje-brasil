@@ -8,7 +8,13 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 // `viaje` (ver db/viaje.sql). Sin sesión: la app no usa Supabase Auth.
 // Sin señal o con señal mala, cortar a los 12 s: el formulario muestra el
 // error y "Reintentar" en vez de quedarse girando.
+// Modo prueba (`?hoy=` en la URL): se mira todo, no se guarda nada. Una foto o un gasto
+// cargado con la fecha simulada quedaría en la base real (ej.: el desafío del 3 de enero ya
+// «cumplido» antes de viajar), así que toda escritura se corta acá, en un solo lugar.
+const enPrueba = () => new URLSearchParams(window.location.search).has("hoy");
 const fetchWithTimeout: typeof fetch = (input, init) => {
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD" && enPrueba()) return Promise.reject(new Error("modo_prueba"));
   if (!navigator.onLine) return Promise.reject(new TypeError("Failed to fetch: offline"));
   return fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(12_000) });
 };

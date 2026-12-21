@@ -9,6 +9,7 @@ import { countdown, startMs } from "../lib/previa";
 import { useApp } from "../state";
 import { Pills } from "./Plan";
 import { VerApp, enPrueba } from "../components/Prueba";
+import { DescargarArq } from "../components/Tienda";
 import type { Plan } from "../data/types";
 
 // Ícono de cada dato clave: se elige por nombre desde la base (viaje.info.icon).
@@ -60,6 +61,7 @@ export default function Previa() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 800 }}>{x.title}</div>
                     <div style={{ fontSize: 14, color: "var(--mut)", whiteSpace: "pre-line", lineHeight: 1.4 }}>{x.body}</div>
+                    {/\bARQ\b/.test(x.body) && <DescargarArq />}
                   </div>
                 </div>
               );

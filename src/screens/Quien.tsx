@@ -16,30 +16,27 @@ export default function Quien() {
           </div>
         </div>
       </header>
-      <main className="body stg quien" style={{ gap: 22, paddingTop: 22, paddingBottom: 40 }}>
-        {TEAMS.map((t) => (
-          <section key={t.id} className="col" style={{ gap: 10 }} aria-label={`Equipo ${t.name}`}>
-            <div className="row" style={{ gap: 8 }}>
-              <span className={`chip xs ${t.cls}`} aria-hidden="true" />
-              <span className="label" style={{ color: "var(--ink)" }}>{t.name}</span>
+      {/* Las caras ocupan toda la pantalla: tres filas que se reparten el alto, fotos grandes y rectangulares. */}
+      <main className="body quien">
+        {TEAMS.map((t, ti) => (
+          <section key={t.id} className={`q-team q-${t.id}`} aria-label={`Equipo ${t.name}`} style={{ animationDelay: `${ti * 60}ms` }}>
+            <div className="q-name">
+              <span className="q-dot" aria-hidden="true" />
+              {t.name}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,minmax(0,1fr))", gap: 6 }}>
+            <div className="q-grid">
               {MEMBERS.filter((m) => m.team_id === t.id).map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setMe(m.id)}
-                  style={{ border: 0, background: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, font: "700 13px Inter,sans-serif", color: "var(--ink)", cursor: "pointer", padding: "4px 0" }}
-                >
-                  <span className={`chip ${t.cls}`} style={{ width: 60, height: 60, borderRadius: 30, fontSize: 20 }} aria-hidden="true">
+                <button key={m.id} className="q-card" onClick={() => setMe(m.id)} aria-label={`Soy ${m.name}`}>
+                  <span className="q-ph">
                     <Face id={m.id} />
                   </span>
-                  {m.name}
+                  <span className="q-n">{m.name}</span>
                 </button>
               ))}
             </div>
           </section>
         ))}
-        <div className="mut" style={{ textAlign: "center", fontSize: 13 }}>Un toque y entrás</div>
+        <div className="mut" style={{ textAlign: "center", fontSize: 13, flex: "none" }}>Un toque y entrás</div>
       </main>
     </>
   );

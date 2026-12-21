@@ -43,7 +43,7 @@ export function BarraPrueba() {
   const label = hoy < start ? "Previa" : hoy > end ? "Después" : `Día ${n}`;
   return (
     <div className="prueba" role="region" aria-label="Modo prueba">
-      <span className="prueba-k">Prueba</span>
+      <span className="prueba-k" title="Se ve todo, no se guarda nada">Prueba · no guarda</span>
       <button type="button" onClick={() => irA(addDays(hoy, -1))} disabled={hoy <= min} aria-label="Día anterior">
         <ChevronLeft />
       </button>

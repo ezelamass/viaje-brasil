@@ -33,6 +33,14 @@ const persister = createSyncStoragePersister({ storage: window.localStorage, key
 
 registerSW({ immediate: true });
 
+// Alto real de la pantalla. En algunos Android (app instalada o Chrome con la barra escondida)
+// 100dvh cuenta ~56 px de más y la barra de abajo queda tapada por la del sistema;
+// innerHeight es lo que de verdad se ve.
+const fit = () => document.documentElement.style.setProperty("--app-h", `${window.innerHeight}px`);
+fit();
+window.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("resize", fit);
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <PersistQueryClientProvider client={qc} persistOptions={{ persister, maxAge: WEEK, buster: "v1", dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.queryKey[0] !== RETO_FOTO } }}>

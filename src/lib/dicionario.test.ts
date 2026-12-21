@@ -27,3 +27,12 @@ describe("diccionario", () => {
     expect(search(D, "c")).toEqual([]);
   });
 });
+
+import { enPortugues } from "./voz";
+describe("pronunciación", () => {
+  // Solo se pronuncia portugués: de un resultado español se lee la traducción, no la palabra.
+  it("lee la palabra portuguesa de cada resultado", () => {
+    expect(enPortugues("es", "hola", "oi, olá, alô")).toBe("oi");
+    expect(enPortugues("pt", "obrigado", "gracias")).toBe("obrigado");
+  });
+});
