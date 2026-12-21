@@ -11,6 +11,7 @@ import Equipos from "./screens/Equipos";
 import Previa from "./screens/Previa";
 import Bienvenida, { Splash, seenWelcome } from "./screens/Bienvenida";
 import { reduced } from "./lib/motion";
+import { BarraPrueba, enPrueba } from "./components/Prueba";
 import { useTrip } from "./data/hooks";
 import { todayISO } from "./lib/days";
 import { isPrevia } from "./lib/previa";
@@ -30,6 +31,7 @@ export default function App() {
   const [welcomed, setWelcomed] = useState(seenWelcome);
   return (
     <div className="app">
+      {welcomed && enPrueba() && <BarraPrueba />}
       {!welcomed ? <Bienvenida done={() => setWelcomed(true)} /> : <Main />}
       {splash !== "off" && <Splash leaving={splash === "out"} />}
     </div>
