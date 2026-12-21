@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { ClimaChip, ClimaCard } from "../components/Clima";
 import { ArrowLeftRight, Calendar, Check, ChevronDown, Clock, ExternalLink, Lightbulb, Luggage, Pencil, Plus, RefreshCw, Trash2, TriangleAlert, WifiOff } from "lucide-react";
 import { BrandGlyph, Empty, ErrorState, Header, KIND, KindIcon, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
 import { errorText, useDeletePlan, useDays, useMeals, usePlans, useSavePlan, useSwapDays, type PlanInput } from "../data/hooks";
@@ -61,11 +62,14 @@ export default function Plan() {
             Día {sel}
             {day ? ` · ${short(day)}` : ""}
           </span>
+          <ClimaChip day={day} />
+          <span style={{ flex: 1 }} />
           <button className="pill" style={{ height: 44 }} onClick={() => setOpen({ t: "swap" })}>
             <ArrowLeftRight aria-hidden="true" />
             Fecha
           </button>
         </div>
+        {day && <ClimaCard day={day} title="Pronóstico" />}
         {list.map((p) => (
           <PlanCard key={p.id} p={p} onOpen={() => setOpen({ t: "detail", id: p.id })} />
         ))}

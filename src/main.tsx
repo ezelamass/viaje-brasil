@@ -4,6 +4,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { registerSW } from "virtual:pwa-register";
+import { RETO_FOTO } from "./data/hooks";
 import App from "./App";
 import { AppProvider } from "./state";
 import "./index.css";
@@ -33,7 +34,7 @@ registerSW({ immediate: true });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <PersistQueryClientProvider client={qc} persistOptions={{ persister, maxAge: WEEK, buster: "v1" }}>
+    <PersistQueryClientProvider client={qc} persistOptions={{ persister, maxAge: WEEK, buster: "v1", dehydrateOptions: { shouldDehydrateQuery: (q) => q.state.status === "success" && q.queryKey[0] !== RETO_FOTO } }}>
       <AppProvider>
         <App />
       </AppProvider>

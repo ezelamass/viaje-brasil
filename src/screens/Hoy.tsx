@@ -1,5 +1,9 @@
-import { useEffect } from "react";
-import { ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ChevronRight, ExternalLink, Plus, Sparkles, Star } from "lucide-react";
+import { ClimaCard } from "../components/Clima";
+import Desafios, { RetoCard } from "./Desafios";
+import Wrapped from "./Wrapped";
+import { wrappedOpen } from "../lib/wrapped";
 import Cotizador from "../components/Cotizador";
 import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
 import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
@@ -22,6 +26,7 @@ export default function Hoy() {
   const folder = useFolders().data?.[me ?? ""];
   const { arsPerBrl, live } = useRate();
   const today = todayISO();
+  const [view, setView] = useState<"main" | "retos" | "wrapped">("main");
 
   // Deja la cotización en la base para quien abra sin señal.
   useEffect(() => {
@@ -41,6 +46,9 @@ export default function Hoy() {
   const cook = (meals.data ?? []).filter((m) => m.day === (inTrip ? today : day));
   const vote = me ? pendingVote(meals.data ?? [], status.data ?? [], me, today) : null;
   const loading = !days.data && days.isPending;
+  const showWrapped = wrappedOpen(today, trip.data?.end_date);
+
+  if (view === "retos") return <Desafios back={() => setView("main")} />;
 
   return (
     <>
@@ -52,6 +60,18 @@ export default function Hoy() {
           <Skeleton blocks={[140, 92, 72]} />
         ) : (
           <>
+            {showWrapped && (
+              <button className="card wr-card" onClick={() => setView("wrapped")}>
+                <Sparkles size={26} aria-hidden="true" />
+                <div style={{ flex: 1 }}>
+                  <div className="hd" style={{ fontSize: 18 }}>Tu viaje en números</div>
+                  <div style={{ fontSize: 13, opacity: 0.9 }}>El resumen de Floripa: plata, planes, juegos y desafíos.</div>
+                </div>
+                <ChevronRight size={22} aria-hidden="true" />
+              </button>
+            )}
+            {inTrip && <ClimaCard day={today} title="Hoy en Floripa" />}
+            {inTrip && <RetoCard onOpen={() => setView("retos")} />}
             <button className="card" onClick={() => go("plan", `block:${block}`)}>
               <div className="row between" style={{ width: "100%" }}>
                 <span className="hd" style={{ fontSize: 18 }}>{inTrip ? "Plan de hoy" : `Día ${block}${day ? ` · ${short(day)}` : ""}`}</span>
@@ -116,6 +136,7 @@ export default function Hoy() {
           </>
         )}
       </main>
+      {view === "wrapped" && <Wrapped onClose={() => setView("main")} />}
     </>
   );
 }

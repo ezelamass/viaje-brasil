@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { BedDouble, Car, Clock, Info as InfoIcon, Luggage, MapPin, ExternalLink, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
 import { BrandTile, Header, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
+import { ClimaChip } from "../components/Clima";
 import { useDays, useInfo, usePlans, useTrip } from "../data/hooks";
 import { long, todayISO } from "../lib/days";
 import { dayOfBlock, sortPlans } from "../lib/derive";
@@ -73,7 +74,10 @@ export default function Previa() {
                 <div className="card" key={b.block} style={{ gap: 10 }}>
                   <div className="row between">
                     <span className="hd" style={{ fontSize: 17 }}>Día {b.block}</span>
-                    <span className="pill">{long(dayOfBlock(d, b.block) ?? b.day)}</span>
+                    <span className="row" style={{ gap: 6 }}>
+                      <ClimaChip day={dayOfBlock(d, b.block) ?? b.day} />
+                      <span className="pill">{long(dayOfBlock(d, b.block) ?? b.day)}</span>
+                    </span>
                   </div>
                   {b.plans.length ? b.plans.map((p) => <PlanRow key={p.id} p={p} />) : <span style={{ color: "var(--mut)", fontSize: 14 }}>Libre: se arma allá.</span>}
                 </div>

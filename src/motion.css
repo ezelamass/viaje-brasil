@@ -110,3 +110,66 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
 .chat .brand{animation:pop .5s .2s var(--ease-pop) backwards}
 .brand-dot{width:28px;height:28px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);flex:none}
 .src-link{color:inherit;display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;border-bottom:1.5px solid currentColor;padding-bottom:1px}
+
+/* Clima y mar (Open-Meteo) */
+.pill.clima svg{width:15px;height:15px}
+.pill.clima.sol svg{color:#D08A00}.pill.clima.lluvia svg,.pill.clima.llovizna svg,.pill.clima.tormenta svg{color:var(--azul)}
+.clima-ic.sol{background:var(--amar);color:var(--ink)}.clima-ic.nubes,.clima-ic.niebla{background:var(--sand2);color:var(--ink)}
+.clima-ic.lluvia,.clima-ic.llovizna,.clima-ic.tormenta{background:#DCE7FA;color:var(--azul)}
+.clima-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:0}
+.clima-facts div{background:var(--bg);border:1.5px solid var(--ink);border-radius:10px;padding:5px 8px}
+.clima-facts dt{display:flex;align-items:center;gap:4px;font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.clima-facts dd{margin:0;font-weight:800;font-size:15px}
+.verdict{border:2px solid var(--ink);border-radius:12px;padding:8px 10px;font-weight:700;font-size:14px}
+.verdict.playa{background:var(--amar)}.verdict.ojo{background:var(--sand2)}.verdict.trilha{background:#DCE7FA}
+
+/* Desafío del día */
+.card.reto{background:#FFF4CC}
+.card.reto.ok{background:#DDF2E5}
+.duo{display:flex;flex:none}.duo>*+*{margin-left:-12px}.duo.s>*+*{margin-left:-8px}
+.thumb{width:56px;height:56px;border-radius:12px;border:2px solid var(--ink);object-fit:cover;flex:none;animation:crece var(--m-medio,280ms) var(--ease-pop) backwards}
+.thumb.s{width:44px;height:44px;border-radius:10px}
+.thumb-btn{background:none;border:0;padding:0;cursor:pointer;display:flex}
+label.btn.is-busy{opacity:.7;pointer-events:none}
+.preview{width:100%;max-height:52vh;object-fit:cover;border-radius:16px;border:2px solid var(--ink)}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.gal button{aspect-ratio:1;padding:0;border:2px solid var(--ink);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--sand2)}
+.gal img{width:100%;height:100%;object-fit:cover;display:block}
+.viewer{position:absolute;inset:0;z-index:70;background:rgba(10,9,8,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;animation:fade var(--m-corto,200ms) var(--ease) backwards}
+.viewer>img{max-width:100%;max-height:72%;border-radius:14px;object-fit:contain;animation:crece var(--m-largo,320ms) var(--ease) backwards}
+.viewer>img.blur{filter:blur(6px)}
+.viewer-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;height:40px;width:40px;justify-content:center}
+.viewer-cap{color:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+
+/* Wrapped del viaje */
+.card.wr-card{flex-direction:row;align-items:center;background:linear-gradient(120deg,var(--acc),#E8772E 55%,var(--amar));color:#fff;animation:rise .4s backwards,ring 1.6s 1s ease-out 2}
+.wr{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none;transition:background-color var(--m-largo,320ms) var(--ease)}
+.wr.t-acc{background:var(--acc);color:#fff}.wr.t-ink{background:var(--ink);color:#fff}
+.wr-bars{display:flex;gap:4px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;position:relative;z-index:3}
+.wr-bars span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+.wr.t-amar .wr-bars span{background:rgba(22,20,18,.25)}
+.wr-bars i{display:block;height:100%;background:currentColor;transform:scaleX(0);transform-origin:left}
+.wr-bars i.full{transform:none}
+.wr-bars i.run{animation:llena linear forwards}
+@keyframes llena{to{transform:none}}
+.wr-x{position:absolute;top:calc(20px + env(safe-area-inset-top));right:10px;z-index:4;width:44px;height:44px;border:0;background:none;color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.wr-nav{position:absolute;top:0;bottom:0;z-index:2;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wr-nav.prev{left:0;width:30%}.wr-nav.next{right:0;width:70%}
+.wr-slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px 28px 60px}
+.wr-slide>*{animation:rise var(--m-largo,320ms) var(--ease) backwards}
+.wr-slide>:nth-child(2){animation-delay:80ms}.wr-slide>:nth-child(3){animation-delay:200ms}.wr-slide>:nth-child(4){animation-delay:320ms}.wr-slide>:nth-child(5){animation-delay:440ms}.wr-slide>:nth-child(6){animation-delay:560ms}.wr-slide>:nth-child(7){animation-delay:680ms}
+.wr-k{font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.wr-h{font:800 30px/1.1 var(--hfont);letter-spacing:-.02em}
+.wr-big{font:800 104px/1 var(--hfont);letter-spacing:-.04em}
+.wr-big.sm{font-size:54px}
+.wr-p{font-size:17px;line-height:1.4}
+.wr-ic{width:44px;height:44px}
+.wr-who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;line-height:1.35}
+.wr-who.big .chip{width:64px;height:64px;border-radius:32px}
+.wr-row{display:flex;flex-wrap:wrap;gap:8px}
+.wr-row span{border:2px solid currentColor;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.wr-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px}
+.wr-gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:2px solid currentColor;animation:crece var(--m-medio,280ms) var(--ease-pop) backwards}
+@media (prefers-reduced-motion:reduce){
+  .wr-slide>*,.wr-gal img,.thumb,.viewer,.viewer img,.card.wr-card{animation:none}
+}
