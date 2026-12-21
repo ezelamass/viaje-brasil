@@ -1,0 +1,202 @@
+# Floripa 2027 — SPEC
+
+App web (PWA) para el viaje de 12 amigos a Florianópolis, del 3 al 10 de enero de 2027. Se usa durante una semana y se tira.
+
+## 1. El problema
+
+Doce personas, tres equipos y una casa compartida. Sin la app, todo vive en un grupo de WhatsApp:
+
+- **Plata.** Quién pagó el súper, en reales o en pesos, y quién le debe a quién. Al final nadie confía en la cuenta y alguien termina poniendo de más.
+- **Plan.** Lo que se hace cada día se pierde entre mensajes, y los días cambian de orden por el clima.
+- **Cocina y compras.** Quién cocina cada comida y qué falta comprar.
+- **Competencia.** Los puntos de los equipos y el voto al mejor plato.
+
+El daño concreto es la plata: una cuenta mal hecha entre amigos cuesta más que la plata misma.
+
+## 2. La forma de la solución
+
+Cinco pestañas, sin login:
+
+| Pestaña | Qué hace |
+| --- | --- |
+| **Hoy** | Cotizador (R$ → $), el plan del día, el saldo propio y quién cocina hoy. |
+| **Plan** | Días 1–8 más "Ideas". Cada día tiene sus planes y su valija. Los días se pueden mover de fecha. |
+| **Gastos** | Lista de gastos, saldo, alta en R$ o $, y "Saldar" con las transferencias mínimas. |
+| **Comida** | Menú (almuerzo y cena por día, con equipo y plato) y la lista de compras. |
+| **Equipos** | Puntos, voto al mejor plato (con resultado oculto hasta el revelado) y los juegos. |
+
+La identidad es "¿Quién sos?": elegís tu nombre una vez y queda guardado en el celular. No hay contraseñas. Es un grupo de amigos, y el costo de un login es mayor que el riesgo.
+
+## 3. Las definiciones que sostienen el diseño
+
+1. **Un día del plan es un bloque, no una fecha.** "Día 4" es un paquete de planes. La tabla `trip_days` dice qué fecha le toca a cada bloque, y `swap_days(a, b)` intercambia dos fechas en una sola transacción, con la constraint única diferida. Si llueve el miércoles, se mueve el bloque entero y no hay que editar plan por plan.
+2. **La plata se guarda en centavos y en la moneda original, con la cotización congelada.** Un gasto en pesos guarda `amount_cents`, `currency = 'ARS'` y la `ars_per_brl` del momento. El equivalente en reales lo calcula la base (`amount_brl_cents`, columna generada). Si la cotización cambia el jueves, el súper del lunes no cambia.
+3. **Nada se borra de verdad.** Borrar marca `deleted_at`, y "Deshacer" (5 s) lo limpia. Un borrado sin querer en el celular de otro no se pierde.
+
+## 4. Qué es en vivo y qué es foto
+
+| Dato | En vivo / foto | Por qué |
+| --- | --- | --- |
+| Cotización del día (dolarapi.com, dólar cripto venta ÷ 5,7) | En vivo, cada 10 min | El cotizador tiene que mostrar el valor de hoy. |
+| Cotización de cada gasto en pesos | Foto, al guardarlo | Ver la definición 2. |
+| Última cotización conocida (`trip.ars_per_brl`) | Foto de respaldo | Sin señal, el cotizador sigue andando. Se actualiza cuando la cotización en vivo difiere en 0,05 o más. |
+| Saldos y transferencias | Se calculan siempre (`src/lib/balances.ts`) | Una sola fuente: los gastos. No hay saldos guardados que se desincronicen. |
+| Transferencias al abrir "Saldar" | Foto mientras la hoja está abierta | Si alguien carga un gasto mientras saldás, la lista no se mueve debajo de tu dedo. |
+| Resultado del voto | Oculto hasta `votes_reveal_at` (10/1, 20:00 de Brasil) | Lo decide la base (`vote_results`), no la pantalla. |
+
+## 5. Paso a paso
+
+### Base (`db/viaje.sql`, `db/seed.sql`)
+
+- Todo va en el esquema **`viaje`** del proyecto Chess. No hay nada en `public` ni FK hacia tablas de Chess. Se aplicó con `execute_sql`. El hash del esquema `public` es el mismo antes y después.
+- La API está expuesta: `db_schema = public,graphql_public,viaje`.
+- RLS está prendida en todas las tablas, con políticas abiertas para `anon` (no hay login; el linter las va a marcar y es a propósito). **Lo que limita es el GRANT**: cada tabla tiene solo los permisos que la app usa.
+- **`votes` no tiene ningún GRANT.** Solo se accede por RPC `security definer`:
+  - `cast_vote` rechaza votar a tu propio equipo (`equipo_propio`) y votar con la votación cerrada (`votacion_cerrada`). Un segundo voto reemplaza al primero.
+  - `vote_status` dice quién votó qué, sin notas.
+  - `vote_results` devuelve vacío antes del revelado.
+- **`trip` no se puede editar desde la app** salvo `ars_per_brl`, que tiene un GRANT por columna. `votes_reveal_at` no se puede tocar desde el front.
+- Validaciones en la base:
+  - largo de títulos y platos;
+  - `split` no vacío;
+  - una transferencia va de una persona a una sola persona distinta;
+  - un gasto en pesos tiene cotización;
+  - una comida por (día, momento).
+
+### Lógica pura (`src/lib/`, con tests)
+
+- **`balances.ts`.** Saldos y transferencias mínimas. Reparto en centavos sin perder ninguno: el sobrante va por orden alfabético, así todos los celulares dan lo mismo.
+- **`money.ts`.** Lee montos en formato argentino ("60.000", "1.234,50") y formatea R$ y $.
+- **`days.ts`.** "Hoy" en hora de São Paulo, no la del celular.
+- **`rate.ts`, `derive.ts`.** Cotización, orden de planes, totales por equipo y estado del voto.
+
+### Datos (`src/data/`)
+
+- `supabase-js` con la clave publicable, esquema `viaje` y sin sesión.
+- TanStack Query:
+  - refresco cada 15 s y al volver a la app;
+  - caché persistida en `localStorage` por 7 días, así que sin señal se ve lo último.
+- Mutaciones:
+  - Actualización optimista con vuelta atrás si falla.
+  - El `id` se genera en el celular y se guarda con upsert. Tocar "Guardar" dos veces o reintentar no duplica.
+  - Sin señal fallan al instante con "Sin señal. No se guardó." y "Reintentar". No quedan colgadas: ver §8.
+
+### Pantallas
+
+Diseño A.3 «Calçadão bold», aprobado en el lienzo:
+
+- arena, tinta y coral;
+- títulos en Unbounded;
+- tarjetas con borde de 2 px y sombra desplazada;
+- la ola del calçadão en el header;
+- nav negro con píldora coral;
+- micro-animaciones, apagadas con `prefers-reduced-motion`.
+
+### PWA y privacidad
+
+- Instalable, con service worker y fuentes en caché.
+- `noindex` en el HTML y en el header (`vercel.json`), y `robots.txt` con `Disallow: /`.
+- No se guarda dirección, documentos, datos bancarios ni teléfonos.
+
+## 6. Lo que NO entra
+
+Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursiones; retos, misiones secretas y rally; panel de administración; multi-viaje; modo oscuro; traducciones.
+
+## 7. Cómo se verifica
+
+- `npm test`: 39 tests de lógica pura, incluidos los 6 casos de saldos del brief §10.
+- `npx tsc -p tsconfig.json` y `npm run build`.
+- **SQL como `anon`**, dentro de una transacción con rollback:
+  - votar a tu equipo → rechazado;
+  - revotar → reemplaza;
+  - `swap_days` → intercambia.
+- **REST con la clave publicable:**
+  - leer `votes` → 42501;
+  - editar `votes_reveal_at` → 42501;
+  - `vote_results` antes del revelado → `[]`.
+- **Recorrido en Chromium a 390 px:**
+  - todas las pantallas cargan;
+  - alta de gasto en R$ y en $;
+  - borrar y deshacer;
+  - modo avión: se ve la caché, guardar falla con "Reintentar" y el reintento guarda una sola fila;
+  - alta de plan;
+  - mover un día y volverlo;
+  - comida;
+  - compras;
+  - puntos con deshacer.
+- Los datos de prueba se borraron después. La base quedó como el seed.
+
+## 8. Lo que cambió en el camino
+
+- **El plan por días pasó a bloques** (`trip_days` y `swap_days`), por pedido de Eze: "el día 1 puede caer en el 3 de enero como en el 5".
+- **Guardar sin señal dejaba el botón girando para siempre.** `onSettled` devolvía la promesa de `invalidateQueries`, y ese refetch queda pausado hasta que vuelve la red, así que el error nunca llegaba al formulario. Ahora la invalidación no se espera y la mutación chequea `navigator.onLine` antes de salir.
+
+### Después del code review
+
+| Hallazgo | Arreglo |
+| --- | --- |
+| Un link inválido en un plan (`https://ver doc`) dejaba la app en blanco al abrirlo, en todos los celulares. | El formulario valida el link y el detalle nunca tira si el link está roto. |
+| Las hojas le sacaban el foco al campo cada 15 s (refresco), y el teclado se cerraba mientras tipeabas. | `onClose` va en un ref y el efecto corre una sola vez. |
+| "Pagado" y el alta de compras generaban un id nuevo por toque: un reintento tras un timeout duplicaba la fila. | Id fijo por transferencia al abrir "Saldar", y el mismo id mientras el texto de compras no cambie. |
+| Puntos con timeout: el reintento chocaba la clave primaria para siempre, y el usuario terminaba cargándolos dos veces. | El choque de clave (23505) cuenta como "ya estaba guardado". |
+| Cambiar qué equipo cocinó una comida ya votada movía votos ajenos a ese equipo y salteaba `equipo_propio`. | Trigger `meal_team_locked`: con votos, el equipo queda fijo (`plato_con_votos`). |
+| Una cotización de hace días, guardada en la caché, contaba como "en vivo" y podía pisar la de la base. | La de la caché vale una hora. Después manda `trip.ars_per_brl`, y la vieja nunca se escribe. |
+
+**Riesgo aceptado: el voto no tiene identidad.** Quien tenga la clave pública puede llamar `cast_vote` a nombre de otro. Es consecuencia directa de "sin login" (brief): entre 12 amigos, el costo de un PIN es mayor que el riesgo. Si alguien lo hace, se nota en `vote_status` (quién votó qué comida).
+
+## 9. Previa, fotos e ícono (después de la PR #1)
+
+- **Previa.** Mientras "hoy" en Brasil sea anterior a `trip.start_date`, la app muestra una sola pantalla, sin "¿Quién sos?" ni pestañas:
+  - cuenta regresiva a la medianoche del 3 de enero, hora de Brasil;
+  - tarjeta para unirse al chat del Airbnb (`trip.chat_url`);
+  - datos clave (`viaje.info`, solo lectura);
+  - itinerario por día.
+
+  El 3 de enero desaparece sola y aparece la app completa. Para probarla en otra fecha se usa `?hoy=2027-01-05`.
+- **Fotos.** Van en `viaje.members.photo`: data URL JPEG de 160 px, unos 5 KB. Están en la base y no en el repo porque el repo es público. Sin foto se ven las iniciales, y el color del equipo pasa al borde.
+- **Ícono.** Caipirinha, con una versión "maskable" con margen para Android.
+- **Esquema.** Los cambios están en `db/viaje-previa.sql`.
+
+## 10. Minijuegos, tabla individual y fotos (21/12/2026)
+
+**Pedido.** Juegos para jugar en persona donde el celular solo acompaña; cada ganador suma a una tabla individual de todo el viaje, con premio para el primero. Y una carpeta de Drive por viajero para subir las fotos.
+
+**Minijuegos** (`src/screens/Juegos.tsx`, contenido en `src/data/minijuegos.ts`):
+
+| Juego | Qué hace el celu | Quién suma |
+|---|---|---|
+| Impostor | Reparte palabra pasándose el celu; uno (o dos, con 8+) ve "Sos el impostor" y la categoría. Elige quién arranca (nunca el impostor). Revela al final. | Lo descubren: +1 a cada uno de los demás. Gana el impostor: +3. |
+| Adiviná | Celu en la frente, 60 s, los demás tocan Acertó/Paso. Lleva el puntaje por turno. | El que más adivinó: +3. |
+| Bomba | Consigna + mecha secreta de 20 a 60 s; vibra al explotar. | El último en pie: +3 (se anota a mano). |
+| Trivia Brasil | 28 preguntas con respuesta verificable; se toca la cara del que la sacó. | El que más sacó: +3. |
+
+Los puntos son una propuesta: el formulario "¿Quién ganó?" deja cambiar ganadores, juego y puntos (1, 2, 3 o 5). Sirve también para los juegos del doc (beer pong, mímica, etc.).
+
+**Tabla individual.** `viaje.wins` (una fila por ganador; select/insert y update solo de `deleted_at`, como `points`). `standings()` en `src/lib/games.ts`: suma todo el viaje, ignora bajas, desempata por cantidad de victorias y los empatados comparten puesto (el premio no lo decide el orden alfabético). El premio sale de `trip.prize`; si está vacío dice "a definir entre todos". Deshacer: toast de 5 s y una ✕ en "Últimas" para lo que anotó cada uno.
+
+**Fotos.** Carpeta "Brasil 2027, Florianópolis" en Drive de Eze (Multimedia Personal › Viajes) con 12 subcarpetas, cada una compartida "cualquiera con el link puede editar". El link vive en `viaje.members.photos_url` (check: `https://drive.google.com/%`) y **no** en el repo, que es público. Hoy muestra a cada uno "Subí tus fotos del viaje" con su carpeta.
+
+**Riesgo aceptado.** Cualquiera con el link de una subcarpeta puede subir o borrar ahí. Es el costo de no pedir login; el link solo se ve dentro de la app.
+
+SQL: `db/viaje-juegos.sql` (estructura). Los links se cargaron aparte, directo en la base.
+
+## 11. Movimiento y toque 3D (21/12/2026)
+
+Adaptado del sistema de Vento (`vento-enroque-y-marca-personal/docs/design-system/vento/movimiento.md`) a la piel Calçadão. Vive en `src/motion.css` y `src/lib/motion.ts`.
+
+- **Tokens:** `--m-micro` 120 ms (hundirse), `--m-corto` 200, `--m-medio` 280 (entrar 8 px), `--m-largo` 320 (hoja, indicador), `--m-cierra` 240, `--m-escalon` 40; `--ease` (.22,1,.36,1) para entrar, `--ease-sale` (.4,0,1,1) para salir, `--ease-pop` solo para festejos.
+- **Toque 3D:** todo lo tocable tiene espesor (sombra dura + bisel). Se hunde al apretar, se levanta con mouse; la pastilla elegida queda hundida, como un botón físico apretado.
+- **Salidas:** hojas y avisos bajan acelerando. `ghostExit` deja una copia inerte del nodo que se anima y se borra, así cualquier forma de cerrar (fondo, Escape, guardar) tiene salida sin tocar cada pantalla.
+- **Navegación:** un solo indicador que se desliza a la pestaña elegida.
+- **Cifras que cuentan:** puntos de equipo, tabla individual, saldo de Hoy y cotizador (`Num`, `useCountUp`).
+- **Festejos:** check que crece en el aviso + vibración corta (Android), corona que late una vez, anillo en el primero de la tabla.
+- **Juegos:** la tarjeta del Impostor se da vuelta, Adiviná destella verde/gris al acertar/pasar, la Bomba sacude al explotar, la respuesta de Trivia crece.
+- **Reglas de Vento que se mantienen:** solo `transform` y `opacity`, nada bloquea un toque, una cosa que brille por pantalla, y con movimiento reducido todo queda en su estado final (sin copias de salida, sin deslizamiento).
+- **Lo que no se tomó:** su paleta, la malla de IA y la prohibición de rebote (acá el rebote queda solo para festejos, que la marca es de playa).
+
+## 12. Logos de apps externas
+
+Toda tarjeta o link que saca de la app (Airbnb, Google Drive, Google Maps, la fuente de un plan) lleva el logo oficial de esa app, como en Vento: glifo de simple-icons (CC0) en su color de marca, nunca recoloreado, siempre junto al nombre. Así se sabe antes de tocar a dónde te lleva.
+
+- `src/data/brands.ts`: glifos y `brandOf(url)` (reconoce la app por el dominio; si no la reconoce, se muestra el dominio).
+- `BrandTile` (tarjetas) y `BrandGlyph` (botones y links) en `src/components/ui.tsx`.

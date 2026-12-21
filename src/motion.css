@@ -1,0 +1,112 @@
+/* Movimiento y toque 3D. Adaptado del sistema de Vento (docs/design-system/vento/movimiento.md)
+   a la marca Calçadão: mismas reglas, otra piel.
+   1. Una curva para todo lo que entra (frena al llegar) y otra para lo que sale (acelera).
+   2. Solo transform y opacity.
+   3. El movimiento informa: se mueve lo que pasó o lo que importa.
+   4. Con movimiento reducido queda el estado final, quieto. */
+:root{
+  --m-micro:120ms;   /* hundirse al tocar */
+  --m-corto:200ms;   /* fundidos, cambios de estado */
+  --m-medio:280ms;   /* entrar 8 px, el check que crece */
+  --m-largo:320ms;   /* hoja al abrir, indicador que se desliza */
+  --m-cierra:240ms;  /* hoja al cerrar */
+  --m-escalon:40ms;  /* entre ítems de una lista */
+  --ease:cubic-bezier(.22,1,.36,1);
+  --ease-sale:cubic-bezier(.4,0,1,1);
+  --ease-pop:cubic-bezier(.2,.9,.3,1.3); /* solo festejos: un logro, un voto, una victoria */
+  --bevel:inset 0 2px 0 rgba(255,255,255,.24),inset 0 -3px 0 rgba(0,0,0,.18);
+}
+
+/* ---------- Toque 3D ----------
+   Todo lo tocable es una pieza con espesor: arriba con su sombra, se hunde al apretar
+   y (con mouse) se levanta un poco al pasar. La sombra dura es el "costado" de la pieza. */
+.btn,.fab,button.card,a.card{transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease),background-color var(--m-corto) var(--ease),opacity var(--m-corto) var(--ease)}
+.btn,.fab{box-shadow:4px 4px 0 var(--ink),var(--bevel)}
+.btn-gh{box-shadow:4px 4px 0 var(--ink),inset 0 -3px 0 rgba(22,20,18,.08)}
+.btn:active:not(:disabled),.fab:active{transform:translate(3px,3px)!important;box-shadow:1px 1px 0 var(--ink),inset 0 2px 0 rgba(0,0,0,.15)!important}
+a.card:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover:not(:disabled),.fab:hover,button.card:hover,a.card:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink),var(--bevel)}
+  button.card:hover,a.card:hover{box-shadow:5px 5px 0 var(--ink)}
+}
+
+/* Piezas chicas: pastillas, puntajes, caras. Espesor de 2 px; la elegida queda hundida
+   (como un botón físico que quedó apretado). */
+button.pill{box-shadow:2px 2px 0 var(--ink);transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease),background-color var(--m-corto) var(--ease),color var(--m-corto) var(--ease)}
+button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.rt button{box-shadow:2px 2px 0 var(--ink);transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease),background-color var(--m-corto) var(--ease)}
+.rt button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.rt button.on{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink),var(--bevel)}
+.check{box-shadow:2px 2px 0 var(--ink);transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease),background-color var(--m-corto) var(--ease)}
+.check:active,.check.on{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.check svg{transition:transform var(--m-medio) var(--ease-pop),opacity var(--m-corto)}
+.check:not(.on) svg{transform:scale(.4);opacity:0}
+.who button .chip{transition:transform var(--m-micro) var(--ease),opacity var(--m-corto) var(--ease),outline-color var(--m-corto)}
+.who button:active .chip{transform:scale(.9)}
+.who button[aria-pressed="true"] .chip{animation:crece var(--m-medio) var(--ease-pop)}
+.back{transition:transform var(--m-micro) var(--ease)}
+.back:active{transform:scale(.92)}
+.field{transition:box-shadow var(--m-corto) var(--ease),border-color var(--m-corto)}
+.field:focus{box-shadow:3px 3px 0 var(--ink)}
+
+/* ---------- Navegación: el indicador se desliza ---------- */
+.nav button.on::before{display:none}
+.nav-ind{position:absolute;top:10px;left:0;width:52px;height:32px;border-radius:16px;background:var(--acc);transition:transform var(--m-largo) var(--ease),width var(--m-corto);will-change:transform;z-index:0;pointer-events:none}
+.nav button.on svg{animation:salta var(--m-largo) var(--ease-pop)}
+.nav button{transition:color var(--m-corto) var(--ease),transform var(--m-micro) var(--ease)}
+
+/* ---------- Entradas: 8 px y frenan ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.stg>*{animation:rise var(--m-medio) var(--ease) backwards}
+.stg>*:nth-child(2){animation-delay:calc(var(--m-escalon)*1)}.stg>*:nth-child(3){animation-delay:calc(var(--m-escalon)*2)}.stg>*:nth-child(4){animation-delay:calc(var(--m-escalon)*3)}.stg>*:nth-child(5){animation-delay:calc(var(--m-escalon)*4)}.stg>*:nth-child(6){animation-delay:calc(var(--m-escalon)*5)}.stg>*:nth-child(7){animation-delay:calc(var(--m-escalon)*6)}.stg>*:nth-child(n+8){animation-delay:calc(var(--m-escalon)*7)}
+.sheet{animation:up var(--m-largo) var(--ease) backwards}
+.dim{animation:fade var(--m-corto) var(--ease) backwards}
+.toast{animation:up var(--m-largo) var(--ease) backwards}
+.tbl li{animation:rise var(--m-medio) var(--ease) backwards}
+.tbl li:nth-child(2){animation-delay:40ms}.tbl li:nth-child(3){animation-delay:80ms}.tbl li:nth-child(4){animation-delay:120ms}.tbl li:nth-child(n+5){animation-delay:160ms}
+
+/* ---------- Salidas: aceleran hacia abajo ---------- */
+.sheet.sale{animation:baja var(--m-cierra) var(--ease-sale) both}
+.dim.sale{animation:desvanece var(--m-cierra) var(--ease-sale) both}
+.toast.sale{animation:baja var(--m-corto) var(--ease-sale) both}
+.sale{pointer-events:none}
+@keyframes baja{to{transform:translateY(100%)}}
+@keyframes desvanece{to{opacity:0}}
+
+/* ---------- Festejos (uno por pantalla) ---------- */
+@keyframes crece{from{transform:scale(.6);opacity:0}}
+@keyframes salta{40%{transform:translateY(-4px) scale(1.12)}}
+@keyframes late{0%,100%{transform:scale(1)}40%{transform:scale(1.18)}}
+@keyframes anillo{from{box-shadow:0 0 0 0 rgba(247,198,26,.7)}to{box-shadow:0 0 0 14px rgba(247,198,26,0)}}
+.toast .ok{width:26px;height:26px;border-radius:13px;background:var(--verde);display:flex;align-items:center;justify-content:center;flex:none;animation:crece var(--m-medio) 120ms var(--ease-pop) backwards}
+.toast .ok svg{width:16px;height:16px}
+.late{animation:late .6s .25s var(--ease) 1}
+.lider .chip{animation:anillo 1.1s .3s var(--ease) 2}
+.num{font-variant-numeric:tabular-nums}
+
+/* Impostor: la tarjeta se da vuelta */
+.flip{perspective:900px}
+.flip>.card{animation:voltea .5s var(--ease) backwards;backface-visibility:hidden}
+@keyframes voltea{from{transform:rotateY(-90deg);opacity:.4}}
+/* Adiviná: destello al acertar o pasar */
+.hu-flash{position:absolute;inset:0;pointer-events:none;animation:flash .35s var(--ease-sale) both}
+.hu-flash.ok{background:rgba(18,128,74,.85)}.hu-flash.no{background:rgba(22,20,18,.55)}
+@keyframes flash{from{opacity:1}to{opacity:0}}
+.hu-word{animation:rise var(--m-medio) var(--ease) backwards}
+/* Bomba: al explotar, sacude */
+.boom{animation:sacude .5s var(--ease) both}
+@keyframes sacude{15%{transform:translateX(-8px) rotate(-2deg)}30%{transform:translateX(7px) rotate(2deg)}45%{transform:translateX(-5px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+/* Trivia: la respuesta entra */
+.ans{animation:crece var(--m-medio) var(--ease) backwards}
+
+@media (prefers-reduced-motion:reduce){
+  .nav-ind{transition:none}
+  .btn:hover,.fab:hover,button.card:hover,a.card:hover{transform:none}
+}
+
+/* Logos de apps externas (regla de Vento: logos-de-marcas.md). El logo va en su color, nunca recoloreado. */
+.brand{display:flex;align-items:center;justify-content:center;flex:none;border-radius:13px;background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.chat{background:#FF5A5F;color:var(--ink)}
+.chat .brand{animation:pop .5s .2s var(--ease-pop) backwards}
+.brand-dot{width:28px;height:28px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);flex:none}
+.src-link{color:inherit;display:inline-flex;align-items:center;gap:6px;font-weight:700;text-decoration:none;border-bottom:1.5px solid currentColor;padding-bottom:1px}

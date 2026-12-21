@@ -1,0 +1,141 @@
+import { useEffect } from "react";
+import { ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
+import Cotizador from "../components/Cotizador";
+import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
+import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
+import { MEMBER_IDS, team } from "../data/roster";
+import { balances } from "../lib/balances";
+import { addDays, cap, currentBlock, long, short, todayISO } from "../lib/days";
+import { dayOfBlock, durationLabel, jurors, pendingVote, PERIOD, sortPlans, votersOf } from "../lib/derive";
+import { ars, brl } from "../lib/money";
+import { useApp } from "../state";
+import type { Meal } from "../data/types";
+
+export default function Hoy() {
+  const { me, go, online } = useApp();
+  const trip = useTrip();
+  const days = useDays();
+  const plans = usePlans();
+  const expenses = useExpenses();
+  const meals = useMeals();
+  const status = useVoteStatus();
+  const folder = useFolders().data?.[me ?? ""];
+  const { arsPerBrl, live } = useRate();
+  const today = todayISO();
+
+  // Deja la cotización en la base para quien abra sin señal.
+  useEffect(() => {
+    if (live && trip.data && Math.abs((trip.data.ars_per_brl ?? 0) - live.arsPerBrl) >= 0.05) storeRate(live.arsPerBrl).catch(() => {});
+  }, [live, trip.data]);
+
+  const d = days.data ?? [];
+  const block = currentBlock(d, today);
+  const day = dayOfBlock(d, block);
+  const inTrip = d.some((x) => x.day === today);
+  const start = trip.data?.start_date;
+  const left = start && today < start ? Math.round((Date.parse(start) - Date.parse(today)) / 86_400_000) : 0;
+  const kicker = inTrip && day ? `${long(today)} · Día ${block}` : left ? `Faltan ${left} días` : long(today);
+
+  const todays = sortPlans((plans.data ?? []).filter((p) => p.block === block));
+  const myBalance = me ? balances(expenses.data ?? [], MEMBER_IDS)[me] ?? 0 : 0;
+  const cook = (meals.data ?? []).filter((m) => m.day === (inTrip ? today : day));
+  const vote = me ? pendingVote(meals.data ?? [], status.data ?? [], me, today) : null;
+  const loading = !days.data && days.isPending;
+
+  return (
+    <>
+      <Header kicker={kicker} title="Hoje" />
+      <main className="body stg">
+        {!online && <OfflineBadge at={days.dataUpdatedAt} />}
+        <Cotizador />
+        {loading ? (
+          <Skeleton blocks={[140, 92, 72]} />
+        ) : (
+          <>
+            <button className="card" onClick={() => go("plan", `block:${block}`)}>
+              <div className="row between" style={{ width: "100%" }}>
+                <span className="hd" style={{ fontSize: 18 }}>{inTrip ? "Plan de hoy" : `Día ${block}${day ? ` · ${short(day)}` : ""}`}</span>
+                <ChevronRight size={20} aria-hidden="true" />
+              </div>
+              {todays.length ? (
+                todays.slice(0, 3).map((p) => (
+                  <div className="row" key={p.id} style={{ width: "100%" }}>
+                    <KindIcon kind={p.kind} />
+                    <span style={{ flex: 1, fontWeight: 700 }}>{p.title}</span>
+                    {p.period !== "dia" ? <span className="pill">{PERIOD[p.period]}</span> : durationLabel(p) && <span className="pill">{durationLabel(p)}</span>}
+                  </div>
+                ))
+              ) : (
+                <span className="mut">Día libre</span>
+              )}
+            </button>
+
+            <div className="row" style={{ gap: 10, alignItems: "stretch" }}>
+              <button className="card" style={{ flex: 1, gap: 2 }} onClick={() => go("gastos")}>
+                <span className="label">{myBalance > 0 ? "Te deben" : myBalance < 0 ? "Debés" : "Al día"}</span>
+                <span className="hd" style={{ fontSize: 21, whiteSpace: "nowrap" }}><Num value={Math.abs(myBalance)} format={(n) => brl(Math.round(n))} /></span>
+                {arsPerBrl && myBalance !== 0 && <span className="mut" style={{ fontSize: 12 }}>≈ {ars(Math.abs(myBalance) * arsPerBrl)}</span>}
+              </button>
+              <button className="btn" onClick={() => go("gastos", "new")} style={{ flex: 1, height: "auto", flexDirection: "column", gap: 4, borderRadius: 22 }}>
+                <Plus size={30} strokeWidth={2.5} aria-hidden="true" style={{ width: 30, height: 30 }} />
+                Gasto
+              </button>
+            </div>
+
+            <CookCard meals={cook} onOpen={() => go("comida")} />
+
+            {folder && (
+              <a className="card" href={folder} target="_blank" rel="noreferrer" style={{ flexDirection: "row", alignItems: "center" }}>
+                <BrandTile brand="drive" />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700 }}>Subí tus fotos del viaje</div>
+                  <div className="mut" style={{ fontSize: 13 }}>Tu carpeta en Google Drive. Fotos y videos, sin comprimir.</div>
+                </div>
+                <ExternalLink size={20} aria-hidden="true" />
+              </a>
+            )}
+
+            {vote && (
+              <button className="card" style={{ flexDirection: "row", alignItems: "center" }} onClick={() => go("equipos", `vote:${vote.id}`)}>
+                <div className="ic" style={{ color: "var(--acc)" }}>
+                  <Star aria-hidden="true" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700 }}>
+                    Votá {vote.slot === "cena" ? "la cena" : "el almuerzo"} {vote.day === today ? "de hoy" : vote.day === addDays(today, -1) ? "de ayer" : `del ${cap(short(vote.day))}`}
+                  </div>
+                  <div className="mut" style={{ fontSize: 13 }}>
+                    {vote.dish || "Sin plato"} · {team(vote.team_id)?.name}
+                  </div>
+                </div>
+                <span className="pill">
+                  {votersOf(status.data ?? [], vote.id)}/{jurors(vote.team_id!)}
+                </span>
+              </button>
+            )}
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+export function CookCard({ meals, onOpen }: { meals: Meal[]; onOpen: () => void }) {
+  const slot = (s: Meal["slot"]) => meals.find((m) => m.slot === s);
+  return (
+    <button className="card" style={{ flexDirection: "row", gap: 0, padding: "12px 14px" }} onClick={onOpen} aria-label="Quién cocina">
+      {(["almuerzo", "cena"] as const).map((s) => {
+        const m = slot(s);
+        return (
+          <div className="row" style={{ flex: 1, minWidth: 0 }} key={s}>
+            {m?.team_id ? <TeamChip id={m.team_id} /> : <span className="chip s" style={{ borderStyle: "dashed", background: "none", color: "var(--mut)" }} aria-hidden="true">?</span>}
+            <div style={{ minWidth: 0 }}>
+              <div className="label">{s === "almuerzo" ? "Almuerzo" : "Cena"}</div>
+              <div style={{ fontWeight: 700, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{m?.dish || (m?.team_id ? "Sin plato" : "Sin asignar")}</div>
+            </div>
+          </div>
+        );
+      })}
+    </button>
+  );
+}
