@@ -1,0 +1,132 @@
+# Floripa 2027 — SPEC
+
+App web (PWA) para el viaje de 12 amigos a Florianópolis, del 3 al 10 de enero de 2027. Se usa durante una semana y se tira.
+
+## 1. El problema
+
+Doce personas, tres equipos y una casa compartida. Sin la app, todo vive en un grupo de WhatsApp:
+
+- **Plata.** Quién pagó el súper, en reales o en pesos, y quién le debe a quién. Al final nadie confía en la cuenta y alguien termina poniendo de más.
+- **Plan.** Lo que se hace cada día se pierde entre mensajes, y los días cambian de orden por el clima.
+- **Cocina y compras.** Quién cocina cada comida y qué falta comprar.
+- **Competencia.** Los puntos de los equipos y el voto al mejor plato.
+
+El daño concreto es la plata: una cuenta mal hecha entre amigos cuesta más que la plata misma.
+
+## 2. La forma de la solución
+
+Cinco pestañas, sin login:
+
+| Pestaña | Qué hace |
+| --- | --- |
+| **Hoy** | Cotizador (R$ → $), el plan del día, el saldo propio y quién cocina hoy. |
+| **Plan** | Días 1–8 más "Ideas". Cada día tiene sus planes y su valija. Los días se pueden mover de fecha. |
+| **Gastos** | Lista de gastos, saldo, alta en R$ o $, y "Saldar" con las transferencias mínimas. |
+| **Comida** | Menú (almuerzo y cena por día, con equipo y plato) y la lista de compras. |
+| **Equipos** | Puntos, voto al mejor plato (con resultado oculto hasta el revelado) y los juegos. |
+
+La identidad es "¿Quién sos?": elegís tu nombre una vez y queda guardado en el celular. No hay contraseñas. Es un grupo de amigos, y el costo de un login es mayor que el riesgo.
+
+## 3. Las definiciones que sostienen el diseño
+
+1. **Un día del plan es un bloque, no una fecha.** "Día 4" es un paquete de planes. La tabla `trip_days` dice qué fecha le toca a cada bloque, y `swap_days(a, b)` intercambia dos fechas en una sola transacción, con la constraint única diferida. Si llueve el miércoles, se mueve el bloque entero y no hay que editar plan por plan.
+2. **La plata se guarda en centavos y en la moneda original, con la cotización congelada.** Un gasto en pesos guarda `amount_cents`, `currency = 'ARS'` y la `ars_per_brl` del momento. El equivalente en reales lo calcula la base (`amount_brl_cents`, columna generada). Si la cotización cambia el jueves, el súper del lunes no cambia.
+3. **Nada se borra de verdad.** Borrar marca `deleted_at`, y "Deshacer" (5 s) lo limpia. Un borrado sin querer en el celular de otro no se pierde.
+
+## 4. Qué es en vivo y qué es foto
+
+| Dato | En vivo / foto | Por qué |
+| --- | --- | --- |
+| Cotización del día (dolarapi.com, dólar cripto venta ÷ 5,7) | En vivo, cada 10 min | El cotizador tiene que mostrar el valor de hoy. |
+| Cotización de cada gasto en pesos | Foto, al guardarlo | Ver la definición 2. |
+| Última cotización conocida (`trip.ars_per_brl`) | Foto de respaldo | Sin señal, el cotizador sigue andando. Se actualiza cuando la cotización en vivo difiere en 0,05 o más. |
+| Saldos y transferencias | Se calculan siempre (`src/lib/balances.ts`) | Una sola fuente: los gastos. No hay saldos guardados que se desincronicen. |
+| Transferencias al abrir "Saldar" | Foto mientras la hoja está abierta | Si alguien carga un gasto mientras saldás, la lista no se mueve debajo de tu dedo. |
+| Resultado del voto | Oculto hasta `votes_reveal_at` (10/1, 20:00 de Brasil) | Lo decide la base (`vote_results`), no la pantalla. |
+
+## 5. Paso a paso
+
+### Base (`db/viaje.sql`, `db/seed.sql`)
+
+- Todo va en el esquema **`viaje`** del proyecto Chess. No hay nada en `public` ni FK hacia tablas de Chess. Se aplicó con `execute_sql`. El hash del esquema `public` es el mismo antes y después.
+- La API está expuesta: `db_schema = public,graphql_public,viaje`.
+- RLS está prendida en todas las tablas, con políticas abiertas para `anon` (no hay login; el linter las va a marcar y es a propósito). **Lo que limita es el GRANT**: cada tabla tiene solo los permisos que la app usa.
+- **`votes` no tiene ningún GRANT.** Solo se accede por RPC `security definer`:
+  - `cast_vote` rechaza votar a tu propio equipo (`equipo_propio`) y votar con la votación cerrada (`votacion_cerrada`). Un segundo voto reemplaza al primero.
+  - `vote_status` dice quién votó qué, sin notas.
+  - `vote_results` devuelve vacío antes del revelado.
+- **`trip` no se puede editar desde la app** salvo `ars_per_brl`, que tiene un GRANT por columna. `votes_reveal_at` no se puede tocar desde el front.
+- Validaciones en la base:
+  - largo de títulos y platos;
+  - `split` no vacío;
+  - una transferencia va de una persona a una sola persona distinta;
+  - un gasto en pesos tiene cotización;
+  - una comida por (día, momento).
+
+### Lógica pura (`src/lib/`, con tests)
+
+- **`balances.ts`.** Saldos y transferencias mínimas. Reparto en centavos sin perder ninguno: el sobrante va por orden alfabético, así todos los celulares dan lo mismo.
+- **`money.ts`.** Lee montos en formato argentino ("60.000", "1.234,50") y formatea R$ y $.
+- **`days.ts`.** "Hoy" en hora de São Paulo, no la del celular.
+- **`rate.ts`, `derive.ts`.** Cotización, orden de planes, totales por equipo y estado del voto.
+
+### Datos (`src/data/`)
+
+- `supabase-js` con la clave publicable, esquema `viaje` y sin sesión.
+- TanStack Query:
+  - refresco cada 15 s y al volver a la app;
+  - caché persistida en `localStorage` por 7 días, así que sin señal se ve lo último.
+- Mutaciones:
+  - Actualización optimista con vuelta atrás si falla.
+  - El `id` se genera en el celular y se guarda con upsert. Tocar "Guardar" dos veces o reintentar no duplica.
+  - Sin señal fallan al instante con "Sin señal. No se guardó." y "Reintentar". No quedan colgadas: ver §8.
+
+### Pantallas
+
+Diseño A.3 «Calçadão bold», aprobado en el lienzo:
+
+- arena, tinta y coral;
+- títulos en Unbounded;
+- tarjetas con borde de 2 px y sombra desplazada;
+- la ola del calçadão en el header;
+- nav negro con píldora coral;
+- micro-animaciones, apagadas con `prefers-reduced-motion`.
+
+### PWA y privacidad
+
+- Instalable, con service worker y fuentes en caché.
+- `noindex` en el HTML y en el header (`vercel.json`), y `robots.txt` con `Disallow: /`.
+- No se guarda dirección, documentos, datos bancarios ni teléfonos.
+
+## 6. Lo que NO entra
+
+Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursiones; retos, misiones secretas y rally; panel de administración; multi-viaje; modo oscuro; traducciones.
+
+## 7. Cómo se verifica
+
+- `npm test`: 39 tests de lógica pura, incluidos los 6 casos de saldos del brief §10.
+- `npx tsc -p tsconfig.json` y `npm run build`.
+- **SQL como `anon`**, dentro de una transacción con rollback:
+  - votar a tu equipo → rechazado;
+  - revotar → reemplaza;
+  - `swap_days` → intercambia.
+- **REST con la clave publicable:**
+  - leer `votes` → 42501;
+  - editar `votes_reveal_at` → 42501;
+  - `vote_results` antes del revelado → `[]`.
+- **Recorrido en Chromium a 390 px:**
+  - todas las pantallas cargan;
+  - alta de gasto en R$ y en $;
+  - borrar y deshacer;
+  - modo avión: se ve la caché, guardar falla con "Reintentar" y el reintento guarda una sola fila;
+  - alta de plan;
+  - mover un día y volverlo;
+  - comida;
+  - compras;
+  - puntos con deshacer.
+- Los datos de prueba se borraron después. La base quedó como el seed.
+
+## 8. Lo que cambió en el camino
+
+- **El plan por días pasó a bloques** (`trip_days` y `swap_days`), por pedido de Eze: "el día 1 puede caer en el 3 de enero como en el 5".
+- **Guardar sin señal dejaba el botón girando para siempre.** `onSettled` devolvía la promesa de `invalidateQueries`, y ese refetch queda pausado hasta que vuelve la red, así que el error nunca llegaba al formulario. Ahora la invalidación no se espera y la mutación chequea `navigator.onLine` antes de salir.

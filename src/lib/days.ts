@@ -1,0 +1,60 @@
+// Fechas del viaje. Todo se piensa en hora de Brasil (America/Sao_Paulo):
+// "hoy" para un gasto o para votar es el día de allá, no el del celular.
+
+export const TZ = "America/Sao_Paulo";
+
+export function todayISO(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
+const DOW = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const MON = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function parts(iso: string) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return { y, m, d, dow };
+}
+
+/** "mié" */
+export const dow = (iso: string) => DOW[parts(iso).dow];
+/** 6 */
+export const dayNum = (iso: string) => parts(iso).d;
+/** "mié 6" */
+export const short = (iso: string) => `${dow(iso)} ${dayNum(iso)}`;
+/** "Mié 6 ene" */
+export function long(iso: string) {
+  const p = parts(iso);
+  const s = `${DOW[p.dow]} ${p.d} ${MON[p.m - 1]}`;
+  return s[0].toUpperCase() + s.slice(1);
+}
+/** "Mié 6" */
+export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+export function addDays(iso: string, n: number): string {
+  const p = parts(iso);
+  return new Date(Date.UTC(p.y, p.m - 1, p.d + n)).toISOString().slice(0, 10);
+}
+
+export function range(from: string, to: string): string[] {
+  const out: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+export type TripDay = { block: number; day: string };
+
+/**
+ * El bloque que se muestra al abrir Plan: el de hoy si el viaje está en
+ * curso; si no empezó, el primero; si terminó, el último.
+ */
+export function currentBlock(days: TripDay[], today: string): number {
+  if (!days.length) return 1;
+  const sorted = [...days].sort((a, b) => a.day.localeCompare(b.day));
+  const hit = sorted.find((d) => d.day === today);
+  if (hit) return hit.block;
+  if (today < sorted[0].day) return sorted[0].block;
+  if (today > sorted[sorted.length - 1].day) return sorted[sorted.length - 1].block;
+  // Un hueco en el medio no debería existir; caer en el siguiente.
+  return (sorted.find((d) => d.day > today) ?? sorted[0]).block;
+}
