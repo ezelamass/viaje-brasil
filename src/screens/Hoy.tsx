@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { ChevronRight, Plus, Star } from "lucide-react";
+import { Camera, ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
 import Cotizador from "../components/Cotizador";
 import { Header, KindIcon, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
-import { storeRate, useDays, useExpenses, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
+import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
 import { MEMBER_IDS, team } from "../data/roster";
 import { balances } from "../lib/balances";
 import { addDays, cap, currentBlock, long, short, todayISO } from "../lib/days";
@@ -19,6 +19,7 @@ export default function Hoy() {
   const expenses = useExpenses();
   const meals = useMeals();
   const status = useVoteStatus();
+  const folder = useFolders().data?.[me ?? ""];
   const { arsPerBrl, live } = useRate();
   const today = todayISO();
 
@@ -82,6 +83,19 @@ export default function Hoy() {
             </div>
 
             <CookCard meals={cook} onOpen={() => go("comida")} />
+
+            {folder && (
+              <a className="card" href={folder} target="_blank" rel="noreferrer" style={{ flexDirection: "row", alignItems: "center" }}>
+                <div className="ic">
+                  <Camera aria-hidden="true" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700 }}>Subí tus fotos del viaje</div>
+                  <div className="mut" style={{ fontSize: 13 }}>Tu carpeta en Drive. Fotos y videos, sin comprimir.</div>
+                </div>
+                <ExternalLink size={20} aria-hidden="true" />
+              </a>
+            )}
 
             {vote && (
               <button className="card" style={{ flexDirection: "row", alignItems: "center" }} onClick={() => go("equipos", `vote:${vote.id}`)}>

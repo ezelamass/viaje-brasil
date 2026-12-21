@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, ChevronRight, Dices, Lock, Minus, Plus, Star, Trophy, WifiOff } from "lucide-react";
+import { Check, ChevronDown, Lock, Minus, Plus, Star, Trophy, WifiOff } from "lucide-react";
 import { ErrorState, Header, OfflineBadge, Sheet, Skeleton, TeamChip, uid } from "../components/ui";
 import { errorText, useAddPoints, useCastVote, useDeletePoints, useMeals, usePoints, useTrip, useVoteResults, useVoteStatus } from "../data/hooks";
-import { JUEGOS, SIN_REGLAS } from "../data/juegos";
+import Juegos, { TablaMini } from "./Juegos";
 import { TEAMS, membersOf, team, teamOf } from "../data/roster";
 import type { Meal, TeamId } from "../data/types";
 import { long, short, todayISO } from "../lib/days";
@@ -117,14 +117,7 @@ export default function Equipos() {
                 })}
               </section>
             )}
-            <button className="card" style={{ flexDirection: "row", alignItems: "center" }} onClick={() => setView("juegos")}>
-              <div className="ic">
-                <Dices aria-hidden="true" />
-              </div>
-              <span style={{ flex: 1, fontWeight: 700 }}>Juegos</span>
-              <span className="pill">{JUEGOS.length + SIN_REGLAS.length}</span>
-              <ChevronRight size={20} aria-hidden="true" />
-            </button>
+            <TablaMini onOpen={() => setView("juegos")} />
           </>
         )}
       </main>
@@ -318,37 +311,5 @@ function VoteSheet({ mealId, meals, onClose }: { mealId?: string; meals: Meal[];
         Votar
       </button>
     </Sheet>
-  );
-}
-
-function Juegos({ back, onVote }: { back: () => void; onVote: () => void }) {
-  return (
-    <>
-      <Header kicker={`${JUEGOS.length + SIN_REGLAS.length} juegos`} title="Juegos" back={back} />
-      <main className="body" style={{ gap: 0 }}>
-        <div className="card" style={{ padding: "0 14px", gap: 0 }}>
-          {JUEGOS.map((j, i) => (
-            <details className="acc" key={j.title} open={i === 0}>
-              <summary>
-                <span>{j.title}</span>
-                <ChevronDown aria-hidden="true" />
-              </summary>
-              <div className="rules">
-                {j.body}
-                {j.vote && (
-                  <button className="btn" style={{ height: 44, fontSize: 14, marginTop: 6 }} onClick={onVote}>
-                    <Star aria-hidden="true" />
-                    Votar plato
-                  </button>
-                )}
-              </div>
-            </details>
-          ))}
-          {SIN_REGLAS.map((t) => (
-            <div key={t} style={{ minHeight: 54, display: "flex", alignItems: "center", fontWeight: 700 }}>{t}</div>
-          ))}
-        </div>
-      </main>
-    </>
   );
 }

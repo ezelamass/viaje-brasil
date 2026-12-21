@@ -3,7 +3,7 @@
 // localStorage, así que sin señal la app muestra lo último que vio.
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { db, unwrap } from "./supabase";
-import type { Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus } from "./types";
+import type { Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
 import { fetchRate } from "../lib/rate";
 
 export const K = {
@@ -19,6 +19,8 @@ export const K = {
   rate: ["rate"],
   photos: ["photos"],
   info: ["info"],
+  wins: ["wins"],
+  folders: ["folders"],
 } as const;
 
 const num = (v: unknown) => (v == null ? null : Number(v));
@@ -30,6 +32,18 @@ export const usePhotos = () =>
     queryFn: async () => {
       const rows = await unwrap<{ id: string; photo: string }[]>(db.from("members").select("id,photo").not("photo", "is", null));
       return Object.fromEntries(rows.map((r) => [r.id, r.photo])) as Record<string, string>;
+    },
+    staleTime: 6 * 60 * 60_000,
+    refetchInterval: false,
+  });
+
+/** Carpeta de Drive de cada uno para subir las fotos del viaje. El link vive solo en la base, no en el repo. */
+export const useFolders = () =>
+  useQuery({
+    queryKey: K.folders,
+    queryFn: async () => {
+      const rows = await unwrap<{ id: string; photos_url: string }[]>(db.from("members").select("id,photos_url").not("photos_url", "is", null));
+      return Object.fromEntries(rows.map((r) => [r.id, r.photos_url])) as Record<string, string>;
     },
     staleTime: 6 * 60 * 60_000,
     refetchInterval: false,
@@ -47,7 +61,7 @@ export const useTrip = () =>
   useQuery({
     queryKey: K.trip,
     queryFn: async () => {
-      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url,departs_at").eq("id", 1).single());
+      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url,departs_at,prize").eq("id", 1).single());
       return { ...t, ars_per_brl: num(t.ars_per_brl) };
     },
   });
@@ -77,6 +91,9 @@ export const useShopping = () =>
 
 export const usePoints = () =>
   useQuery({ queryKey: K.points, queryFn: () => unwrap<Point[]>(db.from("points").select("*").is("deleted_at", null).order("created_at")) });
+
+export const useWins = () =>
+  useQuery({ queryKey: K.wins, queryFn: () => unwrap<Win[]>(db.from("wins").select("*").is("deleted_at", null).order("created_at", { ascending: false })) });
 
 export const useVoteStatus = () => useQuery({ queryKey: K.voteStatus, queryFn: () => unwrap<VoteStatus[]>(db.rpc("vote_status")) });
 
@@ -226,6 +243,26 @@ export const useDeletePoints = () =>
     K.points,
     ({ id }) => unwrap(db.from("points").update({ deleted_at: new Date().toISOString() }).eq("id", id)),
     (list, v) => list.filter((x) => x.id !== v.id),
+  );
+
+export type WinInput = Omit<Win, "created_at" | "deleted_at">;
+
+/** Registra los ganadores de una partida (una fila por ganador). Ids del celular: reintentar no duplica. */
+export const useAddWins = () =>
+  useListMutation<Win, WinInput[]>(
+    K.wins,
+    async (rows) => {
+      const { error } = await db.from("wins").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw new Error(error.message);
+    },
+    (list, v) => [...v.map((w) => ({ ...w, created_at: new Date().toISOString(), deleted_at: null })), ...list.filter((x) => !v.some((w) => w.id === x.id))],
+  );
+
+export const useDeleteWins = () =>
+  useListMutation<Win, { ids: string[] }>(
+    K.wins,
+    ({ ids }) => unwrap(db.from("wins").update({ deleted_at: new Date().toISOString() }).in("id", ids)),
+    (list, v) => list.filter((x) => !v.ids.includes(x.id)),
   );
 
 export function useCastVote() {

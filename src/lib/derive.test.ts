@@ -22,7 +22,7 @@ describe("voto", () => {
   });
 
   it("el revelado es a la hora exacta, no antes", () => {
-    const trip = { name: "", start_date: null, end_date: null, ars_per_brl: null, chat_url: null, departs_at: null, votes_reveal_at: "2027-01-10T23:00:00Z" };
+    const trip = { name: "", start_date: null, end_date: null, ars_per_brl: null, chat_url: null, departs_at: null, prize: null, votes_reveal_at: "2027-01-10T23:00:00Z" };
     expect(revealed(trip, Date.parse("2027-01-10T22:59:59Z"))).toBe(false);
     expect(revealed(trip, Date.parse("2027-01-10T23:00:00Z"))).toBe(true);
     expect(revealed({ ...trip, votes_reveal_at: null })).toBe(false);

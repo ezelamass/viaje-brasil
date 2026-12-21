@@ -156,3 +156,26 @@ Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursion
 - **Fotos.** Van en `viaje.members.photo`: data URL JPEG de 160 px, unos 5 KB. Están en la base y no en el repo porque el repo es público. Sin foto se ven las iniciales, y el color del equipo pasa al borde.
 - **Ícono.** Caipirinha, con una versión "maskable" con margen para Android.
 - **Esquema.** Los cambios están en `db/viaje-previa.sql`.
+
+## 10. Minijuegos, tabla individual y fotos (21/12/2026)
+
+**Pedido.** Juegos para jugar en persona donde el celular solo acompaña; cada ganador suma a una tabla individual de todo el viaje, con premio para el primero. Y una carpeta de Drive por viajero para subir las fotos.
+
+**Minijuegos** (`src/screens/Juegos.tsx`, contenido en `src/data/minijuegos.ts`):
+
+| Juego | Qué hace el celu | Quién suma |
+|---|---|---|
+| Impostor | Reparte palabra pasándose el celu; uno (o dos, con 8+) ve "Sos el impostor" y la categoría. Elige quién arranca (nunca el impostor). Revela al final. | Lo descubren: +1 a cada uno de los demás. Gana el impostor: +3. |
+| Adiviná | Celu en la frente, 60 s, los demás tocan Acertó/Paso. Lleva el puntaje por turno. | El que más adivinó: +3. |
+| Bomba | Consigna + mecha secreta de 20 a 60 s; vibra al explotar. | El último en pie: +3 (se anota a mano). |
+| Trivia Brasil | 28 preguntas con respuesta verificable; se toca la cara del que la sacó. | El que más sacó: +3. |
+
+Los puntos son una propuesta: el formulario "¿Quién ganó?" deja cambiar ganadores, juego y puntos (1, 2, 3 o 5). Sirve también para los juegos del doc (beer pong, mímica, etc.).
+
+**Tabla individual.** `viaje.wins` (una fila por ganador; select/insert y update solo de `deleted_at`, como `points`). `standings()` en `src/lib/games.ts`: suma todo el viaje, ignora bajas, desempata por cantidad de victorias y los empatados comparten puesto (el premio no lo decide el orden alfabético). El premio sale de `trip.prize`; si está vacío dice "a definir entre todos". Deshacer: toast de 5 s y una ✕ en "Últimas" para lo que anotó cada uno.
+
+**Fotos.** Carpeta "Brasil 2027, Florianópolis" en Drive de Eze (Multimedia Personal › Viajes) con 12 subcarpetas, cada una compartida "cualquiera con el link puede editar". El link vive en `viaje.members.photos_url` (check: `https://drive.google.com/%`) y **no** en el repo, que es público. Hoy muestra a cada uno "Subí tus fotos del viaje" con su carpeta.
+
+**Riesgo aceptado.** Cualquiera con el link de una subcarpeta puede subir o borrar ahí. Es el costo de no pedir login; el link solo se ve dentro de la app.
+
+SQL: `db/viaje-juegos.sql` (estructura). Los links se cargaron aparte, directo en la base.
