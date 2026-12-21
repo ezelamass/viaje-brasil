@@ -161,3 +161,37 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .dic-voz{grid-row:1 / span 2;grid-column:3;align-self:center;width:42px;height:42px;border-radius:12px;border:2px solid var(--ink);background:var(--amar);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink);cursor:pointer;transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease)}
 .dic-voz svg{width:20px;height:20px}
 .dic-voz:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+
+/* ---------- Desafío del día: casilleros misteriosos ---------- */
+.mist{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);gap:8px;align-items:start}
+.mist-col{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.mist-caja{--c:var(--verde);position:relative;width:100%;height:clamp(118px,19vh,150px);border:2px solid var(--ink);border-radius:20px;background:var(--azul);box-shadow:4px 4px 0 var(--ink);overflow:hidden}
+.mist-caja.dos{background:var(--verde)}
+.mist-caja.lista{background:#fff}
+.eq-azul{--c:var(--azul)}.eq-verde{--c:var(--verde)}.eq-amarillo{--c:var(--amar)}
+/* La franja de equipo aparece recién al frenar: antes delataría a la persona. */
+.mist-caja.lista:not(.dos)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--c);animation:franja var(--m-medio) var(--ease) backwards}
+.mist-q{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 64px var(--hfont);color:var(--amar);animation:flota 2.4s ease-in-out infinite}
+.dos .mist-q{animation-delay:-1.2s}
+.mist-in{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 34px var(--hfont);color:var(--ink);background:var(--sand2)}
+.mist-in img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
+.mist-in.emo{font-size:72px;line-height:1;background:#fff}
+.gira .mist-in{animation:rodillo 90ms linear}
+.lista .mist-in{animation:cae var(--m-largo) var(--ease-pop)}
+.mist-caja.lista{animation:golpe var(--m-largo) var(--ease-pop)}
+.mist-caja.tiembla{animation:tiembla 130ms linear infinite}
+.mist-n{font-weight:800;font-size:14px;text-align:center;line-height:1.2}
+.mist-mas{width:22px;height:22px;margin-top:clamp(48px,calc(9.5vh - 11px),64px)}
+.mist-btn{position:relative;overflow:hidden}
+.mist-btn:not(.va)::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);animation:brillo 2.8s var(--ease) infinite}
+.mist-btn.va{opacity:1}
+.mist-btn.va svg{animation:golpe var(--m-largo) var(--ease-pop)}
+.reto-abre{animation:rise var(--m-largo) var(--ease) backwards}
+@keyframes flota{0%,100%{transform:translateY(3px) rotate(-5deg)}50%{transform:translateY(-4px) rotate(5deg)}}
+@keyframes tiembla{0%,100%{transform:translateX(-3px) rotate(-1.6deg)}50%{transform:translateX(3px) rotate(1.6deg)}}
+@keyframes rodillo{from{transform:translateY(-70%)}}
+@keyframes cae{from{transform:scale(1.35)}}
+@keyframes golpe{0%{transform:scale(.92)}55%{transform:scale(1.06)}}
+@keyframes franja{from{transform:scaleX(0)}}
+@keyframes brillo{0%,45%{left:-40%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.mist *,.mist-btn::after,.mist-btn svg,.reto-abre{animation:none!important}}
