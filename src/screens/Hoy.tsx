@@ -5,6 +5,7 @@ import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
 import { wrappedOpen } from "../lib/wrapped";
 import Cotizador from "../components/Cotizador";
+import Dicionario from "../components/Dicionario";
 import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
 import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
 import { MEMBER_IDS, team } from "../data/roster";
@@ -52,10 +53,11 @@ export default function Hoy() {
 
   return (
     <>
-      <Header kicker={kicker} title="Hoje" />
+      <Header kicker={kicker} title="Hoje" mark />
       <main className="body stg">
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Cotizador />
+        <Dicionario />
         {loading ? (
           <Skeleton blocks={[140, 92, 72]} />
         ) : (
@@ -108,8 +110,8 @@ export default function Hoy() {
               <a className="card" href={folder} target="_blank" rel="noreferrer" style={{ flexDirection: "row", alignItems: "center" }}>
                 <BrandTile brand="drive" />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700 }}>Subí tus fotos del viaje</div>
-                  <div className="mut" style={{ fontSize: 13 }}>Tu carpeta en Google Drive. Fotos y videos, sin comprimir.</div>
+                  <div style={{ fontWeight: 700 }}>Álbum del viaje en alta</div>
+                  <div className="mut" style={{ fontSize: 13 }}>Fotos y videos sin comprimir, en Google Drive. La foto del desafío se sube acá en la app.</div>
                 </div>
                 <ExternalLink size={20} aria-hidden="true" />
               </a>

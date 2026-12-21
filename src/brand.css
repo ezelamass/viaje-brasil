@@ -1,0 +1,145 @@
+/* Marca «Verde-Amarelo»: símbolo, pantalla de carga, bienvenida, festejos y microinteracciones.
+   Mismas reglas de motion.css: solo transform/opacity, frena al entrar, quieto con movimiento reducido. */
+
+/* ---------- Símbolo ---------- */
+.marca{display:block;flex:none;overflow:visible}
+.marca *{transform-box:fill-box;transform-origin:center}
+.marca.anim .m-bg{animation:m-pop .5s var(--ease-pop) backwards}
+.marca.anim .m-rombo{animation:m-rombo .6s .08s var(--ease-pop) backwards}
+.marca.anim .m-sol{animation:m-pop .5s .38s var(--ease-pop) backwards}
+.marca.anim .m-banda{stroke-dasharray:1;animation:m-traza .5s .7s var(--ease) backwards}
+.marca.anim .m-estrella{animation:m-brilla .4s var(--ease-pop) backwards}
+.marca.anim .m-estrella:nth-of-type(1){animation-delay:1s}.marca.anim .m-estrella:nth-of-type(2){animation-delay:1.08s}.marca.anim .m-estrella:nth-of-type(3){animation-delay:1.16s}
+@keyframes m-pop{from{transform:scale(0);opacity:0}}
+@keyframes m-rombo{from{transform:scale(.2) rotate(-90deg);opacity:0}}
+@keyframes m-traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes m-brilla{from{transform:scale(0)}60%{transform:scale(1.8)}}
+
+/* Logotipo */
+.logo{display:inline-flex;align-items:center;gap:.4em;font:800 1em var(--hfont);letter-spacing:-.02em;color:var(--ink)}
+.logo.light{color:#fff}
+.logo-y{font-size:.62em;padding:.18em .45em;border-radius:.5em;background:var(--amar);color:var(--ink);border:2px solid var(--ink);transform:rotate(-6deg)}
+
+/* ---------- Pantalla de carga ---------- */
+.splash{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;
+  background:radial-gradient(120% 80% at 50% 38%,#12A150 0%,var(--verde) 55%,#006B31 100%);overflow:hidden}
+.splash::before,.splash::after{content:"";position:absolute;width:520px;height:520px;border:3px solid rgba(255,223,0,.22);transform:rotate(45deg);border-radius:40px;animation:s-gira 14s linear infinite}
+.splash::after{width:760px;height:760px;border-color:rgba(255,255,255,.08);animation-direction:reverse;animation-duration:22s}
+.splash-mark{position:relative;z-index:1;filter:drop-shadow(0 10px 0 rgba(0,0,0,.18))}
+.splash-w{position:relative;z-index:1;font-size:40px;line-height:1;margin-top:14px;color:#fff;animation:rise .5s 1s var(--ease) backwards}
+.splash-y{position:relative;z-index:1;font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--amar);animation:rise .5s 1.12s var(--ease) backwards}
+.splash-dots{position:absolute;bottom:calc(48px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:1}
+.splash-dots i{width:9px;height:9px;background:var(--amar);transform:rotate(45deg);animation:s-salta .9s var(--ease) infinite}
+.splash-dots i:nth-child(2){animation-delay:.12s;background:#fff}.splash-dots i:nth-child(3){animation-delay:.24s;background:#4F8BEA}
+.splash.out{animation:s-sale .38s var(--ease-sale) both;pointer-events:none}
+@keyframes s-gira{to{transform:rotate(405deg)}}
+@keyframes s-salta{0%,100%{transform:rotate(45deg) translateY(0)}40%{transform:rotate(45deg) translate(-7px,-7px)}}
+@keyframes s-sale{to{opacity:0;transform:scale(1.06)}}
+
+/* ---------- Bienvenida ---------- */
+.bv{flex:1;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));position:relative;overflow:hidden;touch-action:pan-y;user-select:none;transition:background-color .45s var(--ease),color .45s var(--ease)}
+.bv.t-verde{background:var(--verde);color:#fff}
+.bv.t-azul{background:var(--ink);color:#fff}
+.bv.t-amar{background:var(--amar);color:var(--ink)}
+.bv::before{content:"";position:absolute;width:460px;height:460px;right:-200px;top:-140px;border-radius:50px;transform:rotate(45deg);background:rgba(255,255,255,.07);transition:background-color .45s}
+.bv.t-amar::before{background:rgba(0,132,61,.1)}
+.bv-top{display:flex;justify-content:flex-end;min-height:44px;position:relative;z-index:1}
+.bv-skip{background:none;border:0;color:inherit;opacity:.8;font:800 13px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:12px 4px;cursor:pointer}
+.bv-slide{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;position:relative;z-index:1}
+.bv-slide>*{animation:bv-in .45s var(--ease) backwards}
+.bv-slide.back>*{animation-name:bv-back}
+.bv-slide>:nth-child(2){animation-delay:.06s}.bv-slide>:nth-child(3){animation-delay:.1s}.bv-slide>:nth-child(4){animation-delay:.14s}
+@keyframes bv-in{from{opacity:0;transform:translateX(28px)}}
+@keyframes bv-back{from{opacity:0;transform:translateX(-28px)}}
+.bv-art{min-height:190px;display:flex;align-items:center;margin-bottom:12px}
+.bv-k{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amar)}
+.bv.t-amar .bv-k{color:var(--verde)}
+.bv-h{margin:0;font-size:34px;line-height:1.04}
+.bv-p{margin:4px 0 0;font-size:16px;line-height:1.5;opacity:.9;max-width:34ch}
+.feats{display:flex;flex-wrap:wrap;gap:10px}
+.feat{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 14px 0 6px;border-radius:14px;background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);font-weight:800;font-size:15px;animation:m-pop .45s var(--ease-pop) backwards}
+.feat:nth-child(2){animation-delay:.08s}.feat:nth-child(3){animation-delay:.16s}.feat:nth-child(4){animation-delay:.24s}
+.bv.t-azul .feat{box-shadow:4px 4px 0 var(--amar)}
+.feat-ic{width:34px;height:34px;border-radius:10px;background:var(--amar);border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.feat:nth-child(2n) .feat-ic{background:var(--accs)}
+.feat-ic svg{width:18px;height:18px}
+.bv-foot{display:flex;flex-direction:column;gap:18px;position:relative;z-index:1}
+.bv-dots{display:flex;gap:8px;justify-content:center}
+.bv-dots button{width:10px;height:10px;padding:0;border-radius:5px;border:2px solid currentColor;background:transparent;opacity:.6;cursor:pointer;transition:width var(--m-largo) var(--ease),background-color var(--m-corto),opacity var(--m-corto)}
+.bv-dots button.on{width:28px;background:currentColor;opacity:1}
+.bv-cta{background:var(--amar);color:var(--ink)}
+.bv.t-amar .bv-cta{background:var(--verde);color:#fff}
+
+/* ---------- Confetti ---------- */
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:70;overflow:hidden}
+.cf{position:absolute;display:block;will-change:transform,opacity}
+.cf.rombo{width:14px;height:14px;border:1.5px solid var(--ink);border-radius:2px}
+.cf.sol{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.cf.tira{width:6px;height:17px;border-radius:2px}
+
+/* ---------- Microinteracciones ---------- */
+/* Cambio de pestaña: el contenido entra desde abajo, el encabezado se queda. */
+.app>main.body{animation:rise var(--m-medio) var(--ease) backwards}
+/* Campos: el anillo verde crece al enfocar. */
+.field:focus,.app input:not([type=file]):focus-visible,.app textarea:focus-visible,.app select:focus-visible{outline:none;border-color:var(--verde);box-shadow:3px 3px 0 var(--ink),0 0 0 4px rgba(0,132,61,.22)}
+/* Navegación: el indicador amarillo y el ícono que salta. */
+.nav-ind{background:var(--amar);box-shadow:0 0 0 2px var(--ink) inset}
+.nav button:active svg{transform:scale(.86);transition:transform var(--m-micro) var(--ease)}
+/* Pastillas y chips: un rebote corto al elegir. */
+button.pill[aria-pressed="true"],.seg button[aria-pressed="true"],.seg button.on{animation:elige var(--m-medio) var(--ease-pop)}
+@keyframes elige{0%{transform:scale(.92)}60%{transform:scale(1.05)}100%{transform:none}}
+/* Tarjetas tocables: se levantan apenas al entrar el dedo (iOS no tiene hover). */
+a.card,button.card{-webkit-tap-highlight-color:transparent}
+/* Ícono de cada tarjeta: gira de costado al tocarla. */
+a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);transition:transform var(--m-micro) var(--ease)}
+.ic{transition:transform var(--m-corto) var(--ease-pop)}
+/* Cara del encabezado: late al tocarla. */
+.av:active{transform:scale(.9);transition:transform var(--m-micro) var(--ease)}
+/* Botón ocupado: tres puntitos en vez de quedarse quieto. */
+.is-busy{position:relative;opacity:.85}
+/* Quién sos: la cara crece al apoyar el dedo. */
+.quien button{transition:transform var(--m-micro) var(--ease)}
+.quien button:active{transform:scale(.93)}
+.quien button:active .chip{box-shadow:0 0 0 2px var(--bg),0 0 0 5px var(--amar)}
+.quien-hero{display:flex;align-items:center;gap:12px}
+
+@media (prefers-reduced-motion:reduce){
+  .marca.anim *,.splash::before,.splash::after,.splash-dots i,.splash-w,.splash-y,.bv-slide>*,.feat,.app>main.body{animation:none!important}
+  .splash.out{animation:none;opacity:0}
+}
+
+/* Pestaña activa: ícono azul sobre la pastilla amarilla, etiqueta amarilla sobre el fondo azul. */
+.nav button.on{color:var(--amar)}
+.nav button.on svg{color:var(--ink)}
+
+/* ---------- Diccionario ---------- */
+.dic-in{display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 14px;border:2px solid var(--ink);border-radius:14px;background:var(--bg);transition:box-shadow var(--m-corto) var(--ease),border-color var(--m-corto)}
+.dic-in:focus-within{border-color:var(--verde);box-shadow:3px 3px 0 var(--ink),0 0 0 4px rgba(0,132,61,.22)}
+.dic-in>svg{width:20px;height:20px;flex:none;color:var(--mut)}
+.dic-in input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 16px Inter,sans-serif;color:var(--ink);height:100%}
+.app .dic-in input:focus-visible{box-shadow:none}
+.dic-in input::-webkit-search-cancel-button{display:none}
+.dic-in button{width:40px;height:40px;border:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:10px}
+.dic-in button:active{transform:scale(.9)}
+.dic-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.dic-list li{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;padding:10px 2px;border-top:1.5px dashed var(--dash);animation:rise var(--m-medio) var(--ease) backwards}
+.dic-list li:first-child{border-top:0}
+.dic-list li:nth-child(2){animation-delay:30ms}.dic-list li:nth-child(3){animation-delay:60ms}.dic-list li:nth-child(n+4){animation-delay:90ms}
+.dic-list li.ex .dic-w{font-size:18px}
+.dic-tag{grid-row:span 2;align-self:start;margin-top:3px;font-size:10px;font-weight:800;letter-spacing:.06em;padding:3px 6px;border-radius:7px;border:1.5px solid var(--ink);white-space:nowrap}
+.dic-tag.es{background:var(--accs)}.dic-tag.pt{background:var(--amar)}
+.dic-w{font:800 16px var(--hfont);letter-spacing:-.02em}
+.dic-t{font-size:14.5px;color:var(--mut);line-height:1.4}
+.dic-falso{display:flex;gap:10px;align-items:flex-start;background:var(--amar);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;animation:crece var(--m-medio) var(--ease-pop) backwards}
+.dic-falso svg{width:20px;height:20px;flex:none;margin-top:1px}
+
+/* ---------- Modo prueba ---------- */
+.ver-app{height:46px;align-self:flex-start;padding:0 16px;font-size:15px}
+.prueba{flex:none;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 6px 4px 12px;background:var(--amar);color:var(--ink);border-bottom:2px solid var(--ink);position:relative;z-index:5;font-size:13px;font-weight:800}
+.prueba-k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;margin-right:auto}
+.prueba-d{min-width:104px;text-align:center}
+.prueba button{width:38px;height:38px;border:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer}
+.prueba button:active{transform:scale(.88)}
+.prueba button:disabled{opacity:.3}
+.prueba-x{margin-left:4px}
+.prueba+.hdr,.prueba+* .hdr{padding-top:14px}

@@ -8,6 +8,7 @@ import type { Meal, TeamId } from "../data/types";
 import { long, short, todayISO } from "../lib/days";
 import { jurors, revealed, teamTotals, votable, votersOf } from "../lib/derive";
 import { useApp } from "../state";
+import { celebrate } from "../lib/confetti";
 
 type Open = { t: "points" } | { t: "vote"; meal?: string } | null;
 
@@ -95,7 +96,7 @@ export default function Equipos() {
                   const own = m.team_id === myTeam;
                   const voted = (status.data ?? []).some((s) => s.meal_id === m.id && s.voter === me);
                   return (
-                    <button key={m.id} className="li" disabled={own} onClick={() => setOpen({ t: "vote", meal: m.id })} style={{ width: "100%", background: "none", border: 0, borderBottom: "1.5px dashed #C9BCA6", font: "inherit", color: "inherit", textAlign: "left", cursor: own ? "default" : "pointer", padding: "6px 0" }}>
+                    <button key={m.id} className="li" disabled={own} onClick={() => setOpen({ t: "vote", meal: m.id })} style={{ width: "100%", background: "none", border: 0, borderBottom: "1.5px dashed var(--dash)", font: "inherit", color: "inherit", textAlign: "left", cursor: own ? "default" : "pointer", padding: "6px 0" }}>
                       <TeamChip id={m.team_id!} />
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 700 }}>{m.dish || "Sin plato"}</div>
@@ -178,6 +179,7 @@ function PointsSheet({ totals, onClose }: { totals: Record<TeamId, number>; onCl
     try {
       await add.mutateAsync({ id, team_id: t, amount: n, reason: reason.trim().slice(0, 80), created_by: me! });
       onClose();
+      if (n > 0) celebrate();
       showToast(`${n > 0 ? "+" : ""}${n} a ${team(t)?.name}`, () => undo.mutate({ id }));
     } catch (e) {
       setErr(errorText(e));
@@ -250,6 +252,7 @@ function VoteSheet({ mealId, meals, onClose }: { mealId?: string; meals: Meal[];
     try {
       await cast.mutateAsync({ meal: meal.id, voter: me!, ...score });
       onClose();
+      celebrate(undefined, 24);
       showToast("Voto guardado. Es secreto.");
     } catch (e) {
       setErr(errorText(e));

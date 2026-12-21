@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, Gift, HelpCircle, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, WifiOff, X } from "lucide-react";
 import { Header, MemberChip, Num, Sheet, uid } from "../components/ui";
 import { haptic } from "../lib/motion";
+import { celebrate } from "../lib/confetti";
 import { errorText, useAddWins, useDeleteWins, useTrip, useWins } from "../data/hooks";
 import { JUEGOS, SIN_REGLAS } from "../data/juegos";
 import { ADIVINA_WORDS, BOMBA_PROMPTS, IMPOSTOR_CATS, TRIVIA } from "../data/minijuegos";
@@ -214,6 +215,7 @@ function RegisterSheet({ init, onClose }: { init: NonNullable<Reg>; onClose: () 
       await add.mutateAsync(rows);
       onClose();
       const who = winners.length === 1 ? nameOf(winners[0]) : `${winners.length} ganadores`;
+      celebrate();
       showToast(`+${points} a ${who}`, () => undo.mutate({ ids: rows.map((r) => r.id) }));
     } catch (e) {
       setErr(errorText(e));

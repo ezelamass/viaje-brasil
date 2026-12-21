@@ -114,7 +114,7 @@ function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
       ? `${nameOf(e.payer)} · ${ars(e.amount_cents)} ARS`
       : `${nameOf(e.payer)} · ${n === 12 ? "entre 12" : n === 1 ? `para ${nameOf(e.split[0])}` : `entre ${n}`}${n > 1 ? ` · ${brl(Math.round(e.amount_brl_cents / n))} c/u` : ""}`;
   return (
-    <button className="li" onClick={onOpen} style={{ width: "100%", background: "none", border: 0, borderBottom: "1.5px dashed #C9BCA6", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer", padding: "6px 0" }}>
+    <button className="li" onClick={onOpen} style={{ width: "100%", background: "none", border: 0, borderBottom: "1.5px dashed var(--dash)", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer", padding: "6px 0" }}>
       <MemberChip id={e.payer} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t ? `${nameOf(e.payer)} → ${nameOf(e.split[0])}` : e.title}</div>

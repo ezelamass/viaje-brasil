@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Calendar, Check, Sun, Trophy, Undo2, Utensils, Wallet } from "lucide-react";
 import { ghostExit } from "./lib/motion";
 import type { Toast as ToastT } from "./state";
@@ -9,6 +9,9 @@ import Gastos from "./screens/Gastos";
 import Comida from "./screens/Comida";
 import Equipos from "./screens/Equipos";
 import Previa from "./screens/Previa";
+import Bienvenida, { Splash, seenWelcome } from "./screens/Bienvenida";
+import { reduced } from "./lib/motion";
+import { BarraPrueba, enPrueba } from "./components/Prueba";
 import { useTrip } from "./data/hooks";
 import { todayISO } from "./lib/days";
 import { isPrevia } from "./lib/previa";
@@ -23,18 +26,61 @@ const NAV: { id: Tab; label: string; icon: typeof Sun }[] = [
 ];
 
 export default function App() {
+  const trip = useTrip();
+  const splash = useSplash(trip.data != null || trip.isError);
+  const [welcomed, setWelcomed] = useState(seenWelcome);
+  return (
+    <div className="app">
+      {welcomed && enPrueba() && <BarraPrueba />}
+      {!welcomed ? <Bienvenida done={() => setWelcomed(true)} /> : <Main />}
+      {splash !== "off" && <Splash leaving={splash === "out"} />}
+    </div>
+  );
+}
+
+/**
+ * Pantalla de carga: una vez por sesión, al menos lo que tarda la marca en armarse (1,5 s)
+ * y hasta que el viaje cargó, con un tope de 3 s para no trabar a nadie sin señal.
+ */
+function useSplash(ready: boolean) {
+  const [state, setState] = useState<"on" | "out" | "off">(() => (sessionStorage.getItem("viaje.splash") ? "off" : "on"));
+  const [minDone, setMinDone] = useState(false);
+  const [maxDone, setMaxDone] = useState(false);
+  useEffect(() => {
+    if (state !== "on") return;
+    const a = window.setTimeout(() => setMinDone(true), reduced() ? 400 : 1500);
+    const b = window.setTimeout(() => setMaxDone(true), 3000);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, [state]);
+  useEffect(() => {
+    if (state === "on" && minDone && (ready || maxDone)) {
+      sessionStorage.setItem("viaje.splash", "1");
+      setState("out");
+    }
+    if (state === "out") {
+      const t = window.setTimeout(() => setState("off"), 400);
+      return () => window.clearTimeout(t);
+    }
+  }, [state, minDone, maxDone, ready]);
+  return state;
+}
+
+function Main() {
   const { me, tab, go, toast, hideToast } = useApp();
   const trip = useTrip();
   // Antes del 3 de enero no hay nada que cargar: solo la previa, sin "quién sos" ni pestañas.
-  if (isPrevia(todayISO(), trip.data?.start_date)) return <div className="app"><Previa /></div>;
-  if (!me) return <div className="app"><Quien /></div>;
+  if (isPrevia(todayISO(), trip.data?.start_date)) return <Previa />;
+  if (!me) return <Quien />;
   const Screen = { hoy: Hoy, plan: Plan, gastos: Gastos, comida: Comida, equipos: Equipos }[tab];
   return (
-    <div className="app">
+    <>
       <Screen key={tab} />
       {toast && <Toast key={toast.id} toast={toast} hide={hideToast} />}
       <Nav tab={tab} go={go} />
-    </div>
+    </>
   );
 }
 

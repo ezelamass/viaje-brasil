@@ -1,19 +1,22 @@
 import { MEMBERS, TEAMS } from "../data/roster";
 import { Face } from "../components/ui";
 import { useApp } from "../state";
+import { Marca } from "../components/Marca";
 
 export default function Quien() {
   const { setMe } = useApp();
   return (
     <>
       <header className="hdr">
-        <div>
-          <div className="kick">Floripa · 3 → 10 ene</div>
-          <h1 className="hd ttl">¿Quién sos?</h1>
+        <div className="quien-hero">
+          <Marca size={52} animated />
+          <div>
+            <div className="kick">Floripa · 3 → 10 ene</div>
+            <h1 className="hd ttl">¿Quién sos?</h1>
+          </div>
         </div>
       </header>
-      <div className="wave" aria-hidden="true" />
-      <main className="body stg" style={{ gap: 22, paddingTop: 22, paddingBottom: 40 }}>
+      <main className="body stg quien" style={{ gap: 22, paddingTop: 22, paddingBottom: 40 }}>
         {TEAMS.map((t) => (
           <section key={t.id} className="col" style={{ gap: 10 }} aria-label={`Equipo ${t.name}`}>
             <div className="row" style={{ gap: 8 }}>

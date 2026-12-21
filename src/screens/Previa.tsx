@@ -8,6 +8,7 @@ import { dayOfBlock, sortPlans } from "../lib/derive";
 import { countdown, startMs } from "../lib/previa";
 import { useApp } from "../state";
 import { Pills } from "./Plan";
+import { VerApp, enPrueba } from "../components/Prueba";
 import type { Plan } from "../data/types";
 
 // Ícono de cada dato clave: se elige por nombre desde la base (viaje.info.icon).
@@ -31,8 +32,9 @@ export default function Previa() {
 
   return (
     <>
-      <Header kicker={long(today)} title="Floripa" />
+      <Header kicker={long(today)} title="Floripa" mark />
       <main className="body stg" style={{ paddingBottom: 40 }}>
+        {!enPrueba() && <VerApp />}
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Countdown target={target} flight={!!trip.data?.departs_at} />
         {trip.data?.chat_url && (
