@@ -124,9 +124,9 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
 .verdict.playa{background:var(--amar)}.verdict.ojo{background:var(--sand2)}.verdict.trilha{background:#DCE7FA}
 
 /* Desafío del día */
-.card.reto{background:#FFF4CC}
-.card.reto.ok{background:#DDF2E5}
-.duo{display:flex;flex:none}.duo>*+*{margin-left:-12px}.duo.s>*+*{margin-left:-8px}
+.card.reto{background:#FFF4CC;--gap:#FFF4CC}
+.card.reto.ok{background:#DDF2E5;--gap:#DDF2E5}
+.duo{display:flex;flex:none;padding:4px}.duo>*+*{margin-left:-8px}.duo.s{padding:3px}.duo.s>*+*{margin-left:-5px}
 .thumb{width:56px;height:56px;border-radius:12px;border:2px solid var(--ink);object-fit:cover;flex:none;animation:crece var(--m-medio,280ms) var(--ease-pop) backwards}
 .thumb.s{width:44px;height:44px;border-radius:10px}
 .thumb-btn{background:none;border:0;padding:0;cursor:pointer;display:flex}
@@ -139,7 +139,7 @@ label.btn.is-busy{opacity:.7;pointer-events:none}
 .viewer>img{max-width:100%;max-height:72%;border-radius:14px;object-fit:contain;animation:crece var(--m-largo,320ms) var(--ease) backwards}
 .viewer>img.blur{filter:blur(6px)}
 .viewer-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;height:40px;width:40px;justify-content:center}
-.viewer-cap{color:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+.viewer-cap{--gap:#0a0908;color:#fff;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
 
 /* Wrapped del viaje */
 .card.wr-card{flex-direction:row;align-items:center;background:linear-gradient(120deg,var(--acc),#E8772E 55%,var(--amar));color:#fff;animation:rise .4s backwards,ring 1.6s 1s ease-out 2}
@@ -165,7 +165,8 @@ label.btn.is-busy{opacity:.7;pointer-events:none}
 .wr-p{font-size:17px;line-height:1.4}
 .wr-ic{width:44px;height:44px}
 .wr-who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;line-height:1.35}
-.wr-who.big .chip{width:64px;height:64px;border-radius:32px}
+.wr-who.big .chip{width:72px;height:72px}
+.wr .chip{--gap:transparent}
 .wr-row{display:flex;flex-wrap:wrap;gap:8px}
 .wr-row span{border:2px solid currentColor;border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .wr-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px}

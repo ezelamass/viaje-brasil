@@ -34,7 +34,6 @@ export function Header({ kicker, title, back }: { kicker: string; title: string;
           </button>
         )}
       </header>
-      <div className="wave" aria-hidden="true" />
     </>
   );
 }

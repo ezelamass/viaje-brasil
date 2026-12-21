@@ -12,7 +12,6 @@ export default function Quien() {
           <h1 className="hd ttl">¿Quién sos?</h1>
         </div>
       </header>
-      <div className="wave" aria-hidden="true" />
       <main className="body stg" style={{ gap: 22, paddingTop: 22, paddingBottom: 40 }}>
         {TEAMS.map((t) => (
           <section key={t.id} className="col" style={{ gap: 10 }} aria-label={`Equipo ${t.name}`}>

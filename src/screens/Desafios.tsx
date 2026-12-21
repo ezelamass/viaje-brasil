@@ -36,8 +36,8 @@ export function RetoCard({ onOpen }: { onOpen?: () => void }) {
       </div>
       <div className="row" style={{ alignItems: "flex-start" }}>
         <div className="duo" aria-hidden="true">
-          <MemberChip id={me} />
-          <MemberChip id={mine.partner} />
+          <MemberChip id={me} size="" />
+          <MemberChip id={mine.partner} size="" />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="hd" style={{ fontSize: 17, lineHeight: 1.25 }}>

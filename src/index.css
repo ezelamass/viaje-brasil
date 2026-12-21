@@ -17,12 +17,11 @@ button,input,select,textarea{font-family:inherit}
 .label{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
 
 /* Encabezado */
-.hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;background:var(--ink);color:var(--bg);flex:none}
+.hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 18px;background:var(--ink);color:var(--bg);flex:none;border-radius:0 0 26px 26px;position:relative;z-index:1}
 .kick{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#CFC5B5;animation:rise .4s backwards}
 .ttl{margin:4px 0 0;font-size:28px;line-height:1;color:#fff;animation:rise .5s .05s backwards}
 .av{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font:800 17px var(--hfont);border:2px solid var(--bg);cursor:pointer;flex:none;animation:pop .5s .1s backwards}
 .back{width:44px;height:44px;border-radius:12px;border:2px solid var(--bg);background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
-.wave{height:22px;background-image:url(./assets/calcadao.svg);background-size:60px 24px;background-repeat:repeat-x;background-color:var(--ink);animation:drift 6s linear infinite;flex:none}
 
 /* Cuerpo y navegación */
 .body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px 18px 110px;display:flex;flex-direction:column;gap:12px;position:relative}
@@ -62,13 +61,16 @@ button.chip{cursor:pointer}
 .chip.s{min-width:32px;height:32px;font-size:12px;padding:0 6px}
 .chip.xs{min-width:24px;height:24px;font-size:11px;padding:0 4px}
 .chip.off{opacity:.28}
-/* Con foto: la imagen llena el círculo y el color del equipo pasa al borde. */
-.chip:has(>img),.av:has(>img){padding:0;overflow:hidden;border-width:3px}
-.chip:has(>img){width:44px}.chip.s:has(>img){width:32px;border-width:2.5px}.chip.xs:has(>img){width:24px;border-width:2px}
-.chip.t-azul:has(>img),.av.t-azul:has(>img){border-color:var(--azul)}
-.chip.t-verde:has(>img),.av.t-verde:has(>img){border-color:var(--verde)}
-.chip.t-amar:has(>img),.av.t-amar:has(>img){border-color:var(--amar)}
-.chip>img,.av>img{width:100%;height:100%;object-fit:cover;display:block}
+/* Con foto: la cara llena el círculo, sin borde que se la coma. El equipo va en un anillo fino
+   separado por una luz del color del fondo (--gap), como las historias: se lee aun encimadas. */
+.chip:has(>img),.av:has(>img){padding:0;border:0;border-radius:50%;--ring:var(--ink);box-shadow:0 0 0 2px var(--gap,var(--bg)),0 0 0 4px var(--ring);background:var(--sand2)}
+.chip:has(>img){width:44px}.chip.s:has(>img){width:32px}
+.chip.xs:has(>img){width:24px;box-shadow:0 0 0 1.5px var(--gap,var(--bg)),0 0 0 3px var(--ring)}
+.chip.t-azul:has(>img),.av.t-azul:has(>img){--ring:var(--azul)}
+.chip.t-verde:has(>img),.av.t-verde:has(>img){--ring:var(--verde)}
+.chip.t-amar:has(>img),.av.t-amar:has(>img){--ring:var(--amar)}
+.chip>img,.av>img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}
+.hdr{--gap:var(--ink)}.card{--gap:var(--sur)}
 .chip:active{transform:scale(.95)}
 
 /* Hojas inferiores */
@@ -175,7 +177,7 @@ details.acc[open] summary svg{transform:rotate(180deg)}
 .tbl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .tbl li{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1.5px dashed #C9BCA6}
 .tbl li:last-child{border-bottom:0}
-.tbl li.me{background:var(--accs);margin:0 -8px;padding:0 8px;border-radius:10px}
+.tbl li.me{background:var(--accs);--gap:var(--accs);margin:0 -8px;padding:0 8px;border-radius:10px}
 .tbl .rk{width:22px;text-align:center;font-size:18px;display:flex;justify-content:center;color:var(--ink)}
 .who{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px}
 .who button{background:none;border:0;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:var(--ink);cursor:pointer;min-width:0}
