@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, RefreshCw, TriangleAlert, WifiOff, Waves, Mountain, Ship, Music, Dices, type LucideIcon } from "lucide-react";
 import { usePhotos } from "../data/hooks";
 import { initials, teamCls, teamOf, nameOf, team } from "../data/roster";
 import type { Kind, TeamId } from "../data/types";
+import { ghostExit, useCountUp } from "../lib/motion";
 import { useApp } from "../state";
 
 export function Header({ kicker, title, back }: { kicker: string; title: string; back?: () => void }) {
@@ -80,6 +81,16 @@ export function KindIcon({ kind }: { kind: Kind }) {
 /** Hoja inferior. Cierra con el fondo, con Escape o con el botón de volver del celular no (a propósito: no se pierde un formulario por error). */
 export function Sheet({ label, onClose, children, as = "div", onSubmit }: { label: string; onClose: () => void; children: ReactNode; as?: "div" | "form"; onSubmit?: () => void }) {
   const ref = useRef<HTMLElement>(null);
+  const dim = useRef<HTMLButtonElement>(null);
+  // Cualquier forma de cerrar (fondo, Escape, guardar) deja una salida de 240 ms que baja acelerando.
+  useLayoutEffect(() => {
+    const panel = ref.current;
+    const bg = dim.current;
+    return () => {
+      ghostExit(bg, 240);
+      ghostExit(panel, 240);
+    };
+  }, []);
   // onClose llega como flecha nueva en cada render del padre. Si el efecto dependiera de ella,
   // cada refresco de 15 s le sacaría el foco al campo que estás tipeando y cerraría el teclado.
   const close = useRef(onClose);
@@ -106,7 +117,7 @@ export function Sheet({ label, onClose, children, as = "div", onSubmit }: { labe
   const host = document.querySelector(".app") ?? document.body;
   return createPortal(
     <>
-      <button className="dim" aria-label="Cerrar" onClick={onClose} type="button" />
+      <button ref={dim} className="dim" aria-label="Cerrar" onClick={onClose} type="button" />
       {as === "form" ? (
         <form
           {...props}
@@ -179,3 +190,9 @@ export function Empty({ icon: I, title, action }: { icon: LucideIcon; title: str
 }
 
 export const uid = () => crypto.randomUUID();
+
+/** Cifra que cuenta hasta su valor. `format` decide cómo se escribe (moneda, puntos). */
+export function Num({ value, format = (n) => String(Math.round(n)), ms, from }: { value: number; format?: (n: number) => string; ms?: number; from?: number }) {
+  const shown = useCountUp(value, ms, from);
+  return <span className="num">{format(shown)}</span>;
+}

@@ -2,7 +2,8 @@
 // Al final de cada partida se anotan los ganadores y suman a la tabla individual de todo el viaje.
 import { useEffect, useRef, useState } from "react";
 import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, Gift, HelpCircle, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, WifiOff, X } from "lucide-react";
-import { Header, MemberChip, Sheet, uid } from "../components/ui";
+import { Header, MemberChip, Num, Sheet, uid } from "../components/ui";
+import { haptic } from "../lib/motion";
 import { errorText, useAddWins, useDeleteWins, useTrip, useWins } from "../data/hooks";
 import { JUEGOS, SIN_REGLAS } from "../data/juegos";
 import { ADIVINA_WORDS, BOMBA_PROMPTS, IMPOSTOR_CATS, TRIVIA } from "../data/minijuegos";
@@ -118,7 +119,7 @@ export function TablaMini({ onOpen }: { onOpen: () => void }) {
       </div>
       {top.length ? (
         <div className="row" style={{ width: "100%" }}>
-          <Crown size={22} className="sway" style={{ color: "var(--amar-d, #C99A00)" }} aria-hidden="true" />
+          <Crown size={22} className="late" style={{ color: "#C99A00" }} aria-hidden="true" />
           <div className="row" style={{ gap: 4 }}>
             {top.slice(0, 4).map((r) => (
               <MemberChip key={r.member} id={r.member} />
@@ -151,12 +152,12 @@ function Tabla() {
       <Prize />
       <ol className="tbl">
         {shown.map((r) => (
-          <li key={r.member} className={r.member === me ? "me" : ""}>
+          <li key={r.member} className={`${r.member === me ? "me" : ""} ${r.rank === 1 && r.points > 0 ? "lider" : ""}`}>
             <span className="hd rk">{!r.points ? "–" : r.rank === 1 ? <Crown size={18} style={{ color: "#C99A00" }} aria-label="Primero" /> : r.rank}</span>
             <MemberChip id={r.member} />
             <span style={{ flex: 1, fontWeight: 700 }}>{nameOf(r.member)}</span>
             <span className="mut" style={{ fontSize: 12 }}>{r.wins ? `${r.wins} ${r.wins === 1 ? "victoria" : "victorias"}` : ""}</span>
-            <span className="hd" style={{ fontSize: 20, minWidth: 34, textAlign: "right" }}>{r.points}</span>
+            <span className="hd" style={{ fontSize: 20, minWidth: 34, textAlign: "right" }}><Num value={r.points} /></span>
           </li>
         ))}
       </ol>
@@ -379,7 +380,7 @@ function Impostor({ back, register }: GameProps) {
             </button>
           ) : (
             <>
-              <div className="card big-card pop">
+              <div className="flip"><div className="card big-card">
                 <span className="label">{multi ? "Los impostores eran" : "El impostor era"}</span>
                 <div className="row" style={{ justifyContent: "center", flexWrap: "wrap" }}>
                   {round.impostors.map((i) => (
@@ -391,7 +392,7 @@ function Impostor({ back, register }: GameProps) {
                 </div>
                 <span className="label" style={{ marginTop: 6 }}>La palabra</span>
                 <span className="hd" style={{ fontSize: 26, textAlign: "center" }}>{round.word}</span>
-              </div>
+              </div></div>
               <div className="row" style={{ gap: 8 }}>
                 <button className="btn btn-gh" style={{ flex: 1, fontSize: 14, height: "auto", minHeight: 54, padding: "8px 10px" }} onClick={() => register(round.order.filter((p) => !round.impostors.includes(p)), 1)}>
                   Lo descubrieron
@@ -424,13 +425,14 @@ function Impostor({ back, register }: GameProps) {
               </div>
               <span className="mut" style={{ textAlign: "center" }}>Que nadie más mire.</span>
             </div>
-            <button className="btn" onClick={() => setSeen(true)}>
+            <button className="btn" onClick={() => { haptic(20); setSeen(true); }}>
               <Eye aria-hidden="true" />
               Soy {nameOf(who)}, ver
             </button>
           </>
         ) : (
           <>
+            <div className="flip" key={`s${turn}`}>
             <div className={`card big-card secret ${imp ? "imp" : ""}`} aria-live="polite">
               {imp ? (
                 <>
@@ -445,6 +447,7 @@ function Impostor({ back, register }: GameProps) {
                   <span className="mut">{category.name}</span>
                 </>
               )}
+            </div>
             </div>
             <button className="btn btn-dark" onClick={() => { setSeen(false); setTurn(turn + 1); }}>
               <EyeOff aria-hidden="true" />
@@ -491,6 +494,7 @@ function Adivina({ back, register }: GameProps) {
   const [phase, setPhase] = useState<"setup" | "play" | "done">("setup");
   const [hits, setHits] = useState<string[]>([]);
   const [passes, setPasses] = useState(0);
+  const [flash, setFlash] = useState<{ k: number; ok: boolean } | null>(null);
   const [left, setLeft] = useCountdown(phase === "play", () => {
     buzz([200, 100, 200]);
     setPhase("done");
@@ -519,10 +523,11 @@ function Adivina({ back, register }: GameProps) {
           <span className="hd">{mmss(left)}</span>
           <span>{hits.length} ✓</span>
         </div>
-        <div className="hu-word hd">{word}</div>
+        {flash && <div key={flash.k} className={`hu-flash ${flash.ok ? "ok" : "no"}`} aria-hidden="true" />}
+        <div className="hu-word hd" key={word}>{word}</div>
         <div className="hu-btns">
-          <button onClick={() => { buzz(40); setPasses(passes + 1); next(); }} aria-label="Paso">Paso</button>
-          <button className="ok" onClick={() => { buzz(80); setHits([...hits, word]); next(); }} aria-label="Acertó">Acertó</button>
+          <button onClick={() => { buzz(40); setFlash({ k: Date.now(), ok: false }); setPasses(passes + 1); next(); }} aria-label="Paso">Paso</button>
+          <button className="ok" onClick={() => { buzz(80); setFlash({ k: Date.now(), ok: true }); setHits([...hits, word]); next(); }} aria-label="Acertó">Acertó</button>
         </div>
       </div>
     );
@@ -534,7 +539,7 @@ function Adivina({ back, register }: GameProps) {
         {phase === "done" ? (
           <div className="card big-card pop">
             <span className="label">{player ? nameOf(player) : "Turno"} adivinó</span>
-            <span className="big">{hits.length}</span>
+            <span className="big"><Num value={hits.length} /></span>
             <span className="mut" style={{ textAlign: "center", fontSize: 13 }}>{hits.join(" · ") || "Nada"}{passes ? ` · ${passes} pasadas` : ""}</span>
             <button className="btn" style={{ width: "100%" }} onClick={finishTurn}>
               <Check aria-hidden="true" />
@@ -609,7 +614,7 @@ function Bomba({ back, register }: GameProps) {
             <p>El último que queda, gana.</p>
           </div>
         )}
-        <div className={`card big-card ${phase === "tick" ? "ticking" : ""} ${phase === "boom" ? "boom pop" : ""}`} style={phase === "tick" ? { animationDuration: `${Math.max(0.25, 1 - tick / 60000)}s` } : undefined}>
+        <div className={`card big-card ${phase === "tick" ? "ticking" : ""} ${phase === "boom" ? "boom" : ""}`} style={phase === "tick" ? { animationDuration: `${Math.max(0.25, 1 - tick / 60000)}s` } : undefined}>
           {phase === "boom" ? (
             <>
               <Bomb size={56} aria-hidden="true" />
@@ -695,7 +700,7 @@ function Trivia({ back, register }: GameProps) {
           <>
             <div className="card big-card">
               <span className="hd" style={{ fontSize: 23, textAlign: "center", lineHeight: 1.2 }}>{q.q}</span>
-              {show ? <span className="hd pop" style={{ fontSize: 20, color: "var(--acc)", textAlign: "center" }}>{q.a}</span> : (
+              {show ? <span className="hd ans" style={{ fontSize: 20, color: "var(--acc)", textAlign: "center" }}>{q.a}</span> : (
                 <button className="pill" style={{ height: 36 }} onClick={() => setShow(true)}>
                   <Eye aria-hidden="true" /> Ver respuesta
                 </button>

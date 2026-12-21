@@ -1,5 +1,6 @@
 // Estado de la app que no vive en la base: quién sos (por celular), en qué
 // pestaña estás, y el aviso de "Deshacer".
+import { haptic } from "./lib/motion";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 export type Tab = "hoy" | "plan" | "gastos" | "comida" | "equipos";
@@ -53,6 +54,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const showToast = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(timer.current);
+    haptic();
     setToast({ id: Date.now(), text, undo });
     // "Deshacer" dura 5 segundos (brief §4).
     timer.current = window.setTimeout(() => setToast(null), 5200);

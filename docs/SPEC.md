@@ -179,3 +179,17 @@ Los puntos son una propuesta: el formulario "¿Quién ganó?" deja cambiar ganad
 **Riesgo aceptado.** Cualquiera con el link de una subcarpeta puede subir o borrar ahí. Es el costo de no pedir login; el link solo se ve dentro de la app.
 
 SQL: `db/viaje-juegos.sql` (estructura). Los links se cargaron aparte, directo en la base.
+
+## 11. Movimiento y toque 3D (21/12/2026)
+
+Adaptado del sistema de Vento (`vento-enroque-y-marca-personal/docs/design-system/vento/movimiento.md`) a la piel Calçadão. Vive en `src/motion.css` y `src/lib/motion.ts`.
+
+- **Tokens:** `--m-micro` 120 ms (hundirse), `--m-corto` 200, `--m-medio` 280 (entrar 8 px), `--m-largo` 320 (hoja, indicador), `--m-cierra` 240, `--m-escalon` 40; `--ease` (.22,1,.36,1) para entrar, `--ease-sale` (.4,0,1,1) para salir, `--ease-pop` solo para festejos.
+- **Toque 3D:** todo lo tocable tiene espesor (sombra dura + bisel). Se hunde al apretar, se levanta con mouse; la pastilla elegida queda hundida, como un botón físico apretado.
+- **Salidas:** hojas y avisos bajan acelerando. `ghostExit` deja una copia inerte del nodo que se anima y se borra, así cualquier forma de cerrar (fondo, Escape, guardar) tiene salida sin tocar cada pantalla.
+- **Navegación:** un solo indicador que se desliza a la pestaña elegida.
+- **Cifras que cuentan:** puntos de equipo, tabla individual, saldo de Hoy y cotizador (`Num`, `useCountUp`).
+- **Festejos:** check que crece en el aviso + vibración corta (Android), corona que late una vez, anillo en el primero de la tabla.
+- **Juegos:** la tarjeta del Impostor se da vuelta, Adiviná destella verde/gris al acertar/pasar, la Bomba sacude al explotar, la respuesta de Trivia crece.
+- **Reglas de Vento que se mantienen:** solo `transform` y `opacity`, nada bloquea un toque, una cosa que brille por pantalla, y con movimiento reducido todo queda en su estado final (sin copias de salida, sin deslizamiento).
+- **Lo que no se tomó:** su paleta, la malla de IA y la prohibición de rebote (acá el rebote queda solo para festejos, que la marca es de playa).

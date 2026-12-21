@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, Lock, Minus, Plus, Star, Trophy, WifiOff } from "lucide-react";
-import { ErrorState, Header, OfflineBadge, Sheet, Skeleton, TeamChip, uid } from "../components/ui";
+import { ErrorState, Header, Num, OfflineBadge, Sheet, Skeleton, TeamChip, uid } from "../components/ui";
 import { errorText, useAddPoints, useCastVote, useDeletePoints, useMeals, usePoints, useTrip, useVoteResults, useVoteStatus } from "../data/hooks";
 import Juegos, { TablaMini } from "./Juegos";
 import { TEAMS, membersOf, team, teamOf } from "../data/roster";
@@ -64,7 +64,7 @@ export default function Equipos() {
               {TEAMS.map((t) => (
                 <div key={t.id} className="card" style={{ flex: 1, alignItems: "center", gap: 6, padding: "12px 6px", minWidth: 0 }}>
                   <span className={`chip ${t.cls}`} style={{ width: "100%", height: 32, borderRadius: 10, fontSize: 13 }}>{t.name}</span>
-                  <div className="big" style={{ fontSize: 34 }} aria-label={`${totals[t.id]} puntos`}>{totals[t.id]}</div>
+                  <div className="big" style={{ fontSize: 34 }} aria-label={`${totals[t.id]} puntos`}><Num value={totals[t.id]} /></div>
                   <div className="mut" style={{ fontSize: 11.5, textAlign: "center", lineHeight: 1.45 }}>
                     {membersOf(t.id).map((m) => m.name).join(" · ")}
                   </div>

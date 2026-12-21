@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Camera, ChevronRight, ExternalLink, Plus, Star } from "lucide-react";
 import Cotizador from "../components/Cotizador";
-import { Header, KindIcon, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
+import { Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
 import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
 import { MEMBER_IDS, team } from "../data/roster";
 import { balances } from "../lib/balances";
@@ -73,7 +73,7 @@ export default function Hoy() {
             <div className="row" style={{ gap: 10, alignItems: "stretch" }}>
               <button className="card" style={{ flex: 1, gap: 2 }} onClick={() => go("gastos")}>
                 <span className="label">{myBalance > 0 ? "Te deben" : myBalance < 0 ? "Debés" : "Al día"}</span>
-                <span className="hd" style={{ fontSize: 21, whiteSpace: "nowrap" }}>{brl(Math.abs(myBalance))}</span>
+                <span className="hd" style={{ fontSize: 21, whiteSpace: "nowrap" }}><Num value={Math.abs(myBalance)} format={(n) => brl(Math.round(n))} /></span>
                 {arsPerBrl && myBalance !== 0 && <span className="mut" style={{ fontSize: 12 }}>≈ {ars(Math.abs(myBalance) * arsPerBrl)}</span>}
               </button>
               <button className="btn" onClick={() => go("gastos", "new")} style={{ flex: 1, height: "auto", flexDirection: "column", gap: 4, borderRadius: 22 }}>

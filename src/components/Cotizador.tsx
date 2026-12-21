@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRate } from "../data/hooks";
+import { Num } from "./ui";
 import { ars, parseAmount, rateLabel } from "../lib/money";
 import { BRL_PER_USD } from "../lib/rate";
 
@@ -22,7 +23,7 @@ export default function Cotizador() {
         </label>
         <div style={{ flex: 1, textAlign: "right", minWidth: 0 }}>
           <div className="hd" style={{ fontSize: 24, lineHeight: 1, overflowWrap: "anywhere" }} aria-live="polite">
-            {arsPerBrl ? ars(Math.round(cents * arsPerBrl)) : "—"}
+            {arsPerBrl ? <Num value={Math.round(cents * arsPerBrl)} format={(n) => ars(Math.round(n))} ms={350} /> : "—"}
           </div>
           <div style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>pesos</div>
         </div>

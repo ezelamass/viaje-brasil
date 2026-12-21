@@ -7,6 +7,7 @@ import { registerSW } from "virtual:pwa-register";
 import App from "./App";
 import { AppProvider } from "./state";
 import "./index.css";
+import "./motion.css";
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
