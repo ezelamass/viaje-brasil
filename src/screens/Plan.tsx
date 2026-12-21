@@ -18,7 +18,7 @@ const VALIJA = [
   "Bolsa de tela, mínimo 1 por persona",
   "Líquidos de menos de 100 ml",
   "Pastillas para mosquitos",
-  "Mate y termo · Fausti y Luan",
+  "Mate y termo · Fausti y Luana",
 ];
 
 export default function Plan() {

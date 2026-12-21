@@ -6,7 +6,7 @@ insert into teams values ('azul','Azul'),('verde','Verde'),('amarillo','Amarillo
 insert into members values
   ('luli','Luli','azul'),('mica','Mica','azul'),('moli','Moli','azul'),('juan','Juan','azul'),
   ('benito','Benito','verde'),('fausti','Fausti','verde'),('sofi','Sofi','verde'),('eze','Eze','verde'),
-  ('cande','Cande','amarillo'),('tade','Tade','amarillo'),('asconita','Asconita','amarillo'),('luan','Luan','amarillo');
+  ('cande','Cande','amarillo'),('tade','Tade','amarillo'),('asconita','Asconita','amarillo'),('luan','Luana','amarillo');
 
 -- Cotización inicial: dólar cripto venta 1.748,64 (21/12/2026) ÷ 5,7.
 insert into trip values (1, 'Floripa 2027', '2027-01-03', '2027-01-10',
