@@ -41,9 +41,9 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
 .check:active,.check.on{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 .check svg{transition:transform var(--m-medio) var(--ease-pop),opacity var(--m-corto)}
 .check:not(.on) svg{transform:scale(.4);opacity:0}
-.who button .chip{transition:transform var(--m-micro) var(--ease),opacity var(--m-corto) var(--ease),outline-color var(--m-corto)}
-.who button:active .chip{transform:scale(.9)}
-.who button[aria-pressed="true"] .chip{animation:crece var(--m-medio) var(--ease-pop)}
+.who button{transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease),border-color var(--m-corto)}
+.who button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.who button[aria-pressed="true"]::after{animation:crece var(--m-medio) var(--ease-pop)}
 .back{transition:transform var(--m-micro) var(--ease)}
 .back:active{transform:scale(.92)}
 .field{transition:box-shadow var(--m-corto) var(--ease),border-color var(--m-corto)}

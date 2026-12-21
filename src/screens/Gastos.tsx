@@ -312,10 +312,11 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
               ))}
             </div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 8, justifyItems: "center" }}>
+          <div className="who">
             {MEMBERS.map((m) => (
-              <button key={m.id} type="button" className={`chip s ${teamCls(m.team_id)} ${split.includes(m.id) ? "" : "off"}`} aria-pressed={split.includes(m.id)} aria-label={m.name} onClick={() => toggle(m.id)} style={{ width: 44, height: 44, borderRadius: 22 }}>
-                <Face id={m.id} />
+              <button key={m.id} type="button" aria-pressed={split.includes(m.id)} aria-label={m.name} onClick={() => toggle(m.id)}>
+                <MemberChip id={m.id} off={!split.includes(m.id)} />
+                <span aria-hidden="true">{m.name}</span>
               </button>
             ))}
           </div>

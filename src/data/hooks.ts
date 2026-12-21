@@ -19,7 +19,7 @@ export const K = {
   voteStatus: ["voteStatus"],
   voteResults: ["voteResults"],
   rate: ["rate"],
-  photos: ["photos"],
+  photos: ["photos", 2], // subir el número cuando cambian fotos: los celus las bajan de nuevo
   info: ["info"],
   wins: ["wins"],
   folders: ["folders"],
