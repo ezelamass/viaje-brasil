@@ -252,3 +252,4 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 - **ARQ**: botón a la tienda del celular (App Store en iPhone/iPad, Google Play en Android, los dos en la compu).
 - **Diccionario**: botón de sonido que dice la palabra en portugués (voz del celular, pt-BR). Si falla la carga, se reintenta al escribir o al volver la señal.
 - **Desafío**: «Subir» con flecha en vez de «Galería»; los ids se fijan con la foto para que un reintento complete los puntos en vez de chocar con «ya lo cumplió».
+- **Caras «tarjeta» (propuesta B)**: cuadrado redondeado con borde de tinta, sombra dura y franja del color del equipo abajo; muestra más cara que el círculo. Para elegir personas (gasto, juegos) son tarjetas con foto 4:5 y nombre, con ✓ las elegidas y en gris las que no. La clave de caché de fotos lleva versión (`["photos", 2]`): al cambiar fotos se sube y los celus las bajan de nuevo.

@@ -68,18 +68,20 @@ button.chip{cursor:pointer}
 .chip.s{min-width:32px;height:32px;font-size:12px;padding:0 6px}
 .chip.xs{min-width:24px;height:24px;font-size:11px;padding:0 4px}
 .chip.off{opacity:.28}
-/* Con foto: la cara llena el círculo, sin borde que se la coma. El equipo va en un anillo fino
-   separado por una luz del color del fondo (--gap), como las historias: se lee aun encimadas. */
-.chip:has(>img),.av:has(>img){display:block;position:relative;overflow:hidden;padding:0;border:0;border-radius:50%;aspect-ratio:1/1;--ring:var(--ink);box-shadow:0 0 0 2px var(--gap,var(--bg)),0 0 0 4px var(--ring);background:var(--sand2);line-height:0}
-/* Tamaño fijo en las dos direcciones: Safari estiraba el alto y el círculo quedaba óvalo. */
+/* Con foto: «tarjeta» (propuesta B). Cuadrado redondeado con borde de tinta y sombra dura, la cara
+   llena todo y el equipo va en una franja de color abajo. Un cuadrado muestra más cara que un círculo. */
+.chip:has(>img),.av:has(>img){display:block;position:relative;overflow:hidden;padding:0;border:2px solid var(--ink);border-radius:30%;aspect-ratio:1/1;--ring:var(--ink);box-shadow:2px 2px 0 var(--ink);background:var(--sand2);line-height:0}
+.chip:has(>img)::after,.av:has(>img)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14%;min-height:3px;background:var(--ring)}
+/* Tamaño fijo en las dos direcciones: Safari estiraba el alto y quedaba óvalo. */
 .chip:has(>img){width:44px;min-width:44px;max-width:44px;height:44px}
 .chip.s:has(>img){width:32px;min-width:32px;max-width:32px;height:32px}
-.chip.xs:has(>img){width:24px;min-width:24px;max-width:24px;height:24px;box-shadow:0 0 0 1.5px var(--gap,var(--bg)),0 0 0 3px var(--ring)}
+.chip.xs:has(>img){width:24px;min-width:24px;max-width:24px;height:24px;border-width:1.5px;border-radius:7px;box-shadow:none}
 .av:has(>img){width:46px;min-width:46px;height:46px}
+.hdr .chip:has(>img),.hdr .av:has(>img){border-color:#fff;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
 .chip.t-azul:has(>img),.av.t-azul:has(>img){--ring:var(--azul)}
 .chip.t-verde:has(>img),.av.t-verde:has(>img){--ring:var(--verde)}
 .chip.t-amar:has(>img),.av.t-amar:has(>img){--ring:var(--amar)}
-.chip>img,.av>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;display:block;border-radius:50%}
+.chip>img,.av>img{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 30%;display:block}
 .hdr{--gap:var(--ink)}.card{--gap:var(--sur)}
 .chip:active{transform:scale(.95)}
 
@@ -189,10 +191,15 @@ details.acc[open] summary svg{transform:rotate(180deg)}
 .tbl li:last-child{border-bottom:0}
 .tbl li.me{background:var(--accs);--gap:var(--accs);margin:0 -8px;padding:0 8px;border-radius:10px}
 .tbl .rk{width:22px;text-align:center;font-size:18px;display:flex;justify-content:center;color:var(--ink)}
-.who{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 4px}
-.who button{background:none;border:0;padding:4px 0;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:var(--ink);cursor:pointer;min-width:0}
-.who button span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.who button[aria-pressed="true"] .chip{outline:3px solid var(--acc);outline-offset:3px}
+/* Elegir personas: tarjetas con la foto grande y el nombre adentro. Las no elegidas se hunden en gris. */
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.who button{position:relative;display:flex;flex-direction:column;padding:0;min-width:0;border:2px solid var(--ink);border-radius:14px;background:var(--sur);overflow:hidden;box-shadow:3px 3px 0 var(--ink);color:var(--ink);font:800 12px Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.who button .chip,.who button .chip:has(>img){width:100%;min-width:0;max-width:none;height:auto;aspect-ratio:4/5;border:0;border-radius:0;box-shadow:none;opacity:1;font-size:20px;display:flex}
+.who button .chip:has(>img)::after{height:5px}
+.who button>span:last-child{padding:5px 3px 6px;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who button:has(.chip.off){box-shadow:none;transform:translate(3px,3px);border-color:#C9C2AE;color:var(--mut)}
+.who button .chip.off img{filter:grayscale(1);opacity:.5}
+.who button[aria-pressed="true"]::after{content:"✓";position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:7px;background:var(--verde);border:2px solid var(--ink);color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
 .big-card{align-items:center;gap:10px;padding:22px 16px;text-align:center}
 .secret{min-height:190px;justify-content:center;background:var(--accs)}
 .secret.imp{background:var(--ink);color:#fff}
