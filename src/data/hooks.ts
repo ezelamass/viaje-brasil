@@ -361,6 +361,7 @@ export function useCastVote() {
 /** Mensaje corto para un error de guardado. */
 export function errorText(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);
+  if (/modo_prueba/.test(m)) return "Modo prueba: se ve todo, no se guarda nada.";
   if (!navigator.onLine || /fetch|network|Load failed|abort|timeout/i.test(m)) return "Sin señal. No se guardó.";
   if (/equipo_propio/.test(m)) return "No podés votar a tu equipo.";
   if (/votacion_cerrada/.test(m)) return "La votación ya cerró.";

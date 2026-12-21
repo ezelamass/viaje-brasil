@@ -72,19 +72,23 @@ const SLIDES: Slide[] = [
   },
 ];
 
-/** Primera vez que se abre la app: tres pantallas y a jugar. Se desliza con el dedo. */
+/**
+ * Primera vez que se abre la app: tres pantallas, sin saltear. Es un carril con las tres una al
+ * lado de la otra que se corre entero (y sigue al dedo), en vez de montar y desmontar cada una:
+ * así ir y volver no deja nada a mitad de animación.
+ */
 export default function Bienvenida({ done }: { done: () => void }) {
   const [i, setI] = useState(0);
-  const [dir, setDir] = useState(1);
-  const start = useRef<number | null>(null);
+  const [drag, setDrag] = useState(0);
+  const start = useRef<{ x: number; y: number; id: number } | null>(null);
+  const width = useRef(1);
   const last = SLIDES.length - 1;
-  const s = SLIDES[i];
 
   const go = (n: number) => {
-    if (n < 0 || n > last) return;
-    setDir(n > i ? 1 : -1);
-    setI(n);
-    haptic();
+    const to = Math.max(0, Math.min(last, n));
+    if (to !== i) haptic();
+    setI(to);
+    setDrag(0);
   };
   const finish = () => {
     localStorage.setItem(KEY, "1");
@@ -100,36 +104,46 @@ export default function Bienvenida({ done }: { done: () => void }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const end = () => {
+    if (!start.current) return;
+    start.current = null;
+    if (Math.abs(drag) > width.current * 0.18) go(i + (drag < 0 ? 1 : -1));
+    else setDrag(0);
+  };
+
   return (
-    <div
-      className={`bv t-${s.tone}`}
-      onPointerDown={(e) => (start.current = e.clientX)}
-      onPointerUp={(e) => {
-        if (start.current == null) return;
-        const dx = e.clientX - start.current;
-        start.current = null;
-        if (Math.abs(dx) > 50) go(i + (dx < 0 ? 1 : -1));
-      }}
-    >
-      <div className="bv-top">
-        {i < last ? (
-          <button className="bv-skip" onClick={finish}>
-            Saltar
-          </button>
-        ) : (
-          <span />
-        )}
-      </div>
-      <div className={`bv-slide ${dir > 0 ? "fwd" : "back"}`} key={i} aria-live="polite">
-        <div className="bv-art">{s.art}</div>
-        <div className="bv-k">{s.kicker}</div>
-        <h1 className="bv-h hd">{s.title}</h1>
-        <p className="bv-p">{s.body}</p>
+    <div className={`bv t-${SLIDES[i].tone}`}>
+      <div
+        className="bv-vp"
+        onPointerDown={(e) => {
+          width.current = e.currentTarget.clientWidth || 1;
+          start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+        }}
+        onPointerMove={(e) => {
+          if (!start.current || start.current.id !== e.pointerId) return;
+          let dx = e.clientX - start.current.x;
+          // En los bordes cuesta más arrastrar: se nota que no hay más.
+          if ((i === 0 && dx > 0) || (i === last && dx < 0)) dx /= 3;
+          setDrag(dx);
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+      >
+        <div className={`bv-track ${start.current ? "drag" : ""}`} style={{ transform: `translateX(calc(${-i * 100}% + ${drag}px))` }}>
+          {SLIDES.map((s, j) => (
+            <section key={s.title} className={`bv-slide ${j === i ? "on" : ""}`} aria-hidden={j !== i} aria-roledescription="pantalla">
+              <div className="bv-art">{s.art}</div>
+              <div className="bv-k">{s.kicker}</div>
+              <h1 className="bv-h hd">{s.title}</h1>
+              <p className="bv-p">{s.body}</p>
+            </section>
+          ))}
+        </div>
       </div>
       <div className="bv-foot">
-        <div className="bv-dots" role="tablist" aria-label="Pantallas">
+        <div className="bv-dots" aria-label={`Pantalla ${i + 1} de ${SLIDES.length}`}>
           {SLIDES.map((x, j) => (
-            <button key={x.title} role="tab" aria-selected={j === i} aria-label={`Pantalla ${j + 1}`} className={j === i ? "on" : ""} onClick={() => go(j)} />
+            <button key={x.title} type="button" aria-label={`Ir a la pantalla ${j + 1}`} className={j === i ? "on" : ""} onClick={() => go(j)} />
           ))}
         </div>
         <button className="btn bv-cta" onClick={() => (i === last ? finish() : go(i + 1))}>

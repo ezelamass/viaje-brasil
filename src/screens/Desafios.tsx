@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Camera, Check, ChevronRight, Images, X } from "lucide-react";
+import { ArrowUpFromLine, Camera, Check, ChevronRight, X } from "lucide-react";
 import { Header, MemberChip, Sheet, uid } from "../components/ui";
 import { errorText, useCompleteReto, useDays, useRetoFoto, useRetos, useUndoReto } from "../data/hooks";
 import { MEMBER_IDS, nameOf, teamOf } from "../data/roster";
@@ -70,7 +70,9 @@ function Done({ row, me }: { row: RetoRow; me: string }) {
 function Upload({ me, partner, day, slug }: { me: string; partner: string; day: string; slug: string }) {
   const input = useRef<HTMLInputElement>(null);
   const cam = useRef<HTMLInputElement>(null);
-  const [shot, setShot] = useState<{ photo: string; thumb: string } | null>(null);
+  // Los ids se fijan con la foto, no con cada toque de «Publicar»: si la foto se guardó y los
+  // puntos no (señal mala), reintentar reusa la misma fila y completa los puntos en vez de chocar.
+  const [shot, setShot] = useState<{ photo: string; thumb: string; id: string; partnerWin: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const done = useCompleteReto();
@@ -82,7 +84,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
     setBusy(true);
     setErr(null);
     try {
-      setShot(await compress(f));
+      setShot({ ...(await compress(f)), id: uid(), partnerWin: uid() });
     } catch {
       setErr("No se pudo leer la foto. Probá con otra.");
     } finally {
@@ -94,10 +96,10 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
 
   const publish = async () => {
     if (!shot) return;
-    const ids = { id: uid(), partnerWin: uid() };
+    const ids = { id: shot.id, partnerWin: shot.partnerWin };
     setErr(null);
     try {
-      await done.mutateAsync({ ...ids, day, member: me, partner, slug, ...shot });
+      await done.mutateAsync({ ...ids, day, member: me, partner, slug, photo: shot.photo, thumb: shot.thumb });
       setShot(null);
       celebrate();
       showToast(`Desafío cumplido: +${RETO_POINTS} para vos y ${nameOf(partner)}`, () => undo.mutate(ids));
@@ -114,9 +116,9 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
           {busy ? "Preparando…" : "Sacar foto"}
           <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
         </label>
-        <label className="btn btn-gh" style={{ height: 50, cursor: "pointer", flex: 2, padding: "0 12px" }} aria-label="Elegir de la galería">
-          <Images aria-hidden="true" />
-          Galería
+        <label className="btn btn-gh" style={{ height: 50, cursor: "pointer", flex: 2, padding: "0 12px" }} aria-label="Subir una foto del celular">
+          <ArrowUpFromLine aria-hidden="true" />
+          Subir
           <input ref={input} type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
         </label>
       </div>
