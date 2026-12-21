@@ -13,11 +13,15 @@ import { MemberChip } from "./ui";
 const CORTO = 4;
 
 /** Previa: cargar planes y ver quién cargó qué. `pedir` pregunta quién sos la primera vez. */
-export default function Planes({ inicio, pedir, listo }: { inicio: boolean; pedir: () => void; listo: () => void }) {
+export default function Planes({ inicio, pedir, listo }: { inicio: { plan?: string } | null; pedir: (plan?: string) => void; listo: () => void }) {
   const { me } = useApp();
   const days = useDays().data ?? [];
   const plans = usePlans().data ?? [];
-  const [form, setForm] = useState<{ plan?: Plan } | null>(inicio ? {} : null);
+  const [form, setForm] = useState<{ plan?: Plan } | null>(() => {
+    if (!inicio?.plan) return inicio ? {} : null;
+    const plan = plans.find((p) => p.id === inicio.plan);
+    return plan ? { plan } : null;
+  });
   const [open, setOpen] = useState<string | null>(null);
   const [todos, setTodos] = useState(false);
   // Los del itinerario original no tienen autor: el historial es lo que cargó el grupo desde la app.
@@ -48,7 +52,7 @@ export default function Planes({ inicio, pedir, listo }: { inicio: boolean; pedi
                   <PlanMini planId={p.id} />
                   <ChevronDown size={20} className="ph-c" aria-hidden="true" />
                 </button>
-                {open === p.id && <Detalle p={p} dia={p.block ? `Día ${p.block} · ${short(dayOfBlock(days, p.block) ?? "2027-01-03")}` : "Sin día todavía"} editar={() => (me ? setForm({ plan: p }) : pedir())} />}
+                {open === p.id && <Detalle p={p} dia={p.block ? `Día ${p.block} · ${short(dayOfBlock(days, p.block) ?? "2027-01-03")}` : "Sin día todavía"} editar={() => (me ? setForm({ plan: p }) : pedir(p.id))} />}
               </li>
             ))}
           </ul>

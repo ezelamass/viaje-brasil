@@ -63,6 +63,7 @@ export default function Casa({ back }: { back: () => void }) {
             </section>
           </>
         )}
+        {c && !fotos.data && (fotos.isError ? <ErrorState retry={() => void fotos.refetch()} /> : <Skeleton blocks={[160]} />)}
         {rooms.length > 0 && (
           <section className="col" style={{ gap: 14 }}>
             <h2 className="hd sec">Fotos por ambiente</h2>

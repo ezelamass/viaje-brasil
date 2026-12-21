@@ -16,20 +16,25 @@ import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
 import { VerApp, enPrueba } from "../components/Prueba";
 import { DescargarArq } from "../components/Tienda";
-import type { Plan } from "../data/types";
+import Instalar from "../components/Instalar";
+import { useAtras } from "../lib/atras";
+import type { Historia, Plan } from "../data/types";
+
+/** Qué estaba por hacer cuando se le preguntó quién es, para seguir justo ahí. */
+type Pide = { t: "plan"; plan?: string } | { t: "historia"; de?: Historia } | { t: "avisos" } | { t: "cambio"; era: string };
 
 // Ícono de cada dato clave: se elige por nombre desde la base (viaje.info.icon).
 const ICONS: Record<string, LucideIcon> = { plane: Plane, home: BedDouble, clock: Clock, luggage: Luggage, wallet: Wallet, car: Car, sun: Sun, food: Utensils, map: MapPin, info: InfoIcon };
 
 /** Antes del 3 de enero la app es solo esto: cuenta regresiva, chat del Airbnb, datos clave e itinerario. */
 export default function Previa() {
-  const { online, me } = useApp();
+  const { online, me, setMe } = useApp();
   const [casa, setCasa] = useState(false);
   // Mirar no pide nada; recién al cargar algo se pregunta quién sos, y al volver sigue donde estaba.
-  const [pide, setPide] = useState<"plan" | "historia" | "cambio" | null>(null);
+  const [pide, setPide] = useState<Pide | null>(null);
   const antes = useRef(me);
   useEffect(() => {
-    if (antes.current && !me) setPide("cambio"); // tocó su cara en el encabezado
+    if (antes.current && !me) setPide({ t: "cambio", era: antes.current }); // tocó su cara en el encabezado
     antes.current = me;
   }, [me]);
   const listo = () => setPide(null);
@@ -46,14 +51,22 @@ export default function Previa() {
   const blocks = [...d].sort((a, b) => a.block - b.block).map((x) => ({ ...x, plans: sortPlans(list.filter((p) => p.block === x.block)) }));
   const ideas = sortPlans(list.filter((p) => p.block == null));
 
-  if (pide && !me) return <Quien back={listo} />;
+  if (pide && !me)
+    return (
+      <Elegir
+        back={() => {
+          if (pide.t === "cambio") setMe(pide.era); // se arrepintió: sigue siendo quien era
+          listo();
+        }}
+      />
+    );
   if (casa) return <Casa back={() => setCasa(false)} />;
 
   return (
     <>
       <Header kicker={long(today)} title="Floripa" mark />
       <main className="body stg previa">
-        <Historias inicio={pide === "historia"} pedir={() => setPide("historia")} listo={listo} />
+        <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />
         {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
         <div className="pv-a">
@@ -81,7 +94,8 @@ export default function Previa() {
             )}
           </div>
         </section>
-        <Planes inicio={pide === "plan"} pedir={() => setPide("plan")} listo={listo} />
+        <Planes inicio={pide?.t === "plan" ? pide : null} pedir={(plan) => setPide({ t: "plan", plan })} listo={listo} />
+        {!enPrueba() && <Instalar pedir={() => setPide({ t: "avisos" })} />}
         </div>
         {(info.data ?? []).length > 0 && (
           <section className="col pv-info" style={{ gap: 10 }} aria-label="Datos clave">
@@ -139,6 +153,11 @@ export default function Previa() {
       </main>
     </>
   );
+}
+
+function Elegir({ back }: { back: () => void }) {
+  useAtras(back);
+  return <Quien back={back} />;
 }
 
 function PlanRow({ p }: { p: Plan }) {

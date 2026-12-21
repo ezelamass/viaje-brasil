@@ -271,3 +271,29 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 - **Dónde van las fotos**: en el esquema `viaje` como data URL, igual que los desafíos. Bunny queda afuera: la única cuenta en uso es la de Vento, que no se toca, y subir exige una clave secreta que no puede ir en el front. `storage` de Chess también está fuera de alcance.
 - **Velocidad**: las listas viajan sin imágenes; cada foto se comprime en el celular, se baja una sola vez y las que siguen se precargan. No se persisten en localStorage (`PESADAS`).
 - **Carrusel** (`components/Funciones.tsx`): 10 escenas con `transform`/`opacity` que se mueven solo a la vista. SQL en `db/viaje-historias.sql`.
+
+## 22. Instalar la app y avisos push
+
+**Instalar** (`components/Instalar.tsx`, `lib/instalar.ts`), abajo de «Agregar plan» y al final de Hoy. Solo en celular y si no está instalada.
+
+| Dónde entró | Qué pasa al tocar «Instalar la app» |
+| --- | --- |
+| Android (Chrome, Samsung) | Se abre la instalación del navegador (`beforeinstallprompt`). Chrome la habilita después de 30 s en la página y un toque; antes de eso van los pasos, y si se habilita con la hoja abierta aparece «Instalar ahora» |
+| iPhone, Safari o Chrome | 3 pasos. Apple no permite instalar desde un botón en ningún navegador |
+| Adentro de otra app (Instagram, etc.) | Copiar el link y abrirlo en Safari o Chrome |
+
+Los nombres de los botones salen de la ayuda de Apple («Convertir un sitio web en una app») y de Google («Cómo usar las apps web»), revisadas el 21/12/2026. En iPhone la app instalada arranca de cero (no comparte datos con el navegador): hay que elegir quién sos otra vez.
+
+**Avisos** (`lib/avisos.ts`, `public/push-sw.js`, `db/viaje-avisos.sql`, `supabase/functions/viaje-push`).
+
+| Qué pasa | A quién le llega |
+| --- | --- |
+| Plan nuevo | A todos menos al que lo cargó |
+| Gasto o pago | Solo a los que entran en él, menos al que lo cargó |
+| Historia | A todos menos al que la subió; si responde a otra, al autor de esa le dice que le respondieron |
+
+- Camino: alta en la tabla → disparador → `pg_net` → función `viaje-push` → servidor de avisos del celular. Si algo falla, el alta se guarda igual. Editar o reintentar no avisa dos veces.
+- Los celulares anotados (`viaje.push_subs`) no se pueden leer con la clave pública. Solo se aceptan direcciones de los servidores de avisos conocidos, y hasta 5 celulares por persona. El que se desinstala se borra solo con el primer aviso que rebota.
+- La función no usa `service_role`. Las claves propias del viaje están como secrets: `VIAJE_VAPID_PUBLIC`, `VIAJE_VAPID_PRIVATE` y `VIAJE_PUSH_TOKEN` (esta última también en `viaje.push_config`). Nada de lo de avisos de Chess se usa ni se toca.
+- En iPhone los avisos existen solo con la app instalada (iOS 16.4 o más).
+- **Después del viaje**: correr `db/viaje-avisos-baja.sql` y borrar la función y los tres secrets.

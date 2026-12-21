@@ -243,7 +243,9 @@ export default function Desafios({ back }: { back: () => void }) {
   const seen = useAbierto(today, me);
   // Con las otras cinco duplas a la vista, la tuya se saca por descarte: la lista espera.
   const tapado = !!me && !!mine && !seen && !doneBy(rows, today, me, mine.partner);
-  const byDay = [...new Set(rows.map((r) => r.day))].sort().reverse();
+  // Las fotos de hoy también delatan las duplas.
+  const ocultas = tapado && rows.some((r) => r.day === today);
+  const byDay = [...new Set(rows.map((r) => r.day))].filter((d) => !tapado || d !== today).sort().reverse();
 
   return (
     <>
@@ -268,7 +270,8 @@ export default function Desafios({ back }: { back: () => void }) {
           </>
         )}
         <h2 className="hd sec">Fotos del viaje</h2>
-        {!byDay.length && <div className="mut" style={{ fontSize: 14, margin: "0 2px" }}>Todavía no hay fotos. La primera dupla que cumpla aparece acá.</div>}
+        {ocultas && <div className="mut" style={{ fontSize: 14, margin: "0 2px" }}>Ya hay fotos de hoy. Aparecen cuando desbloquees el tuyo.</div>}
+        {!byDay.length && !ocultas && <div className="mut" style={{ fontSize: 14, margin: "0 2px" }}>Todavía no hay fotos. La primera dupla que cumpla aparece acá.</div>}
         {byDay.map((d) => (
           <section key={d} className="col" aria-label={short(d)}>
             <span className="label">{long(d)}</span>
