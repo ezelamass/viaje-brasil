@@ -15,6 +15,7 @@ import { BarraPrueba, enPrueba } from "./components/Prueba";
 import { useTrip } from "./data/hooks";
 import { todayISO } from "./lib/days";
 import { isPrevia } from "./lib/previa";
+import { useSincronizarAvisos } from "./lib/avisos";
 import { useApp, type Tab } from "./state";
 
 const NAV: { id: Tab; label: string; icon: typeof Sun }[] = [
@@ -71,6 +72,8 @@ function useSplash(ready: boolean) {
 function Main() {
   const { me, tab, go, toast, hideToast } = useApp();
   const trip = useTrip();
+  useSincronizarAvisos(me);
+  useAbrirAviso(go);
   // Antes del 3 de enero no hay nada que cargar: solo la previa, sin "quién sos" ni pestañas.
   if (isPrevia(todayISO(), trip.data?.start_date)) 
     return (
@@ -88,6 +91,25 @@ function Main() {
       <Nav tab={tab} go={go} />
     </>
   );
+}
+
+/** Tocar un aviso lleva a su pestaña: por la URL si la app estaba cerrada, por mensaje si estaba abierta. */
+function useAbrirAviso(go: (t: Tab) => void) {
+  useEffect(() => {
+    const ir = (v: unknown) => {
+      const t = NAV.find((x) => x.id === v);
+      if (t) go(t.id);
+    };
+    const u = new URL(window.location.href);
+    if (u.searchParams.has("ir")) {
+      ir(u.searchParams.get("ir"));
+      u.searchParams.delete("ir");
+      history.replaceState(history.state, "", u);
+    }
+    const on = (e: MessageEvent) => ir(e.data?.ir);
+    navigator.serviceWorker?.addEventListener("message", on);
+    return () => navigator.serviceWorker?.removeEventListener("message", on);
+  }, [go]);
 }
 
 /** Barra de abajo. Un solo indicador que se desliza a la pestaña elegida (en vez de aparecer en cada una). */

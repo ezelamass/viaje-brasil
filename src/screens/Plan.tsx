@@ -9,6 +9,7 @@ import type { Difficulty, Kind, Period, Plan as PlanT, TripDay } from "../data/t
 import { cap, currentBlock, dayNum, dow, long, short, todayISO } from "../lib/days";
 import { dayOfBlock, DIFF, durationLabel, PERIOD, sortPlans } from "../lib/derive";
 import { brl, centsToInput, parseAmount } from "../lib/money";
+import { useVivo } from "../lib/vivo";
 import { useApp, useLocalSet } from "../state";
 import { CookCard } from "./Hoy";
 
@@ -425,7 +426,8 @@ const strip = (p: PlanT): PlanInput => {
 };
 
 export function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; days: TripDay[]; defaultBlock: number | null; onClose: () => void }) {
-  const { me } = useApp();
+  const { me, showToast } = useApp();
+  const vivo = useVivo();
   const save = useSavePlan();
   const guardarFotos = useGuardarPlanFotos();
   const [id] = useState(() => plan?.id ?? uid());
@@ -444,7 +446,7 @@ export function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; 
     url: plan?.source_url ?? "",
     confirmed: plan?.confirmed ?? false,
   });
-  const fotos = useFotosPlan(plan?.id);
+  const fotos = useFotosPlan(id);
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -461,6 +463,7 @@ export function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; 
     if (url && !/^https?:\/\//.test(url)) url = `https://${url}`;
     if (url) url = url.replace(/^http:\/\//, "https://");
     if (url && !hostOf(url)) return setErr("Link inválido.");
+    let guardado = false;
     try {
       await save.mutateAsync({
         id,
@@ -480,11 +483,14 @@ export function PlanForm({ plan, days, defaultBlock, onClose }: { plan?: PlanT; 
         confirmed: f.confirmed,
         created_by: plan?.created_by ?? me,
       });
+      guardado = true;
       // El plan ya quedó: si una foto falla, reintentar completa solo lo que falta.
       if (fotos.cambios) await guardarFotos.mutateAsync({ planId: id, member: me, nuevas: fotos.nuevas, sacadas: fotos.sacadas });
-      onClose();
+      // Si lo cerraron mientras subía, puede haber otro formulario abierto: ese no se toca.
+      if (vivo.current) onClose();
     } catch (e) {
-      setErr(errorText(e));
+      if (vivo.current) setErr(errorText(e));
+      else showToast(guardado ? `«${title}» quedó, pero faltaron fotos. Editalo para subirlas.` : `No se guardó «${title}». Probá de nuevo.`);
     }
   };
 

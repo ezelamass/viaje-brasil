@@ -5,6 +5,7 @@ import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
 import { wrappedOpen } from "../lib/wrapped";
 import Historias from "../components/Historias";
+import Instalar from "../components/Instalar";
 import Cotizador from "../components/Cotizador";
 import Dicionario from "../components/Dicionario";
 import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
@@ -137,6 +138,7 @@ export default function Hoy() {
                 </span>
               </button>
             )}
+            <Instalar />
           </>
         )}
       </main>

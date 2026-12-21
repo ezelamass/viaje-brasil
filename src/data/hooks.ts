@@ -199,7 +199,9 @@ export function useGuardarPlanFotos() {
       }
       if (v.sacadas.length) await unwrap(db.from("plan_fotos").update({ deleted_at: new Date().toISOString() }).in("id", v.sacadas));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: K.planFotos }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: K.planFotos }); // sin esperar: ver useListMutation
+    },
   });
 }
 
@@ -236,7 +238,9 @@ export function useSubirHistoria() {
       qc.setQueryData(imagen("historias", "photo", v.id).queryKey, photo);
       qc.setQueryData<Historia[]>(K.historias, (l) => [...(l ?? []).filter((x) => x.id !== v.id), { ...v, con_foto: !!photo, created_at: new Date().toISOString() }]);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: K.historias }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: K.historias }); // sin esperar: ver useListMutation
+    },
   });
 }
 export function useBorrarHistoria() {
@@ -247,7 +251,9 @@ export function useBorrarHistoria() {
     onSuccess: (_d, v) => {
       if (!v.restore) qc.setQueryData<Historia[]>(K.historias, (l) => (l ?? []).filter((x) => x.id !== v.id));
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: K.historias }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: K.historias }); // sin esperar: ver useListMutation
+    },
   });
 }
 

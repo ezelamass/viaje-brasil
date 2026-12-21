@@ -5,6 +5,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import { registerSW } from "virtual:pwa-register";
 import { PESADAS } from "./data/hooks";
+import { escucharInstalacion } from "./lib/instalar";
 import App from "./App";
 import { AppProvider } from "./state";
 import "./index.css";
@@ -33,6 +34,7 @@ const qc = new QueryClient({
 const persister = createSyncStoragePersister({ storage: window.localStorage, key: "viaje.cache" });
 
 registerSW({ immediate: true });
+escucharInstalacion();
 
 // Alto real de la pantalla. En algunos Android (app instalada o Chrome con la barra escondida)
 // 100dvh cuenta ~56 px de más y la barra de abajo queda tapada por la del sistema;

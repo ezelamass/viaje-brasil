@@ -24,6 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ["push-sw.js"],
         // La app abre sin señal: el shell queda precacheado y los datos
         // salen de la caché persistida de TanStack Query, no del SW.
         navigateFallback: "/index.html",

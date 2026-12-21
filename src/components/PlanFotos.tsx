@@ -47,7 +47,7 @@ function VisorPlan({ ids, i, titulo, go, close }: { ids: string[]; i: number; ti
 }
 
 /** Fotos en el formulario: las que ya tenía, las nuevas (todavía en el celular) y las que se sacan al guardar. */
-export function useFotosPlan(planId: string | undefined) {
+export function useFotosPlan(planId: string) {
   const guardadas = useDe(planId);
   const [nuevas, setNuevas] = useState<FotoNueva[]>([]);
   const [sacadas, setSacadas] = useState<string[]>([]);
@@ -71,9 +71,9 @@ export function useFotosPlan(planId: string | undefined) {
     setBusy(false);
   };
   const sacar = (id: string) => {
-    if (nuevas.some((n) => n.id === id)) setNuevas((l) => l.filter((n) => n.id !== id));
-    // Si un intento anterior ya la había subido, también hay que darla de baja.
-    if (guardadas.includes(id)) setSacadas((l) => [...l, id]);
+    setNuevas((l) => l.filter((n) => n.id !== id));
+    // También si era nueva: un intento anterior pudo haberla subido, aunque la lista todavía no lo sepa.
+    setSacadas((l) => [...l, id]);
   };
   return { quedan, nuevas, sacadas, lugar, busy, err, sumar, sacar, cambios: nuevas.length + sacadas.length > 0 };
 }

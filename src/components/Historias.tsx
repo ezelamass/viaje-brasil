@@ -4,6 +4,7 @@ import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useIma
 import { nameOf } from "../data/roster";
 import type { Historia } from "../data/types";
 import { useAtras } from "../lib/atras";
+import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
 import { hace } from "../lib/days";
 import { arranque, grupos, guardarVistas, leerVistas, mover, type Grupo } from "../lib/historias";
@@ -14,21 +15,23 @@ import { Face, MemberChip, uid } from "./ui";
 import { Capa } from "./Visor";
 
 const DURA = 6000;
+/** Historia por publicar; `de` es la que se responde. */
+type Nueva = { de?: Historia };
 
 /** Tira de historias (24 h). En la previa todavía no se sabe quién sos: `pedir` lo pregunta antes de subir. */
-export default function Historias({ inicio = false, pedir, listo }: { inicio?: boolean; pedir?: () => void; listo?: () => void }) {
+export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nueva | null; pedir?: (de?: Historia) => void; listo?: () => void }) {
   const { me } = useApp();
   const rows = useHistorias().data;
   const [vistas, setVistas] = useState(leerVistas);
   const [ver, setVer] = useState<{ gs: Grupo[]; g: number } | null>(null);
-  const [nueva, setNueva] = useState(inicio);
+  const [nueva, setNueva] = useState<Nueva | null>(inicio);
   const all = useMemo(() => grupos(rows ?? [], vistas), [rows, vistas]);
   const mia = all.find((g) => g.member === me);
   const otros = all.filter((g) => g !== mia);
   // La primera de cada uno ya bajada: abrir es instantáneo.
   usePrecarga("historias", otros.filter((g) => g.nuevas).slice(0, 4).map((g) => g.items[arranque(g.items, vistas)]).filter((h) => h.con_foto).map((h) => h.id));
 
-  const crear = () => (me ? setNueva(true) : pedir?.());
+  const crear = () => (me ? setNueva({}) : pedir?.());
   const marcar = (id: string) =>
     setVistas((s) => {
       if (s.has(id)) return s;
@@ -61,8 +64,9 @@ export default function Historias({ inicio = false, pedir, listo }: { inicio?: b
       {nueva && me && (
         <Componer
           me={me}
+          de={nueva.de}
           close={() => {
-            setNueva(false);
+            setNueva(null);
             listo?.();
           }}
         />
@@ -71,7 +75,7 @@ export default function Historias({ inicio = false, pedir, listo }: { inicio?: b
   );
 }
 
-function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: () => void; close: () => void }) {
+function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: (de?: Historia) => void; close: () => void }) {
   const { me, showToast } = useApp();
   // La lista queda quieta mientras se mira: si se reordenara al marcar vistas, saltaría de persona.
   const [quieto] = useState(gs);
@@ -84,7 +88,9 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
   const h = grupo.items[pos.i];
   const img = useImagen("historias", "photo", h.con_foto ? h.id : null);
   const orig = useHistoriaOriginal(h.reply_to);
-  const lista = h.con_foto ? img.data !== undefined || img.isError : orig.data !== undefined || orig.isError;
+  const q = h.con_foto ? img : orig;
+  const cargo = q.data !== undefined;
+  const lista = cargo || q.isError;
   const bar = useRef<HTMLElement>(null);
   const anim = useRef<Animation | null>(null);
   const caja = useRef<HTMLDivElement>(null);
@@ -108,10 +114,14 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
   usePrecarga("historias", [grupo.items[pos.i + 1], grupo.items[pos.i + 2], quieto[pos.g + 1]?.items[0]].filter((x): x is Historia => !!x?.con_foto).map((x) => x.id));
 
   useEffect(() => caja.current?.focus({ preventScroll: true }), []);
+  // Vista es que se vio: si no cargó, sigue figurando como nueva.
+  useEffect(() => {
+    if (cargo) marcar(h.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [h.id, cargo]);
   // El reloj arranca cuando la foto está en pantalla, no mientras baja.
   useEffect(() => {
     if (!lista || !bar.current) return;
-    marcar(h.id);
     const a = bar.current.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: DURA, fill: "both" });
     a.onfinish = () => irRef.current(1);
     anim.current = a;
@@ -192,7 +202,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
           >
             {!lista && <span className="hv-carga" aria-label="Cargando" />}
             {lista && h.con_foto && (img.data ? <img src={img.data} alt={`Foto de ${nameOf(h.member)}`} draggable={false} /> : <p className="hv-no">No cargó. Probá con mejor señal.</p>)}
-            {lista && h.reply_to && <Original de={orig.data} chica={h.con_foto} />}
+            {lista && h.reply_to && <Original de={orig.data} fallo={orig.isError} chica={h.con_foto} />}
             {h.caption && <p className="hv-t">{h.caption}</p>}
           </div>
           <div className="hv-top">
@@ -212,7 +222,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
             </div>
           </div>
           <div className="hv-pie">
-            <button className="btn hv-re" type="button" onClick={() => (me ? setResponder(true) : pedir?.())}>
+            <button className="btn hv-re" type="button" onClick={() => (me ? setResponder(true) : pedir?.(h))}>
               <Reply aria-hidden="true" />
               Responder con la tuya
             </button>
@@ -227,10 +237,12 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
 }
 
 /** La historia que se responde: chica en una esquina si hay foto nueva, protagonista si no. */
-function Original({ de, chica }: { de: { member: string; caption: string | null; photo: string | null } | null | undefined; chica: boolean }) {
+function Original({ de, fallo, chica }: { de: { member: string; caption: string | null; photo: string | null } | null | undefined; fallo?: boolean; chica: boolean }) {
+  // undefined es «todavía no llegó»; null, que la borraron.
+  const falta = de === undefined ? (fallo ? "No cargó la original" : "Cargando…") : de ? (de.caption ?? "Compartió una historia") : "Esta historia ya no está";
   return (
     <figure className={`hv-o ${chica ? "chica" : ""}`}>
-      {de?.photo ? <img src={de.photo} alt={`Historia de ${nameOf(de.member)}`} draggable={false} /> : <span className="hv-o0">{de ? (de.caption ?? "Compartió una historia") : "Esta historia ya no está"}</span>}
+      {de?.photo ? <img src={de.photo} alt={`Historia de ${nameOf(de.member)}`} draggable={false} /> : <span className="hv-o0">{falta}</span>}
       {de && <figcaption><MemberChip id={de.member} size="xs" />{nameOf(de.member)}</figcaption>}
     </figure>
   );
@@ -239,15 +251,19 @@ function Original({ de, chica }: { de: { member: string; caption: string | null;
 function Componer({ me, de, close, publicada }: { me: string; de?: Historia; close: () => void; publicada?: () => void }) {
   useAtras(close);
   const { showToast } = useApp();
-  // El id se fija al abrir: reintentar con mala señal no publica dos veces.
-  const [id] = useState(uid);
+  const vivo = useVivo();
+  // Reintentar lo mismo reusa el id y no publica dos veces. Si cambió la foto o el texto va con otro,
+  // y se da de baja el intento anterior, que pudo haber llegado aunque el celu haya visto un error.
+  const intentos = useRef<{ id: string; photo: string | null; caption: string | null }[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const subir = useSubirHistoria();
   const del = useBorrarHistoria();
-  const orig = useHistoriaOriginal(de?.id ?? null).data;
+  // La foto que se responde ya está en el celular: no se baja otra vez.
+  const suya = useImagen("historias", "photo", de?.con_foto ? de.id : null);
+  const orig = !de || (de.con_foto && suya.data === undefined) ? undefined : { member: de.member, caption: de.caption, photo: suya.data ?? null };
 
   const elegir = async (input: HTMLInputElement) => {
     const f = input.files?.[0];
@@ -264,14 +280,21 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
   };
   const publicar = async () => {
     setErr(null);
+    const caption = text.trim().slice(0, 140) || null;
+    let esta = intentos.current.find((x) => x.photo === photo && x.caption === caption);
+    if (!esta) intentos.current.push((esta = { id: uid(), photo, caption }));
+    const { id } = esta;
     try {
-      await subir.mutateAsync({ id, member: me, photo, caption: text.trim().slice(0, 140) || null, reply_to: de?.id ?? null });
+      await subir.mutateAsync({ id, member: me, photo, caption, reply_to: de?.id ?? null });
+      for (const x of intentos.current) if (x.id !== id) del.mutate({ id: x.id });
       haptic([15, 40, 25]);
       showToast(de ? "Respuesta publicada" : "Historia publicada", () => del.mutate({ id }));
+      if (!vivo.current) return; // la cerraron mientras subía
       close();
       publicada?.();
     } catch (e) {
-      setErr(errorText(e));
+      if (vivo.current) setErr(errorText(e));
+      else showToast("No se publicó tu historia. Probá de nuevo.");
     }
   };
   const puede = (photo || de) && !busy && !subir.isPending;
@@ -281,7 +304,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
         <div className="hv-caja">
           <div className="hv-foto" key={photo ? "foto" : "vacia"}>
             {photo && <img src={photo} alt="Tu foto" />}
-            {de && <Original de={orig ?? null} chica={!!photo} />}
+            {de && <Original de={orig} fallo={suya.isError} chica={!!photo} />}
             {!photo && !de && (
               <div className="hc-0">
                 <span className="hc-cam"><Camera size={44} aria-hidden="true" /></span>
