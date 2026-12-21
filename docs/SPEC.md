@@ -200,3 +200,23 @@ Toda tarjeta o link que saca de la app (Airbnb, Google Drive, Google Maps, la fu
 
 - `src/data/brands.ts`: glifos y `brandOf(url)` (reconoce la app por el dominio; si no la reconoce, se muestra el dominio).
 - `BrandTile` (tarjetas) y `BrandGlyph` (botones y links) en `src/components/ui.tsx`.
+
+## 13. Desafío de foto del día
+
+Cada día del viaje el grupo se arma en 6 duplas de equipos distintos y cada dupla tiene un desafío ("Foto con Luana saltando, los dos en el aire"). Una foto de los dos lo cumple y suma **+3 a cada uno** en la tabla individual.
+
+- Duplas y desafíos salen de la fecha con una semilla (`src/lib/retos.ts`): todos los celulares calculan lo mismo, sin pedirle nada a la base. Nadie repite desafío en el viaje y se evita repetir dupla.
+- `viaje.retos` guarda la foto (comprimida en el celular, lado largo 1080 px) y una miniatura de 240 px. Los puntos van a `wins` con `game = 'Desafío del día'`, así no hay un segundo marcador. Un índice único por (día, dupla) impide que los dos suban la misma foto y sumen el doble.
+- La foto grande se baja recién al abrirla y **no** se guarda en localStorage (no entra); la miniatura sí.
+- "Deshacer" 5 s: baja lógica de la foto y de los puntos de los dos.
+
+## 14. Clima y mar
+
+Pronóstico de Open-Meteo (gratis, sin clave, con CORS): lo pide cada celular directo, una vez por hora, y queda en la caché para cuando no hay señal. Clima a 16 días; olas y temperatura del agua a ~8 (más allá no se muestra, no se inventa).
+
+- Hoy: tarjeta del día con lluvia, viento, UV, olas, agua y qué conviene ("Pinta lluvia: buen día para cambiar de fecha la playa"). Plan: la misma tarjeta junto al botón Fecha, para decidir el cambio ahí. Previa: ícono y máxima en cada día del itinerario.
+- Las reglas del consejo están en `verdict()` (`src/lib/clima.ts`).
+
+## 15. Tu viaje en números (Wrapped)
+
+Desde el último día del viaje, Hoy muestra "Tu viaje en números": historias a pantalla completa (tocar para avanzar) con plata, planes, mejor cocina, desafíos, campeón de la tabla y equipo ganador. Todo se calcula de lo que ya está en la base (`src/lib/wrapped.ts`); una historia sin datos no se muestra. Con movimiento reducido no avanza solo.

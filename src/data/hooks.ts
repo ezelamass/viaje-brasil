@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { db, unwrap } from "./supabase";
 import type { Expense, Info, Meal, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
 import { fetchRate } from "../lib/rate";
+import { fetchClima } from "../lib/clima";
+import { RETO_GAME, RETO_POINTS, type RetoRow } from "../lib/retos";
 
 export const K = {
   trip: ["trip"],
@@ -21,7 +23,12 @@ export const K = {
   info: ["info"],
   wins: ["wins"],
   folders: ["folders"],
+  retos: ["retos"],
+  clima: ["clima"],
 } as const;
+
+/** Prefijo de las fotos grandes de los desafíos: NO se guardan en localStorage (no entran). */
+export const RETO_FOTO = "retoFoto";
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -117,6 +124,80 @@ export function useRate() {
 /** Deja en la base la última cotización vista, para el que abra sin señal. */
 export async function storeRate(arsPerBrl: number) {
   await unwrap(db.from("trip").update({ ars_per_brl: arsPerBrl }).eq("id", 1));
+}
+
+/** Pronóstico de clima y mar. Cambia unas veces por día: con pedirlo cada hora alcanza. */
+export const useClima = () =>
+  useQuery({ queryKey: K.clima, queryFn: () => fetchClima(), staleTime: 60 * 60_000, refetchInterval: 60 * 60_000 });
+
+/** Desafíos cumplidos, con miniatura. La foto grande se pide aparte, al abrirla. */
+export const useRetos = () =>
+  useQuery({
+    queryKey: K.retos,
+    queryFn: () => unwrap<RetoRow[]>(db.from("retos").select("id,day,member,partner,slug,thumb,created_at,deleted_at").is("deleted_at", null).order("created_at", { ascending: false })),
+  });
+
+export const useRetoFoto = (id: string | null) =>
+  useQuery({
+    queryKey: [RETO_FOTO, id],
+    enabled: !!id,
+    queryFn: async () => (await unwrap<{ photo: string }>(db.from("retos").select("photo").eq("id", id!).single())).photo,
+    staleTime: Infinity,
+    refetchInterval: false,
+    gcTime: 10 * 60_000,
+  });
+
+export type RetoInput = { id: string; partnerWin: string; day: string; member: string; partner: string; slug: string; photo: string; thumb: string };
+
+/**
+ * Cumple el desafío de la dupla: la foto, y los puntos a los dos en la tabla individual.
+ * Ids del celular: reintentar no duplica. Si la dupla ya lo había cumplido (la subió el otro
+ * mientras tanto), el índice único lo rechaza y no se suman puntos.
+ */
+export function useCompleteReto() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (v: RetoInput) => {
+      if (!navigator.onLine) throw new TypeError("Failed to fetch: offline");
+      const { error } = await db.from("retos").upsert({ id: v.id, day: v.day, member: v.member, partner: v.partner, slug: v.slug, photo: v.photo, thumb: v.thumb }, { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw new Error(error.code === "23505" ? "reto_cumplido" : error.message);
+      const wins = [
+        { id: v.id, game: RETO_GAME, member: v.member, points: RETO_POINTS, created_by: v.member },
+        { id: v.partnerWin, game: RETO_GAME, member: v.partner, points: RETO_POINTS, created_by: v.member },
+      ];
+      const w = await db.from("wins").upsert(wins, { onConflict: "id", ignoreDuplicates: true });
+      if (w.error) throw new Error(w.error.message);
+    },
+    onSuccess: (_d, v) => {
+      qc.setQueryData<RetoRow[]>(K.retos, (l) => [{ id: v.id, day: v.day, member: v.member, partner: v.partner, slug: v.slug, thumb: v.thumb, created_at: new Date().toISOString(), deleted_at: null }, ...(l ?? []).filter((x) => x.id !== v.id)]);
+      qc.setQueryData([RETO_FOTO, v.id], v.photo);
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: K.retos });
+      void qc.invalidateQueries({ queryKey: K.wins });
+    },
+  });
+}
+
+/** "Deshacer": baja lógica de la foto y de los puntos de los dos. */
+export function useUndoReto() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: async (v: { id: string; partnerWin: string }) => {
+      const at = new Date().toISOString();
+      await unwrap(db.from("retos").update({ deleted_at: at }).eq("id", v.id));
+      await unwrap(db.from("wins").update({ deleted_at: at }).in("id", [v.id, v.partnerWin]));
+    },
+    onMutate: (v) => {
+      qc.setQueryData<RetoRow[]>(K.retos, (l) => (l ?? []).filter((x) => x.id !== v.id));
+    },
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: K.retos });
+      void qc.invalidateQueries({ queryKey: K.wins });
+    },
+  });
 }
 
 // ---------- Escritura ----------
@@ -284,5 +365,6 @@ export function errorText(e: unknown): string {
   if (/equipo_propio/.test(m)) return "No podés votar a tu equipo.";
   if (/votacion_cerrada/.test(m)) return "La votación ya cerró.";
   if (/plato_con_votos/.test(m)) return "Ya tiene votos: el equipo no se puede cambiar.";
+  if (/reto_cumplido/.test(m)) return "Tu dupla ya lo cumplió hoy.";
   return "No se guardó. Probá de nuevo.";
 }
