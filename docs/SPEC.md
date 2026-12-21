@@ -254,3 +254,10 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 - **Desafío misterioso**: arranca tapado (¿con quién? + ¿con qué?). «Desbloquear» hace temblar los casilleros y gira una ruleta: sale la persona, después el objeto raro que tiene que estar en la foto, y confetti. Se guarda por día y persona en el celular (`lib/desbloqueo.ts`); en modo prueba solo en memoria, para no arruinar la sorpresa. Hasta desbloquear no se listan las duplas de los demás.
 - **Desafío**: «Subir» con flecha en vez de «Galería»; los ids se fijan con la foto para que un reintento complete los puntos en vez de chocar con «ya lo cumplió».
 - **Caras «tarjeta» (propuesta B)**: cuadrado redondeado con borde de tinta, sombra dura y franja del color del equipo abajo; muestra más cara que el círculo. Para elegir personas (gasto, juegos) son tarjetas con foto 4:5 y nombre, con ✓ las elegidas y en gris las que no. La clave de caché de fotos lleva versión (`["photos", 2]`): al cambiar fotos se sube y los celus las bajan de nuevo.
+
+## 20. La casa y la versión de escritorio
+
+- **Detalles de la casa** (`screens/Casa.tsx`): desde la tarjeta de Airbnb de la previa. Reglas, datos útiles, camas, qué hay y 63 fotos por ambiente, sacado de la publicación pública. Vive en `viaje.casa` y `viaje.casa_fotos` (`db/viaje-casa.sql`), no en el repo; sin dirección, coordenadas ni link a la publicación.
+- Las miniaturas se piden por ambiente cuando están por verse y la foto grande al abrirla (con las de al lado precargadas). No se persisten: `PESADAS` en `data/hooks.ts`.
+- **Escritorio**: solo la bienvenida, la previa y la casa se adaptan (≥ 900 px). El viaje es de celular y queda en una columna de 480 px.
+- **Atrás del celular** (`lib/atras.ts`): cierra la foto o la pantalla abierta en vez de salir de la app.
