@@ -14,6 +14,12 @@ describe("diccionario", () => {
     expect(search(D, "playa")[0]).toMatchObject({ dir: "es", trans: "praia", exact: true });
     expect(search(D, "obrigado")[0]).toMatchObject({ dir: "pt", trans: "gracias" });
   });
+  it("respeta el sentido elegido cuando la palabra está en los dos idiomas", () => {
+    expect(search(D, "contador", 8, "pt")[0]).toMatchObject({ dir: "pt", exact: true });
+    const vaso: Dict = { es: [["vaso", "copo"]], pt: [["vaso", "maceta"]] };
+    expect(search(vaso, "vaso", 8, "es").map((h) => h.trans)).toEqual(["copo"]);
+    expect(search(vaso, "vaso", 8, "pt").map((h) => h.trans)).toEqual(["maceta"]);
+  });
   // Lo exacto va antes que lo que solo empieza igual: «conta» → cuenta, no contador.
   it("prioriza la palabra exacta", () => {
     const r = search(D, "conta");

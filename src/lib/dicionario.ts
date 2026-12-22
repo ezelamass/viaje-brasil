@@ -10,10 +10,6 @@ export type Hit = { dir: Dir; word: string; trans: string; exact: boolean };
 export const norm = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 
-/**
- * Exactas primero (en los dos idiomas), después las que empiezan igual, por uso.
- * Así «conta» muestra conta→cuenta antes que contador, y «playa» anda sin elegir idioma.
- */
 // Las palabras normalizadas se calculan una vez por diccionario, no en cada tecla.
 const keys = new WeakMap<Dict, Record<Dir, string[]>>();
 const keysOf = (d: Dict) => {
@@ -22,20 +18,29 @@ const keysOf = (d: Dict) => {
   return k;
 };
 
-export function search(dict: Dict, q: string, max = 8): Hit[] {
+/**
+ * Exactas primero, después las que empiezan igual, por uso. Busca en el sentido elegido; si ahí la
+ * palabra no está y en el otro sí («obrigado» con español → portugués), muestra el otro.
+ */
+export function search(dict: Dict, q: string, max = 8, dir: Dir = "es"): Hit[] {
+  const a = buscar(dict, q, max, dir);
+  if (a[0]?.exact) return a;
+  const b = buscar(dict, q, max, dir === "es" ? "pt" : "es");
+  return b[0]?.exact || !a.length ? b : a;
+}
+
+function buscar(dict: Dict, q: string, max: number, dir: Dir): Hit[] {
   const n = norm(q);
   if (n.length < 2) return [];
   const exact: Hit[] = [];
   const prefix: Hit[] = [];
   const k = keysOf(dict);
-  for (const dir of ["es", "pt"] as Dir[]) {
-    const list = dict[dir];
-    for (let i = 0; i < list.length; i++) {
-      const w = k[dir][i];
-      const [word, trans] = list[i];
-      if (w === n) exact.push({ dir, word, trans, exact: true });
-      else if (prefix.length < max * 2 && w.startsWith(n)) prefix.push({ dir, word, trans, exact: false });
-    }
+  const list = dict[dir];
+  for (let i = 0; i < list.length; i++) {
+    const w = k[dir][i];
+    const [word, trans] = list[i];
+    if (w === n) exact.push({ dir, word, trans, exact: true });
+    else if (prefix.length < max * 2 && w.startsWith(n)) prefix.push({ dir, word, trans, exact: false });
   }
   prefix.sort((a, b) => a.word.length - b.word.length);
   return [...exact, ...prefix].slice(0, max);

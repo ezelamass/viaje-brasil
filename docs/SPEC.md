@@ -235,10 +235,11 @@ Toda la app pasa a verde (`#00843D`, actuar), amarillo (`#FFDF00`, festejar/resa
 
 ## 17. Diccionario español ⇄ portugués
 
-Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin tildes, exactas primero, después por prefijo y uso) y avisa los falsos amigos más comunes (`data/falsos.ts`, curados a mano).
+Tarjeta debajo del cotizador en Hoje. Un selector elige el sentido: español → portugués o portugués → español. Si la palabra solo está en el otro idioma, la muestra igual. Busca sin tildes, exactas primero, después por prefijo y uso, y avisa los falsos amigos más comunes (`data/falsos.ts`, curados a mano).
 
 - Datos: WikDict (Wiktionary), CC BY-SA 3.0, con la atribución en la tarjeta. ~25 mil entradas ES→PT y ~19 mil PT→ES; se regeneran con `scripts/dicionario.py`.
 - Se carga recién al tocar la tarjeta (chunk de 1,2 MB, 400 KB gzip) y entra en el precache del service worker: anda sin señal.
+- **Ver frases comunes**: 50 frases por tema (`data/frases.ts`). Se toca y se escucha; «Más lento» la dice al 70 %. Cada una muestra el español, el portugués y cómo suena. Los audios están grabados con voz de IA (`scripts/frases.mjs`, 650 KB en total) y entran en el precache; si uno falla, la dice la voz del celular.
 
 ## 18. La app antes del viaje y modo prueba
 

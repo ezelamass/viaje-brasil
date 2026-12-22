@@ -160,6 +160,23 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .tienda:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
 .dic-voz{grid-row:1 / span 2;grid-column:3;align-self:center;width:42px;height:42px;border-radius:12px;border:2px solid var(--ink);background:var(--amar);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink);cursor:pointer;transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease)}
 .dic-voz svg{width:20px;height:20px}
+.dic-seg>*{font-size:12.5px;padding:0 4px;white-space:nowrap}
+/* Frases comunes: la fila entera es el botón de escuchar */
+.fr-top{position:sticky;top:-10px;z-index:2;background:var(--bg);margin:0 -18px;padding:10px 18px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--ink)}
+.fr-temas{display:flex;gap:6px;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.fr-temas::-webkit-scrollbar{display:none}
+.fr-temas .pill{flex:none;height:44px}
+.fr-tema{display:flex;flex-direction:column;gap:8px;scroll-margin-top:136px}
+.fr{display:flex;align-items:center;gap:12px;width:100%;padding:12px;text-align:left;font:inherit;color:inherit;background:var(--sur);border:2px solid var(--ink);border-radius:16px;cursor:pointer;transition:background var(--m-corto)}
+.fr.on{background:var(--amar)}
+.fr-play{flex:none;width:52px;height:52px;border-radius:26px;background:var(--verde);color:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.fr-play svg{width:24px;height:24px}
+.fr.on .fr-play{background:var(--ink)}
+.fr-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.35}
+.fr-es{font-size:13.5px;color:var(--mut)}
+.fr-pt{font:800 17px/1.25 var(--hfont);letter-spacing:-.02em}
+.fr-su{font-size:14px;font-weight:600;color:var(--acc)}
+.fr.on .fr-es,.fr.on .fr-su{color:var(--ink)}
 .dic-voz:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 
 /* ---------- Desafío del día: casilleros misteriosos ---------- */
