@@ -5,13 +5,13 @@ import { ClimaChip } from "../components/Clima";
 import { useDays, useInfo, usePlans, useTrip } from "../data/hooks";
 import { long } from "../lib/days";
 import { dayOfBlock, sortPlans } from "../lib/derive";
-import { historiasDesde, startMs } from "../lib/previa";
+import { startMs } from "../lib/previa";
 import { useApp } from "../state";
 import Casa from "./Casa";
 import Quien from "./Quien";
 import Portada from "../components/Portada";
 import Funciones from "../components/Funciones";
-import Historias from "../components/Historias";
+import Historias, { useHistoriasAbiertas } from "../components/Historias";
 import Planes from "../components/Planes";
 import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
@@ -45,7 +45,7 @@ export default function Previa() {
   const info = useInfo();
   // Cuenta hasta que despega el vuelo; si no está cargado, hasta la medianoche del primer día.
   const target = trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date);
-  const historias = useYa(trip.data ? historiasDesde(target) : null);
+  const historias = useHistoriasAbiertas();
 
   const d = days.data ?? [];
   const list = plans.data ?? [];
@@ -170,22 +170,4 @@ function PlanRow({ p }: { p: Plan }) {
       <PlanMini planId={p.id} />
     </div>
   );
-}
-
-/** ¿Ya pasó ese momento? Cambia solo, sin recargar. */
-function useYa(ms: number | null) {
-  const [, tic] = useState(0);
-  useEffect(() => {
-    const falta = ms == null ? 0 : ms - Date.now();
-    if (falta <= 0) return;
-    // De a una hora como mucho: el celular dormido atrasa los relojes largos.
-    const t = setInterval(() => tic((n) => n + 1), Math.min(falta + 50, 3_600_000));
-    const v = () => !document.hidden && tic((n) => n + 1);
-    document.addEventListener("visibilitychange", v);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", v);
-    };
-  });
-  return ms != null && Date.now() >= ms;
 }

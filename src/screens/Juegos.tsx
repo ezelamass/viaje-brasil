@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, HelpCircle, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, WifiOff, X } from "lucide-react";
 import Premios from "../components/Premios";
-import { Header, MemberChip, Num, Sheet, uid } from "../components/ui";
+import { Atras, Header, MemberChip, Num, Sheet, uid } from "../components/ui";
+import { useAtras } from "../lib/atras";
 import { haptic } from "../lib/motion";
 import { celebrate } from "../lib/confetti";
 import { errorText, useAddWins, useDeleteWins, useWins } from "../data/hooks";
@@ -26,6 +27,7 @@ const MINI: { id: Game; name: string; icon: typeof Drama; hint: string }[] = [
 export const GAME_NAMES = [...MINI.map((m) => m.name), "Beer pong", "Mímica", "Cata de tragos", "Carrera con vaso", "Esculturas de arena", "Vóley / fútbol-tenis", "Misión secreta", "Rally fotográfico", "Strike"];
 
 export default function Juegos({ back, onVote }: { back: () => void; onVote: () => void }) {
+  useAtras(back);
   const [game, setGame] = useState<Game | null>(null);
   const [reg, setReg] = useState<Reg>(null);
   const open = (r: NonNullable<Reg>) => setReg(r);
@@ -35,6 +37,7 @@ export default function Juegos({ back, onVote }: { back: () => void; onVote: () 
     const props = { back: () => setGame(null), register: (winners: string[], points: number) => open({ game: name, winners, points }) };
     return (
       <>
+        <Atras close={() => setGame(null)} />
         {game === "impostor" && <Impostor {...props} />}
         {game === "adivina" && <Adivina {...props} />}
         {game === "bomba" && <Bomba {...props} />}

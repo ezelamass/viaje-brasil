@@ -6,6 +6,9 @@ import { useEffect, useRef } from "react";
 // Si la página se recargó con algo abierto, ese paso quedó en el historial: la próxima capa lo reusa.
 let sobran = typeof history !== "undefined" && history.state?.viaje ? 1 : 0;
 
+// Capas abiertas, de abajo hacia arriba.
+const pila: number[] = [];
+
 export function useAtras(close: () => void) {
   const ref = useRef(close);
   ref.current = close;
@@ -17,15 +20,17 @@ export function useAtras(close: () => void) {
       sobran--;
       history.replaceState({ viaje: id }, "");
     } else history.pushState({ viaje: id }, "");
+    pila.push(id);
     const on = () => {
-      // Si quedé arriba de todo, lo que se cerró fue algo que estaba encima mío.
-      if (history.state?.viaje === id) return;
+      // Se volvió a mi capa o a una de más arriba: lo que se cerró estaba encima mío.
+      if (pila.indexOf(history.state?.viaje) >= pila.indexOf(id)) return;
       popped = true;
       ref.current();
     };
     window.addEventListener("popstate", on);
     return () => {
       window.removeEventListener("popstate", on);
+      pila.splice(pila.indexOf(id), 1);
       if (popped) return;
       if (++sobran === 1)
         queueMicrotask(() => {

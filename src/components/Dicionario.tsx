@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, BookOpen, Search, Volume2, X } from "lucide-react";
+import { AlertTriangle, BookOpen, MessagesSquare, Search, Volume2, X } from "lucide-react";
 import { decir, enPortugues, puedeHablar } from "../lib/voz";
-import { norm, search, type Dict } from "../lib/dicionario";
+import { norm, search, type Dict, type Dir } from "../lib/dicionario";
 import { falsoDe } from "../data/falsos";
+import Frases from "./Frases";
 
 // Se carga recién al usarlo (≈400 KB). Queda en caché con la app: anda sin señal.
 let cache: Promise<Dict> | null = null;
@@ -16,11 +17,20 @@ const load = () =>
     },
   ));
 
-const RAPIDAS = ["obrigado", "conta", "cerveza", "quanto", "praia", "propina"];
+const RAPIDAS: Record<Dir, string[]> = {
+  es: ["gracias", "cuenta", "cerveza", "hielo", "playa", "vaso"],
+  pt: ["obrigado", "conta", "gelo", "jantar", "praia", "gorjeta"],
+};
+const SENTIDOS: { id: Dir; label: string; voz: string }[] = [
+  { id: "es", label: "Español → Portugués", voz: "Traducir de español a portugués" },
+  { id: "pt", label: "Portugués → Español", voz: "Traducir de portugués a español" },
+];
 
-/** Diccionario español ↔ portugués, debajo del cotizador. Escribís en cualquiera de los dos. */
+/** Diccionario español ↔ portugués, debajo del cotizador. */
 export default function Dicionario() {
   const [q, setQ] = useState("");
+  const [dir, setDir] = useState<Dir>("es");
+  const [frases, setFrases] = useState(false);
   const [dict, setDict] = useState<Dict | null>(null);
   const [err, setErr] = useState(false);
 
@@ -41,31 +51,37 @@ export default function Dicionario() {
     return () => window.removeEventListener("online", on);
   });
 
-  const hits = useMemo(() => (dict ? search(dict, q, 6) : []), [dict, q]);
+  const hits = useMemo(() => (dict ? search(dict, q, 6, dir) : []), [dict, q, dir]);
   const falso = q.trim().length > 2 ? falsoDe(norm(q), norm) : undefined;
   const typed = norm(q).length >= 2;
   const voz = puedeHablar();
 
   return (
     <section className="card dic" aria-label="Diccionario español portugués">
-      <div className="row between">
+      <div className="row">
         <span className="row" style={{ gap: 8 }}>
           <span className="ic" aria-hidden="true">
             <BookOpen />
           </span>
           <span>
             <span className="hd" style={{ fontSize: 17, display: "block" }}>Dicionário</span>
-            <span className="mut" style={{ fontSize: 12.5 }}>Español ⇄ português, sin señal</span>
+            <span className="mut" style={{ fontSize: 12.5 }}>Anda sin señal</span>
           </span>
         </span>
-        <span className="pill warn">ES ⇄ PT</span>
+      </div>
+      <div className="seg dic-seg" role="group" aria-label="Sentido de la traducción">
+        {SENTIDOS.map((s) => (
+          <button key={s.id} type="button" className={dir === s.id ? "on" : ""} aria-pressed={dir === s.id} aria-label={s.voz} onClick={() => setDir(s.id)}>
+            {s.label}
+          </button>
+        ))}
       </div>
       <label className="dic-in">
         <Search aria-hidden="true" />
         <input
           type="search"
           value={q}
-          placeholder="Palabra en español o português"
+          placeholder={dir === "es" ? "Palabra en español" : "Palabra en portugués"}
           onChange={(e) => setQ(e.target.value)}
           onFocus={want}
           autoCapitalize="off"
@@ -82,7 +98,7 @@ export default function Dicionario() {
 
       {!typed && (
         <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-          {RAPIDAS.map((w) => (
+          {RAPIDAS[dir].map((w) => (
             <button key={w} type="button" className="pill" onClick={() => setQ(w)}>
               {w}
             </button>
@@ -119,6 +135,11 @@ export default function Dicionario() {
         </ul>
       )}
       {typed && dict && <div className="mut" style={{ fontSize: 11 }}>Fuente: Wiktionary vía WikDict (CC BY-SA 3.0).</div>}
+      <button type="button" className="btn" style={{ height: 50, fontSize: 15.5 }} onClick={() => setFrases(true)}>
+        <MessagesSquare aria-hidden="true" />
+        Ver frases comunes
+      </button>
+      {frases && <Frases onClose={() => setFrases(false)} />}
     </section>
   );
 }

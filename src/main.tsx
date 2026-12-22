@@ -13,6 +13,14 @@ import "./motion.css";
 import "./brand.css";
 import "./social.css";
 
+// Hubo una vista previa de solo mirar (`&vista=1`): quien la tenga abierta o guardada va a la app de verdad.
+const url = new URL(window.location.href);
+if (url.searchParams.has("vista")) {
+  url.searchParams.delete("vista");
+  url.searchParams.delete("hoy");
+  history.replaceState(null, "", url);
+}
+
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 const qc = new QueryClient({

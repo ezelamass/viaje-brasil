@@ -4,7 +4,7 @@ import { ClimaCard } from "../components/Clima";
 import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
 import { wrappedOpen } from "../lib/wrapped";
-import Historias from "../components/Historias";
+import Historias, { useHistoriasAbiertas } from "../components/Historias";
 import Instalar from "../components/Instalar";
 import Cotizador from "../components/Cotizador";
 import Dicionario from "../components/Dicionario";
@@ -14,11 +14,12 @@ import { team } from "../data/roster";
 import { addDays, cap, currentBlock, long, short, todayISO } from "../lib/days";
 import { dayOfBlock, durationLabel, jurors, pendingVote, PERIOD, sortPlans, votersOf } from "../lib/derive";
 import { brl, pesos } from "../lib/money";
+import { countdown, isPrevia, lectura, startMs } from "../lib/previa";
 import { useApp } from "../state";
 import type { Meal } from "../data/types";
 
 export default function Hoy() {
-  const { me, go, online } = useApp();
+  const { me, go, online, salir } = useApp();
   const trip = useTrip();
   const days = useDays();
   const plans = usePlans();
@@ -39,9 +40,10 @@ export default function Hoy() {
   const block = currentBlock(d, today);
   const day = dayOfBlock(d, block);
   const inTrip = d.some((x) => x.day === today);
-  const start = trip.data?.start_date;
-  const left = start && today < start ? Math.round((Date.parse(start) - Date.parse(today)) / 86_400_000) : 0;
-  const kicker = inTrip && day ? `${long(today)} · Día ${block}` : left ? `Faltan ${left} días` : long(today);
+  const previa = isPrevia(today, trip.data?.start_date);
+  const historias = useHistoriasAbiertas();
+  const kicker = inTrip && day ? `${long(today)} · Día ${block}` : long(today);
+  const { falta, grande } = lectura(countdown(trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date), Date.now()));
 
   const todays = sortPlans((plans.data ?? []).filter((p) => p.block === block));
   // En pesos, que es como se devuelve. Sin cotización guardada, en reales.
@@ -60,7 +62,16 @@ export default function Hoy() {
       <Header kicker={kicker} title="Hoje" mark />
       <main className="body stg">
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
-        <Historias />
+        {historias && <Historias />}
+        {previa && (
+          <button className="card" style={{ flexDirection: "row", alignItems: "center", background: "var(--amar)" }} onClick={salir}>
+            <span style={{ flex: 1, textAlign: "left" }}>
+              <span className="hd" style={{ fontSize: 18, display: "block" }}>{falta} {grande.n} {grande.u}</span>
+              <span style={{ fontSize: 13 }}>Volver a la portada: la casa y los datos del viaje</span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        )}
         <Cotizador />
         <Dicionario />
         {loading ? (
@@ -97,7 +108,7 @@ export default function Hoy() {
               )}
             </button>
 
-            <div className="row" style={{ gap: 10, alignItems: "stretch" }}>
+            {!previa && <div className="row" style={{ gap: 10, alignItems: "stretch" }}>
               <button className="card" style={{ flex: 1, gap: 2 }} onClick={() => go("gastos")}>
                 <span className="label">{saldo > 0 ? (cuentas.cerrado ? "Te falta cobrar" : "Te deben") : saldo < 0 ? (cuentas.cerrado ? "Te falta pagar" : "Debés") : "Al día"}</span>
                 <span className="hd" style={{ fontSize: 21, whiteSpace: "nowrap" }}><Num value={Math.abs(saldo)} format={(n) => (enArs != null ? pesos : brl)(Math.round(n))} /></span>
@@ -114,7 +125,7 @@ export default function Hoy() {
                   Gasto
                 </button>
               )}
-            </div>
+            </div>}
 
             <CookCard meals={cook} onOpen={() => go("comida")} />
 

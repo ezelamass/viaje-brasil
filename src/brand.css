@@ -129,7 +129,7 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .dic-falso{display:flex;gap:10px;align-items:flex-start;background:var(--amar);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;animation:crece var(--m-medio) var(--ease-pop) backwards}
 .dic-falso svg{width:20px;height:20px;flex:none;margin-top:1px}
 
-/* ---------- Modo prueba y vista previa ---------- */
+/* ---------- Modo prueba y entrada a la app ---------- */
 .ver-app{width:100%}
 .prueba{flex:none;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 6px 4px 12px;background:var(--amar);color:var(--ink);border-bottom:2px solid var(--ink);position:relative;z-index:5;font-size:13px;font-weight:800}
 .prueba-k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;margin-right:auto;white-space:nowrap}
@@ -138,9 +138,6 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .prueba button:active{transform:scale(.88)}
 .prueba button:disabled{opacity:.3}
 .prueba-x{margin-left:4px}
-/* En la vista previa se puede deslizar la pantalla, pero nada de adentro recibe el toque. */
-.vista{flex:1;min-height:0;display:flex;flex-direction:column}
-.vista .hdr,.vista .nav,.vista .body>*{pointer-events:none}
 .prueba+.hdr,.prueba+* .hdr{padding-top:14px}
 
 /* ---------- ¿Quién sos? ---------- */
@@ -163,6 +160,23 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .tienda:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
 .dic-voz{grid-row:1 / span 2;grid-column:3;align-self:center;width:42px;height:42px;border-radius:12px;border:2px solid var(--ink);background:var(--amar);color:var(--ink);display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 var(--ink);cursor:pointer;transition:transform var(--m-micro) var(--ease),box-shadow var(--m-micro) var(--ease)}
 .dic-voz svg{width:20px;height:20px}
+.dic-seg>*{font-size:12.5px;padding:0 4px;white-space:nowrap}
+/* Frases comunes: la fila entera es el botón de escuchar */
+.fr-top{position:sticky;top:-10px;z-index:2;background:var(--bg);margin:0 -18px;padding:10px 18px;display:flex;flex-direction:column;gap:10px;border-bottom:2px solid var(--ink)}
+.fr-temas{display:flex;gap:6px;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.fr-temas::-webkit-scrollbar{display:none}
+.fr-temas .pill{flex:none;height:44px}
+.fr-tema{display:flex;flex-direction:column;gap:8px;scroll-margin-top:136px}
+.fr{display:flex;align-items:center;gap:12px;width:100%;padding:12px;text-align:left;font:inherit;color:inherit;background:var(--sur);border:2px solid var(--ink);border-radius:16px;cursor:pointer;transition:background var(--m-corto)}
+.fr.on{background:var(--amar)}
+.fr-play{flex:none;width:52px;height:52px;border-radius:26px;background:var(--verde);color:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center}
+.fr-play svg{width:24px;height:24px}
+.fr.on .fr-play{background:var(--ink)}
+.fr-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.35}
+.fr-es{font-size:13.5px;color:var(--mut)}
+.fr-pt{font:800 17px/1.25 var(--hfont);letter-spacing:-.02em}
+.fr-su{font-size:14px;font-weight:600;color:var(--acc)}
+.fr.on .fr-es,.fr.on .fr-su{color:var(--ink)}
 .dic-voz:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 
 /* ---------- Desafío del día: casilleros misteriosos ---------- */

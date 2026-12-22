@@ -1,3 +1,4 @@
+import { useAtras } from "../lib/atras";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Camera, ChefHat, Crown, Mountain, Trophy, Wallet, X } from "lucide-react";
 import { MemberChip, Num } from "../components/ui";
@@ -15,6 +16,7 @@ const names = (ids: string[]) => (ids.length <= 1 ? ids.map(nameOf).join("") : `
 
 /** El resumen del viaje en historias: tocá a la derecha para avanzar, a la izquierda para volver. */
 export default function Wrapped({ onClose }: { onClose: () => void }) {
+  useAtras(onClose);
   const { me } = useApp();
   const trip = useTrip().data;
   const days = useDays().data ?? [];

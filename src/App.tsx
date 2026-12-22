@@ -11,10 +11,11 @@ import Equipos from "./screens/Equipos";
 import Previa from "./screens/Previa";
 import Bienvenida, { Splash, seenWelcome } from "./screens/Bienvenida";
 import { reduced } from "./lib/motion";
-import { BarraPrueba, BarraVista, SoloMirar, enPrueba, enVista } from "./components/Prueba";
+import { BarraPrueba, enPrueba } from "./components/Prueba";
 import { useCierreAutomatico, useTrip } from "./data/hooks";
 import { todayISO } from "./lib/days";
 import { isPrevia } from "./lib/previa";
+import { Atras } from "./components/ui";
 import { useSincronizarAvisos } from "./lib/avisos";
 import { useApp, type Tab } from "./state";
 
@@ -32,7 +33,7 @@ export default function App() {
   const [welcomed, setWelcomed] = useState(seenWelcome);
   return (
     <div className="app">
-      {welcomed && enPrueba() && (enVista() ? <BarraVista /> : <BarraPrueba />)}
+      {welcomed && enPrueba() && <BarraPrueba />}
       {!welcomed ? <Bienvenida done={() => setWelcomed(true)} /> : <Main />}
       {splash !== "off" && <Splash leaving={splash === "out"} />}
     </div>
@@ -70,37 +71,57 @@ function useSplash(ready: boolean) {
 }
 
 function Main() {
-  const { me, tab, go, toast, hideToast } = useApp();
+  const { me, setMe, tab, go, toast, hideToast, dentro, entrar, salir } = useApp();
   const trip = useTrip();
   useSincronizarAvisos(me);
   useCierreAutomatico();
-  useAbrirAviso(go);
-  // Antes del 3 de enero no hay nada que cargar: solo la previa, sin "quién sos" ni pestañas.
-  if (isPrevia(todayISO(), trip.data?.start_date)) 
+  useAbrirAviso(go, entrar);
+  const antes = useRef(me);
+  if (me) antes.current = me;
+  const aviso = toast && <Toast key={toast.id} toast={toast} hide={hideToast} />;
+  // Antes del 3 de enero se abre en la portada; desde ahí se entra a la app, que ya se usa entera menos los gastos.
+  const previa = isPrevia(todayISO(), trip.data?.start_date);
+  if (previa && !dentro)
     return (
       <>
         <Previa />
-        {toast && <Toast key={toast.id} toast={toast} hide={hideToast} />}
+        {aviso}
       </>
     );
-  if (!me && !enVista()) return <Quien />;
   const Screen = { hoy: Hoy, plan: Plan, gastos: Gastos, comida: Comida, equipos: Equipos }[tab];
-  const todo = (
+  // Si estaba cambiando de persona y se arrepiente, sigue siendo quien era.
+  const volver = () => {
+    if (!me && antes.current) setMe(antes.current);
+    else salir();
+  };
+  const portada = () => {
+    if (!me && antes.current) setMe(antes.current);
+    salir();
+  };
+  return (
     <>
-      <Screen key={tab} />
-      {toast && <Toast key={toast.id} toast={toast} hide={hideToast} />}
-      <Nav tab={tab} go={go} />
+      {previa && <Atras key="atras" close={portada} />}
+      {!me ? (
+        <Quien back={previa ? volver : undefined} />
+      ) : (
+        <>
+          <Screen key={tab} />
+          {aviso}
+          <Nav tab={tab} go={go} />
+        </>
+      )}
     </>
   );
-  return enVista() ? <SoloMirar>{todo}</SoloMirar> : todo;
 }
 
 /** Tocar un aviso lleva a su pestaña: por la URL si la app estaba cerrada, por mensaje si estaba abierta. */
-function useAbrirAviso(go: (t: Tab) => void) {
+function useAbrirAviso(go: (t: Tab) => void, entrar: () => void) {
   useEffect(() => {
     const ir = (v: unknown) => {
       const t = NAV.find((x) => x.id === v);
-      if (t) go(t.id);
+      if (!t) return;
+      go(t.id);
+      entrar();
     };
     const u = new URL(window.location.href);
     if (u.searchParams.has("ir")) {
@@ -111,7 +132,7 @@ function useAbrirAviso(go: (t: Tab) => void) {
     const on = (e: MessageEvent) => ir(e.data?.ir);
     navigator.serviceWorker?.addEventListener("message", on);
     return () => navigator.serviceWorker?.removeEventListener("message", on);
-  }, [go]);
+  }, [go, entrar]);
 }
 
 /** Barra de abajo. Un solo indicador que se desliza a la pestaña elegida (en vez de aparecer en cada una). */

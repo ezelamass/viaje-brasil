@@ -3,6 +3,7 @@ import { ArrowUpFromLine, Camera, Check, ChevronRight, Lock, LockOpen, Plus, X }
 import { Face, Header, MemberChip, Sheet, uid } from "../components/ui";
 import { errorText, useCompleteReto, useDays, useRetoFoto, useRetos, useUndoReto } from "../data/hooks";
 import { MEMBER_IDS, nameOf, teamOf } from "../data/roster";
+import { useAtras } from "../lib/atras";
 import { long, short, todayISO } from "../lib/days";
 import { compress } from "../lib/photo";
 import { celebrate } from "../lib/confetti";
@@ -232,6 +233,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
 
 /** Todas las duplas de hoy y las fotos del viaje. */
 export default function Desafios({ back }: { back: () => void }) {
+  useAtras(back);
   const { me } = useApp();
   const today = todayISO();
   const plan = useSchedule();

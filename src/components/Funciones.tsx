@@ -40,7 +40,7 @@ const ITEMS: { t: string; d: string; c: "verde" | "amar" | "azul"; e: ReactNode 
     e: <div className="fn-coc">{["Picanha", "Pão de queijo", "Guaraná"].map((x) => <span key={x}><i><Check strokeWidth={4} /></i>{x}</span>)}<em>{[0, 1, 2].map((k) => <Star key={k} />)}</em></div>,
   },
   {
-    t: "Diccionario con voz", d: "Buscá una palabra y escuchá cómo se dice en portugués.", c: "amar",
+    t: "Diccionario con voz", d: "Buscá una palabra o escuchá 50 frases para hablar con la gente.", c: "amar",
     e: <div className="fn-dic"><span>¿Cuánto sale?</span><span>Quanto custa? <Volume2 /></span><Languages className="fn-len" /></div>,
   },
   {
