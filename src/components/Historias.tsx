@@ -8,7 +8,7 @@ import { useAtras } from "../lib/atras";
 import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
 import { hace } from "../lib/days";
-import { arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Pos, type Tam } from "../lib/historias";
+import { estiloDe, arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Estilo, type Pos, type Tam } from "../lib/historias";
 import { haptic } from "../lib/motion";
 import { compress } from "../lib/photo";
 import { useApp } from "../state";
@@ -208,7 +208,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
             {!lista && <span className="hv-carga" aria-label="Cargando" />}
             {lista && h.con_foto && (img.data ? <img src={img.data} alt={`Foto de ${nameOf(h.member)}`} draggable={false} onLoad={(e) => setTam({ id: h.id, t: tamDe(e.currentTarget) })} /> : <p className="hv-no">No cargó. Probá con mejor señal.</p>)}
             {lista && h.reply_to && <Original de={orig.data} fallo={orig.isError} chica={h.con_foto} />}
-            {h.caption && (medida || !lugar || !h.con_foto || (lista && !img.data)) && <TextoFijo texto={h.caption} pos={lugar} foto={medida} />}
+            {h.caption && (medida || !lugar || !h.con_foto || (lista && !img.data)) && <TextoFijo texto={h.caption} estilo={estiloDe(h)} pos={lugar} foto={medida} />}
           </div>
           <div className="hv-top">
             <div className="hv-bars" aria-hidden="true">
@@ -229,7 +229,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
           <div className="hv-pie">
             <button className="btn hv-re" type="button" onClick={() => (me ? setResponder(true) : pedir?.(h))}>
               <Reply aria-hidden="true" />
-              Responder con la tuya
+              Resubir
             </button>
             {foto && <button className="btn btn-gh hv-b" type="button" onClick={() => void guardar()} aria-label="Bajar la foto"><Download aria-hidden="true" /></button>}
             {h.member === me && <button className="btn btn-gh hv-b" type="button" onClick={() => void borrar()} aria-label="Borrar tu historia"><Trash2 aria-hidden="true" /></button>}
@@ -261,11 +261,16 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
   const vivo = useVivo();
   // Reintentar lo mismo reusa el id y no publica dos veces. Si cambió la foto o el texto va con otro,
   // y se da de baja el intento anterior, que pudo haber llegado aunque el celu haya visto un error.
-  const intentos = useRef<{ id: string; photo: string | null; caption: string | null; pos: Pos | null }[]>([]);
+  const intentos = useRef<{ id: string; photo: string | null; caption: string | null; pos: Pos | null; estilo: Estilo }[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
   const [tam, setTam] = useState<Tam | null>(null);
   const [text, setText] = useState("");
   const [pos, setPos] = useState<Pos | null>(null);
+  const [letra, setLetra] = useState(0);
+  const [conFondo, setConFondo] = useState<boolean | null>(null);
+  // Sin foto propia el texto cae sobre la tarjeta blanca de la que se responde: ahí arranca con fondo.
+  const fondo = conFondo ?? (!!de && !photo);
+  const estilo: Estilo = { letra, fondo };
   const [escribe, setEscribe] = useState(false);
   const pantalla = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -285,7 +290,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
     setErr(null);
     try {
       const nueva = (await compress(f, 1440)).photo;
-      setTam(null);
+      if (nueva !== photo) setTam(null); // la misma foto no vuelve a disparar onLoad
       setPhoto(nueva);
     } catch {
       setErr("No se pudo leer la foto. Probá con otra.");
@@ -298,11 +303,11 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
     const caption = text.trim().slice(0, 140) || null;
     // Sin mover, se publica donde se está viendo.
     const donde = caption ? (textoRef.current?.pos() ?? null) : null;
-    let esta = intentos.current.find((x) => x.photo === photo && x.caption === caption && x.pos?.x === donde?.x && x.pos?.y === donde?.y);
-    if (!esta) intentos.current.push((esta = { id: uid(), photo, caption, pos: donde }));
+    let esta = intentos.current.find((x) => x.photo === photo && x.caption === caption && x.estilo.letra === letra && x.estilo.fondo === fondo && x.pos?.x === donde?.x && x.pos?.y === donde?.y);
+    if (!esta) intentos.current.push((esta = { id: uid(), photo, caption, pos: donde, estilo }));
     const { id } = esta;
     try {
-      await subir.mutateAsync({ id, member: me, photo, caption, caption_x: donde?.x ?? null, caption_y: donde?.y ?? null, reply_to: de?.id ?? null });
+      await subir.mutateAsync({ id, member: me, photo, caption, caption_x: donde?.x ?? null, caption_y: donde?.y ?? null, caption_font: caption ? letra : null, caption_bg: !!caption && fondo, reply_to: de?.id ?? null });
       for (const x of intentos.current) if (x.id !== id) del.mutate({ id: x.id });
       haptic([15, 40, 25]);
       showToast(de ? "Respuesta publicada" : "Historia publicada", () => del.mutate({ id }));
@@ -327,7 +332,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
     <Capa>
       <div ref={pantalla} className={`hv hc ${escribe ? "escribe" : ""}`} role="dialog" aria-modal="true" aria-label={de ? `Responder a ${nameOf(de.member)}` : "Nueva historia"}>
         <div className="hv-caja">
-          <div className="hv-foto" key={photo ? "foto" : "vacia"} onClick={escribir}>
+          <div className="hv-foto" key={photo ? "foto" : "vacia"} onPointerDownCapture={() => textoRef.current?.otroToque()} onClick={escribir}>
             {photo && <img src={photo} alt="Tu foto" draggable={false} onLoad={(e) => setTam(tamDe(e.currentTarget))} />}
             {de && <Original de={orig} fallo={suya.isError} chica={!!photo} />}
             {!photo && !de && (
@@ -337,7 +342,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
                 <span>La ve todo el grupo por 24 horas.</span>
               </div>
             )}
-            {(photo || de) && <TextoMovible ref={textoRef} texto={text.trim()} pos={pos} foto={photo ? tam : null} onPos={setPos} />}
+            {(photo || de) && <TextoMovible ref={textoRef} texto={text.trim()} estilo={estilo} pos={pos} foto={photo ? tam : null} onPos={setPos} />}
           </div>
           <div className="hv-top">
             <div className="row">
@@ -353,7 +358,6 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
             }}
           >
             {err && <div className="err" role="alert">{err}</div>}
-            {text.trim() && !pos && <span className="hc-pista">Arrastrá el texto a donde quieras</span>}
             <div className={photo || de ? "hc-cambia" : "row"} style={{ gap: 8 }} role="group" aria-label={photo ? "Cambiar la foto" : "Elegir la foto"}>
               {photo && <span className="hc-cl">Cambiar la foto</span>}
               <label className={`btn ${photo || de ? "btn-gh" : "hv-re"} ${busy ? "is-busy" : ""}`}>
@@ -374,7 +378,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
               </button>
             )}
           </form>
-          {escribe && <Escribir ref={campo} texto={text} onTexto={setText} pantalla={pantalla} listo={() => setEscribe(false)} />}
+          {escribe && <Escribir ref={campo} texto={text} onTexto={setText} estilo={estilo} onEstilo={(e) => { setLetra(e.letra); if (e.fondo !== fondo) setConFondo(e.fondo); }} pantalla={pantalla} listo={() => setEscribe(false)} />}
         </div>
       </div>
     </Capa>

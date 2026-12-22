@@ -75,4 +75,4 @@ export type CasaFoto = { id: number; room: string; w: number; h: number };
 export type PlanFoto = { id: string; plan_id: string };
 /** Historia de 24 h. Sin foto solo si comparte otra (`reply_to`). La imagen se pide aparte. */
 /** `caption_x/y`: dónde va el texto, en fracciones de la foto (lib/historias.ts). Sin eso, abajo. */
-export type Historia = { id: string; member: string; caption: string | null; caption_x?: number | null; caption_y?: number | null; reply_to: string | null; con_foto: boolean; created_at: string };
+export type Historia = { id: string; member: string; caption: string | null; caption_x?: number | null; caption_y?: number | null; caption_font?: number | null; caption_bg?: boolean | null; reply_to: string | null; con_foto: boolean; created_at: string };
