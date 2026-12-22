@@ -322,6 +322,7 @@ function PairRow({ p, row, me, onOpen }: { p: Pair; row: RetoRow | undefined; me
 /** Foto a pantalla completa. La grande se baja recién acá (no se guarda en el celular). */
 function Viewer({ row, onClose }: { row: RetoRow; onClose: () => void }) {
   const big = useRetoFoto(row.id);
+  useAtras(onClose);
   return (
     <div className="viewer" role="dialog" aria-modal="true" aria-label="Foto del desafío" onClick={onClose}>
       <button className="pill viewer-x" aria-label="Cerrar" onClick={onClose}>
