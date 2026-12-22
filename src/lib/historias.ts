@@ -47,6 +47,11 @@ export function guardarVistas(s: Set<string>) {
 // Se guarda en fracciones de la FOTO (0,0 arriba a la izquierda), no de la pantalla: así queda sobre lo
 // mismo en cualquier celular. Puede pasarse de 0 a 1: es el fondo que sobra alrededor de una foto apaisada.
 
+/** Las 5 letras del texto. El número es lo que se guarda: no cambiar el orden. El estilo está en social.css (`.letra-N`). */
+export const LETRAS = ["Clásica", "Fuerte", "Elegante", "Máquina", "A mano"];
+export type Estilo = { letra: number; fondo: boolean };
+export const estiloDe = (h: { caption_font?: number | null; caption_bg?: boolean | null }): Estilo => ({ letra: h.caption_font != null && LETRAS[h.caption_font] ? h.caption_font : 0, fondo: !!h.caption_bg });
+
 export type Pos = { x: number; y: number };
 export type Tam = { w: number; h: number };
 export type Margen = { arriba: number; abajo: number; lado: number };

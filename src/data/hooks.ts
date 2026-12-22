@@ -252,7 +252,7 @@ export const useHistorias = () =>
     queryKey: K.historias,
     queryFn: async () => {
       const desde = new Date(Date.now() - DIA_MS).toISOString();
-      const base = () => db.from("historias").select("id,member,caption,caption_x,caption_y,reply_to,created_at").is("deleted_at", null).gte("created_at", desde).order("created_at");
+      const base = () => db.from("historias").select("id,member,caption,caption_x,caption_y,caption_font,caption_bg,reply_to,created_at").is("deleted_at", null).gte("created_at", desde).order("created_at");
       type Fila = Omit<Historia, "con_foto">;
       const [con, sin] = await Promise.all([unwrap<Fila[]>(base().not("photo", "is", null)), unwrap<Fila[]>(base().is("photo", null))]);
       return [...con.map((r) => ({ ...r, con_foto: true })), ...sin.map((r) => ({ ...r, con_foto: false }))].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -269,7 +269,7 @@ export const useHistoriaOriginal = (id: string | null) =>
     refetchInterval: false,
   });
 
-export type HistoriaInput = { id: string; member: string; photo: string | null; caption: string | null; caption_x: number | null; caption_y: number | null; reply_to: string | null };
+export type HistoriaInput = { id: string; member: string; photo: string | null; caption: string | null; caption_x: number | null; caption_y: number | null; caption_font: number | null; caption_bg: boolean; reply_to: string | null };
 export function useSubirHistoria() {
   const qc = useQueryClient();
   return useMutation({

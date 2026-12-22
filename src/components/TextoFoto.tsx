@@ -1,6 +1,7 @@
-// El texto de una historia: se ubica sobre la foto, se arrastra y se escribe con la pantalla quieta.
+// El texto de una historia, como en Instagram: blanco, con fondo negro si se quiere y 5 letras.
+// Se ubica sobre la foto, se arrastra y se escribe con la pantalla quieta.
 import { forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { aFoto, acotar, aPantalla, type Pos, type Tam } from "../lib/historias";
+import { aFoto, acotar, aPantalla, LETRAS, type Estilo, type Pos, type Tam } from "../lib/historias";
 import { usePantallaQuieta } from "../lib/teclado";
 
 /** Todo lo que hace falta medir. La foto es el padre posicionado; los botones de arriba y abajo, sus hermanos. */
@@ -34,16 +35,29 @@ function useLugar(ref: RefObject<HTMLElement>, pos: Pos | null, foto: Tam | null
   return px ? { left: px.x, top: px.y } : undefined;
 }
 
-export function TextoFijo({ texto, pos, foto }: { texto: string; pos: Pos | null; foto: Tam | null }) {
+/** El fondo va en una capa aparte, atrás: pegado al texto, el de un renglón taparía las colas del de arriba. */
+const Fondo = ({ texto }: { texto: string }) => (
+  <span className="tx-f" aria-hidden="true">
+    <span>{texto}</span>
+  </span>
+);
+const Tx = ({ texto, fondo }: { texto: string; fondo: boolean }) => (
+  <span className="tx">
+    {fondo && <Fondo texto={texto} />}
+    <span>{texto}</span>
+  </span>
+);
+
+export function TextoFijo({ texto, estilo, pos, foto }: { texto: string; estilo: Estilo; pos: Pos | null; foto: Tam | null }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const lugar = useLugar(ref, pos, foto, texto);
-  return <p ref={ref} className={`hv-t ${lugar ? "libre" : ""}`} style={lugar}>{texto}</p>;
+  return <p ref={ref} className={`hv-t letra-${estilo.letra} ${lugar ? "libre" : ""}`} style={lugar}><Tx texto={texto} fondo={estilo.fondo} /></p>;
 }
 
 export type TextoRef = { pos: () => Pos | null; arrastro: () => boolean };
 
 /** En el armado: tocar escribe (lo resuelve el click de la foto) y arrastrar lo mueve. */
-export const TextoMovible = forwardRef<TextoRef, { texto: string; pos: Pos | null; foto: Tam | null; onPos: (p: Pos) => void }>(function TextoMovible({ texto, pos, foto, onPos }, out) {
+export const TextoMovible = forwardRef<TextoRef, { texto: string; estilo: Estilo; pos: Pos | null; foto: Tam | null; onPos: (p: Pos) => void }>(function TextoMovible({ texto, estilo, pos, foto, onPos }, out) {
   const ref = useRef<HTMLButtonElement>(null);
   const lugar = useLugar(ref, pos, foto, texto);
   const drag = useRef<{ x: number; y: number; c: Pos; en: Pos; movio: boolean } | null>(null);
@@ -66,7 +80,7 @@ export const TextoMovible = forwardRef<TextoRef, { texto: string; pos: Pos | nul
     <button
       ref={ref}
       type="button"
-      className={`hv-t mueve ${lugar ? "libre" : ""} ${texto ? "" : "vacio"}`}
+      className={`hv-t letra-${texto ? estilo.letra : 0} mueve ${lugar ? "libre" : ""} ${texto ? "" : "vacio"}`}
       style={lugar}
       aria-label={texto ? `Texto: ${texto}. Tocá para cambiarlo, o movelo con las flechas` : undefined}
       onPointerDown={(e) => {
@@ -111,19 +125,31 @@ export const TextoMovible = forwardRef<TextoRef, { texto: string; pos: Pos | nul
         dejar({ x: c.x + paso[0], y: c.y + paso[1] });
       }}
     >
-      {texto || "Tocá para escribir"}
+      <Tx texto={texto || "Tocá para escribir"} fondo={!!texto && estilo.fondo} />
     </button>
   );
 });
 
 /** Pantalla de escribir. El campo nace arriba, donde el teclado no llega, así el navegador no corre nada. */
-export const Escribir = forwardRef<HTMLTextAreaElement, { texto: string; onTexto: (t: string) => void; pantalla: RefObject<HTMLElement>; listo: () => void }>(function Escribir({ texto, onTexto, pantalla, listo }, ref) {
+export const Escribir = forwardRef<HTMLTextAreaElement, { texto: string; onTexto: (t: string) => void; estilo: Estilo; onEstilo: (e: Estilo) => void; pantalla: RefObject<HTMLElement>; listo: () => void }>(function Escribir({ texto, onTexto, estilo, onEstilo, pantalla, listo }, ref) {
   usePantallaQuieta(pantalla, listo);
   return (
     <div className="hc-esc" onMouseDown={(e) => (e.target as HTMLElement).tagName !== "TEXTAREA" && e.preventDefault()} onClick={(e) => (e.target as HTMLElement).tagName !== "TEXTAREA" && listo()}>
-      <button className="btn hc-listo" type="button">Listo</button>
+      <button className="hc-listo" type="button">Listo</button>
+      <button className="hc-fondo" type="button" aria-label="Fondo negro" aria-pressed={estilo.fondo} onClick={(e) => { e.stopPropagation(); onEstilo({ ...estilo, fondo: !estilo.fondo }); }}>
+        <span aria-hidden="true">A</span>
+      </button>
+      <div className="hc-letras" role="group" aria-label="Letra" onClick={(e) => e.stopPropagation()}>
+        {LETRAS.map((n, k) => (
+          <button key={n} type="button" className={`letra-${k}`} aria-label={n} aria-pressed={estilo.letra === k} onClick={() => onEstilo({ ...estilo, letra: k })}>
+            <span aria-hidden="true">Aa</span>
+          </button>
+        ))}
+      </div>
       <div className="hc-campo">
-        <div className="hc-crece" data-v={texto || "Escribí algo"}>
+        <div className={`hc-crece letra-${estilo.letra}`}>
+          <span className="tx-m" aria-hidden="true">{texto || "Escribí algo"}</span>
+          {estilo.fondo && texto && <Fondo texto={texto} />}
           <textarea
             ref={ref}
             rows={1}
@@ -132,6 +158,7 @@ export const Escribir = forwardRef<HTMLTextAreaElement, { texto: string; onTexto
             placeholder="Escribí algo"
             aria-label="Texto"
             enterKeyHint="done"
+            spellCheck={false}
             onChange={(e) => {
               const t = e.target.value;
               onTexto(t.replace(/\s*\n\s*/g, " "));
