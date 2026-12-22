@@ -5,7 +5,7 @@ import { ClimaChip } from "../components/Clima";
 import { useDays, useInfo, usePlans, useTrip } from "../data/hooks";
 import { long, todayISO } from "../lib/days";
 import { dayOfBlock, sortPlans } from "../lib/derive";
-import { countdown, startMs } from "../lib/previa";
+import { countdown, historiasDesde, startMs } from "../lib/previa";
 import { useApp } from "../state";
 import Casa from "./Casa";
 import Quien from "./Quien";
@@ -45,6 +45,7 @@ export default function Previa() {
   // Cuenta hasta que despega el vuelo; si no está cargado, hasta la medianoche del primer día.
   const target = trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date);
   const today = todayISO();
+  const historias = useYa(trip.data ? historiasDesde(target) : null);
 
   const d = days.data ?? [];
   const list = plans.data ?? [];
@@ -66,13 +67,13 @@ export default function Previa() {
     <>
       <Header kicker={long(today)} title="Floripa" mark />
       <main className="body stg previa">
-        <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />
+        {historias && <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />}
         {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
         <div className="pv-a">
-        {!enPrueba() && <Previsualizar />}
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Countdown target={target} flight={!!trip.data?.departs_at} />
+        {!enPrueba() && <Previsualizar />}
         <section className="card chat" aria-label="La casa">
           <div className="row" style={{ gap: 12 }}>
             <BrandTile brand="airbnb" size={46} />
@@ -171,6 +172,24 @@ function PlanRow({ p }: { p: Plan }) {
       <PlanMini planId={p.id} />
     </div>
   );
+}
+
+/** ¿Ya pasó ese momento? Cambia solo, sin recargar. */
+function useYa(ms: number | null) {
+  const [, tic] = useState(0);
+  useEffect(() => {
+    const falta = ms == null ? 0 : ms - Date.now();
+    if (falta <= 0) return;
+    // De a una hora como mucho: el celular dormido atrasa los relojes largos.
+    const t = setInterval(() => tic((n) => n + 1), Math.min(falta + 50, 3_600_000));
+    const v = () => !document.hidden && tic((n) => n + 1);
+    document.addEventListener("visibilitychange", v);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", v);
+    };
+  });
+  return ms != null && Date.now() >= ms;
 }
 
 function Countdown({ target, flight }: { target: number; flight: boolean }) {

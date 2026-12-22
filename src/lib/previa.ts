@@ -10,6 +10,9 @@ export const isPrevia = (today: string, start: string | null | undefined) => tod
 /** Medianoche del primer día en Brasil. Brasil no tiene horario de verano desde 2019: siempre -03:00. */
 export const startMs = (start: string | null | undefined) => Date.parse(`${start || DEFAULT_START}T00:00:00-03:00`);
 
+/** Las historias se habilitan solas cuando a la cuenta regresiva le quedan 24 horas. */
+export const historiasDesde = (targetMs: number) => targetMs - 86_400_000;
+
 /** Lo que falta, en días, horas, minutos y segundos. Nunca negativo. */
 export function countdown(targetMs: number, nowMs: number) {
   const t = Math.max(0, Math.floor((targetMs - nowMs) / 1000));

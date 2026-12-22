@@ -7,7 +7,7 @@ insert into viaje.info (sort, icon, title, body) values
 (10, 'plane', 'Ida · dom 3 de enero', 'Vuelo de las 5:29 desde Ezeiza (JetSMART). Llega a Floripa tipo 7:30. Salir de casa tipo 3 am.'),
 (20, 'home', 'Check-in a las 15 h', 'Entre que llegamos y el check-in: desayuno, súper (agua incluida) y la playa más cerca. Los detalles de la casa están en el viaje de Airbnb.'),
 (30, 'plane', 'Vuelta · dom 10 de enero', 'JA 3825, 15:10 → 17:27. Juan y Cande vuelven el 13; Eze, el 14.'),
-(40, 'luggage', 'Equipaje', 'Solo mochila: nadie saca carry on. Líquidos de menos de 100 ml. Traer adaptadores (todos los que tengamos), pastillas para mosquitos y cada uno mínimo 1 bolsa de tela.'),
+(40, 'luggage', 'Equipaje', 'Líquidos de menos de 100 ml. Traer adaptadores (todos los que tengamos), pastillas para mosquitos y cada uno mínimo 1 bolsa de tela.'),
 (50, 'food', 'Se compra allá', 'Shampoo, acondicionador, protector solar, Off y pasta de dientes.'),
 (60, 'wallet', 'Plata', 'Bajarse ARQ para pagar en reales. Con 1 USD te dan unos 6 reales: está todo más barato.'),
 (70, 'sun', 'Fiestas', 'Festa Candela: jueves 7 de enero. Wasabi Jacks: entrada free hasta las 23 h (algunos ya sacaron).');
