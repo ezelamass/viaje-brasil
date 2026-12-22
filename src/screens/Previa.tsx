@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { BedDouble, Car, Clock, House, Info as InfoIcon, Luggage, MapPin, ExternalLink, Plane, Sun, Utensils, Wallet, type LucideIcon } from "lucide-react";
-import { BrandTile, Header, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
+import { BrandTile, KindIcon, OfflineBadge, Skeleton } from "../components/ui";
 import { ClimaChip } from "../components/Clima";
 import { useDays, useInfo, usePlans, useTrip } from "../data/hooks";
-import { long, todayISO } from "../lib/days";
+import { long } from "../lib/days";
 import { dayOfBlock, sortPlans } from "../lib/derive";
-import { countdown, startMs } from "../lib/previa";
+import { historiasDesde, startMs } from "../lib/previa";
 import { useApp } from "../state";
 import Casa from "./Casa";
 import Quien from "./Quien";
+import Portada from "../components/Portada";
 import Funciones from "../components/Funciones";
 import Historias from "../components/Historias";
 import Planes from "../components/Planes";
 import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
-import { Previsualizar, enPrueba } from "../components/Prueba";
+import { enPrueba } from "../components/Prueba";
 import { DescargarArq } from "../components/Tienda";
 import Instalar from "../components/Instalar";
 import { useAtras } from "../lib/atras";
@@ -44,7 +45,7 @@ export default function Previa() {
   const info = useInfo();
   // Cuenta hasta que despega el vuelo; si no está cargado, hasta la medianoche del primer día.
   const target = trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date);
-  const today = todayISO();
+  const historias = useYa(trip.data ? historiasDesde(target) : null);
 
   const d = days.data ?? [];
   const list = plans.data ?? [];
@@ -64,15 +65,13 @@ export default function Previa() {
 
   return (
     <>
-      <Header kicker={long(today)} title="Floripa" mark />
-      <main className="body stg previa">
-        <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />
+      <main className="body stg previa con-hero">
+        <Portada target={target} flight={!!trip.data?.departs_at} />
+        {historias && <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />}
         {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
         <div className="pv-a">
-        {!enPrueba() && <Previsualizar />}
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
-        <Countdown target={target} flight={!!trip.data?.departs_at} />
         <section className="card chat" aria-label="La casa">
           <div className="row" style={{ gap: 12 }}>
             <BrandTile brand="airbnb" size={46} />
@@ -173,31 +172,20 @@ function PlanRow({ p }: { p: Plan }) {
   );
 }
 
-function Countdown({ target, flight }: { target: number; flight: boolean }) {
-  const [now, setNow] = useState(() => Date.now());
+/** ¿Ya pasó ese momento? Cambia solo, sin recargar. */
+function useYa(ms: number | null) {
+  const [, tic] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const c = countdown(target, now);
-  const cells: [number, string][] = [
-    [c.d, c.d === 1 ? "día" : "días"],
-    [c.h, "horas"],
-    [c.m, "min"],
-    [c.s, "seg"],
-  ];
-  return (
-    <section className="card cd" aria-label={`Faltan ${c.d} días, ${c.h} horas y ${c.m} minutos`}>
-      <span className="cd-k">Rumo a Floripa</span>
-      <div className="cd-row" aria-hidden="true">
-        {cells.map(([n, l], i) => (
-          <div className="cd-c" key={l}>
-            <span className="cd-n" key={i === 3 ? n : undefined}>{String(n).padStart(2, "0")}</span>
-            <span className="cd-l">{l}</span>
-          </div>
-        ))}
-      </div>
-      <span className="cd-f">{flight ? "Hasta que despega el vuelo · dom 3, 5:29" : "3 al 10 de enero · Florianópolis"}</span>
-    </section>
-  );
+    const falta = ms == null ? 0 : ms - Date.now();
+    if (falta <= 0) return;
+    // De a una hora como mucho: el celular dormido atrasa los relojes largos.
+    const t = setInterval(() => tic((n) => n + 1), Math.min(falta + 50, 3_600_000));
+    const v = () => !document.hidden && tic((n) => n + 1);
+    document.addEventListener("visibilitychange", v);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", v);
+    };
+  });
+  return ms != null && Date.now() >= ms;
 }

@@ -148,7 +148,7 @@ Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursion
 ## 9. Previa, fotos e ícono (después de la PR #1)
 
 - **Previa.** Mientras "hoy" en Brasil sea anterior a `trip.start_date`, la app muestra una sola pantalla, sin "¿Quién sos?" ni pestañas:
-  - cuenta regresiva a la medianoche del 3 de enero, hora de Brasil;
+  - portada (`components/Portada.tsx`): foto de Floripa a sangre (Wolfgang Unger, Unsplash, uso libre) con la cuenta regresiva encima, hasta que despega el vuelo (`trip.departs_at`) o, si falta, hasta la medianoche del 3 de enero en Brasil. El número grande es la unidad más grande que queda;
   - tarjeta para unirse al chat del Airbnb (`trip.chat_url`);
   - datos clave (`viaje.info`, solo lectura);
   - itinerario por día.
@@ -242,7 +242,7 @@ Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin til
 
 ## 18. Vista previa y modo prueba
 
-Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app** (arriba de la previa) muestra las cinco pantallas como si fuera el primer día (`?hoy=2027-01-03&vista=1`), solo para mirar:
+Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app** (en la portada) muestra las cinco pantallas como si fuera el primer día (`?hoy=2027-01-03&vista=1`), solo para mirar:
 
 - La barra amarilla es lo único que se toca: ‹ › pasa de pantalla y ✕ vuelve a la previa. Adentro se puede deslizar, pero ningún botón, link ni campo responde; al tocar aparece «Por ahora es solo para mirar».
 - No pregunta quién sos. Desaparece sola el 3 de enero.
@@ -270,7 +270,7 @@ Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app*
 
 ## 21. Historias, planes con fotos y carrusel de la previa
 
-- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira arriba de la previa y de Hoy. Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
+- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira arriba de Hoy, y de la previa recién cuando a la cuenta regresiva le quedan 24 h (aparece sola; la base rechaza las de antes, `db/viaje-historias-desde.sql`). Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
 - **Qué viste** queda en cada celular (`viaje.historias.vistas`).
 - **Planes en la previa** (`components/Planes.tsx`): agregar, historial con quién y cuándo, y detalle al expandir. Los del itinerario original no tienen autor y no entran al historial. Hasta 4 fotos por plan (`viaje.plan_fotos`), también en Plan durante el viaje.
 - **Quién sos en la previa**: mirar no pide nada; se pregunta al cargar algo y sigue donde estaba.

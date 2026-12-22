@@ -30,6 +30,12 @@ export default defineConfig({
         navigateFallback: "/index.html",
         runtimeCaching: [
           {
+            // La foto de la portada: cada pantalla baja solo su tamaño y queda para abrir sin señal.
+            urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname.endsWith(".webp"),
+            handler: "CacheFirst",
+            options: { cacheName: "fotos", expiration: { maxEntries: 4 } },
+          },
+          {
             urlPattern: ({ url }) => url.origin === "https://fonts.googleapis.com" || url.origin === "https://fonts.gstatic.com",
             handler: "CacheFirst",
             options: { cacheName: "fonts", expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 60 } },

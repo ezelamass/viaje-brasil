@@ -9,8 +9,22 @@ import { ghostExit, useCountUp } from "../lib/motion";
 import { BRANDS, type Brand } from "../data/brands";
 import { useApp } from "../state";
 
-export function Header({ kicker, title, back, mark }: { kicker: string; title: string; back?: () => void; mark?: boolean }) {
+/** Tu cara: tocarla es cambiar de persona. */
+export function Yo() {
   const { me, setMe } = useApp();
+  if (!me) return null;
+  return (
+    <button
+      className={`av ${teamCls(teamOf(me))}`}
+      onClick={() => setMe(null)}
+      aria-label={`Sos ${nameOf(me)}, equipo ${team(teamOf(me))?.name}. Tocá para cambiar`}
+    >
+      <Face id={me} />
+    </button>
+  );
+}
+
+export function Header({ kicker, title, back, mark }: { kicker: string; title: string; back?: () => void; mark?: boolean }) {
   return (
     <>
       <header className="hdr">
@@ -26,15 +40,7 @@ export function Header({ kicker, title, back, mark }: { kicker: string; title: s
             <h1 className="hd ttl">{title}</h1>
           </div>
         </div>
-        {me && (
-          <button
-            className={`av ${teamCls(teamOf(me))}`}
-            onClick={() => setMe(null)}
-            aria-label={`Sos ${nameOf(me)}, equipo ${team(teamOf(me))?.name}. Tocá para cambiar`}
-          >
-            <Face id={me} />
-          </button>
-        )}
+        <Yo />
       </header>
     </>
   );
