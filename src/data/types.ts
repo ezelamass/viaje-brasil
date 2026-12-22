@@ -1,7 +1,11 @@
 export type TeamId = "azul" | "verde" | "amarillo";
 export type Member = { id: string; name: string; team_id: TeamId };
 export type Team = { id: TeamId; name: string };
-export type Trip = { name: string; start_date: string | null; end_date: string | null; votes_reveal_at: string | null; ars_per_brl: number | null; chat_url: string | null; departs_at: string | null; prize: string | null };
+export type Trip = { name: string; start_date: string | null; end_date: string | null; votes_reveal_at: string | null; ars_per_brl: number | null; chat_url: string | null; departs_at: string | null; prize: string | null } & Cierre;
+/** Cierre de los gastos. Todo opcional: falta en la caché vieja del celular. */
+export type Cierre = { gastos_cierran?: string; gastos_cerrados_at?: string | null; gastos_reabiertos_at?: string | null; gastos_ars_per_brl?: number | null };
+/** Una transferencia del cierre, en pesos enteros. */
+export type Pago = { id: string; de: string; para: string; ars: number; pagado_at: string | null; pagado_por: string | null; con_comprobante: boolean };
 export type Info = { id: number; sort: number; icon: string; title: string; body: string };
 export type TripDay = { block: number; day: string };
 export type Period = "dia" | "manana" | "tarde" | "noche";
@@ -38,8 +42,6 @@ export type Expense = {
   payer: string;
   split: string[];
   spent_on: string;
-  /** Premios usados acá (viaje.premios). Falta en la caché vieja del celular. */
-  premios?: string[];
   created_by: string;
   created_at: string;
   deleted_at: string | null;

@@ -161,11 +161,15 @@
 .fn-cot svg{width:30px;height:30px;color:#fff;animation:fn-medio 3.2s var(--ease) infinite}
 @keyframes fn-cambia{0%,20%,60%,100%{transform:none}35%{transform:translateY(-12px)}}
 @keyframes fn-medio{0%,20%{transform:none}50%,100%{transform:rotateX(180deg) rotate(180deg)}}
-.fn-esc .fn-wr{align-items:flex-end;gap:9px;padding-bottom:22px}
-.fn-wr span{width:26px;height:78px;border-radius:9px;border:2px solid var(--ink);background:var(--amar);transform-origin:bottom;animation:fn-crece 3.4s var(--ease) infinite}
-.fn-wr span:nth-child(2){background:var(--verde);animation-delay:.12s;height:52px}.fn-wr span:nth-child(3){background:#fff;animation-delay:.24s;height:92px}.fn-wr span:nth-child(4){animation-delay:.36s;height:64px}
-@keyframes fn-crece{0%{transform:scaleY(.08)}30%,88%{transform:none}100%{transform:scaleY(.08)}}
-.fn-wr svg{position:absolute;width:34px;height:34px;color:#fff;right:24px;top:22px;animation:fn-late 1.7s var(--ease) infinite}.fn-wr svg:last-child{right:auto;left:26px;top:30px;width:28px;height:28px;animation-delay:.6s}
+.fn-peli .tira{position:absolute;left:-12px;top:22px;display:flex;padding:13px 0;background:repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 15px) 4px 4px/100% 5px repeat-x,repeating-linear-gradient(90deg,#fff 0 7px,transparent 7px 15px) 4px calc(100% - 4px)/100% 5px repeat-x,var(--ink);animation:fn-rueda 12s linear infinite}
+.fn-peli .tira span{width:69px;height:62px;margin-right:6px;border-radius:7px;overflow:hidden;background:var(--amar);display:flex;align-items:center;justify-content:center;flex:none}
+.fn-peli .tira span:nth-child(4n){background:var(--verde);color:#fff}.fn-peli .tira svg{width:32px;height:32px}
+@keyframes fn-rueda{to{transform:translateX(-450px)}}
+.claqueta{position:absolute;left:calc(50% - 56px);bottom:10px;width:112px;height:66px;box-sizing:border-box;padding:19px 9px 0;background:#fff;border:2px solid var(--ink);border-radius:4px 4px 12px 12px;display:flex;flex-direction:column;gap:3px}
+.claqueta b{font:800 14px/1.1 var(--hfont)}.claqueta small{font-weight:700;font-size:10.5px;color:var(--mut)}
+.claqueta i{position:absolute;left:-2px;width:112px;height:15px;box-sizing:border-box;border:2px solid var(--ink);background:repeating-linear-gradient(115deg,var(--ink) 0 11px,var(--amar) 11px 22px)}
+.claqueta .fijo{top:-2px}.claqueta .brazo{top:-16px;border-radius:5px 5px 0 0;background:repeating-linear-gradient(65deg,var(--ink) 0 11px,var(--amar) 11px 22px);transform-origin:4px 100%;transform:rotate(-24deg);animation:fn-toma 3s var(--ease) infinite}
+@keyframes fn-toma{0%,42%{transform:rotate(-24deg)}50%{transform:rotate(-30deg)}57%,72%{transform:none}90%,100%{transform:rotate(-24deg)}}
 
 @media (min-width:900px){
   .fn-fl{display:flex}
@@ -208,7 +212,17 @@
 /* Premios */
 .pill.idea{height:auto;min-height:36px;padding:7px 11px;white-space:normal;text-align:left;flex:0 1 auto;max-width:100%}
 .pr-g{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--sur);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.pr-g small{display:block;font-size:12.5px;color:var(--mut)}
-.pr-g[aria-pressed="true"]{background:var(--ink);color:#fff}
-.pr-g[aria-pressed="true"] small{color:#fff;opacity:.8}
-.who button.gratis::after{content:"gratis";position:absolute;top:4px;right:4px;padding:1px 6px;border-radius:7px;background:var(--amar);border:2px solid var(--ink);font-size:11px;font-weight:700;color:var(--ink)}
+
+/* Cuentas y cierre */
+.cta-3{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);border-radius:14px;background:var(--bg);overflow:hidden}
+.cta-3>div{display:flex;flex-direction:column;gap:2px;padding:9px 6px;text-align:center;min-width:0}
+.cta-3>div+div{border-left:1.5px dashed var(--dash)}
+.cta-3 b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cta-t{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.cta-t th,.cta-t td{height:36px;padding:0 4px;text-align:right;border-bottom:1.5px dashed var(--dash);white-space:nowrap}
+.cta-t thead th{font-size:12.5px;color:var(--mut);height:28px}
+.cta-t tbody th{text-align:left;font-weight:700}
+.cta-t tr.me>*{background:var(--accs)}
+.cta-p{display:flex;flex-direction:column;gap:10px;padding:12px;border:2px solid var(--ink);border-radius:14px;background:var(--bg)}
+.cta-p[data-ok="true"]{background:var(--accs)}
+.cta-img{width:100%;max-height:56vh;object-fit:contain;border-radius:14px;border:2px solid var(--ink);background:var(--sur)}

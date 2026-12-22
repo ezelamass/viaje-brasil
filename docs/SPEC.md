@@ -21,7 +21,7 @@ Cinco pestañas, sin login:
 | --- | --- |
 | **Hoy** | Cotizador (R$ → $), el plan del día, el saldo propio y quién cocina hoy. |
 | **Plan** | Días 1–8 más "Ideas". Cada día tiene sus planes y su valija. Los días se pueden mover de fecha. |
-| **Gastos** | Lista de gastos, saldo, alta en R$ o $, y "Saldar" con las transferencias mínimas. |
+| **Gastos** | Lista de gastos, lo que pagaste, lo que te toca y el saldo en pesos. El 11/1 cierran y aparece quién le pasa a quién (§24). |
 | **Comida** | Menú (almuerzo y cena por día, con equipo y plato) y la lista de compras. |
 | **Equipos** | Puntos, voto al mejor plato (con resultado oculto hasta el revelado) y los juegos. |
 
@@ -41,7 +41,7 @@ La identidad es "¿Quién sos?": elegís tu nombre una vez y queda guardado en e
 | Cotización de cada gasto en pesos | Foto, al guardarlo | Ver la definición 2. |
 | Última cotización conocida (`trip.ars_per_brl`) | Foto de respaldo | Sin señal, el cotizador sigue andando. Se actualiza cuando la cotización en vivo difiere en 0,05 o más. |
 | Saldos y transferencias | Se calculan siempre (`src/lib/balances.ts`) | Una sola fuente: los gastos. No hay saldos guardados que se desincronicen. |
-| Transferencias al abrir "Saldar" | Foto mientras la hoja está abierta | Si alguien carga un gasto mientras saldás, la lista no se mueve debajo de tu dedo. |
+| Transferencias finales y su cotización (`pagos`, `trip.gastos_ars_per_brl`) | Foto, al cerrar | Nadie puede deber otra cosa después de haber transferido (§24). |
 | Resultado del voto | Oculto hasta `votes_reveal_at` (10/1, 20:00 de Brasil) | Lo decide la base (`vote_results`), no la pantalla. |
 
 ## 5. Paso a paso
@@ -65,7 +65,7 @@ La identidad es "¿Quién sos?": elegís tu nombre una vez y queda guardado en e
 
 ### Lógica pura (`src/lib/`, con tests)
 
-- **`balances.ts`.** Saldos y transferencias mínimas. Reparto en centavos sin perder ninguno: el sobrante va por orden alfabético, así todos los celulares dan lo mismo.
+- **`balances.ts`.** Saldos y transferencias mínimas. Cuenta exacta: se redondea una sola vez, al final, y todos los celulares dan lo mismo (§24).
 - **`money.ts`.** Lee montos en formato argentino ("60.000", "1.234,50") y formatea R$ y $.
 - **`days.ts`.** "Hoy" en hora de São Paulo, no la del celular.
 - **`rate.ts`, `derive.ts`.** Cotización, orden de planes, totales por equipo y estado del voto.
@@ -270,7 +270,7 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 - **Quién sos en la previa**: mirar no pide nada; se pregunta al cargar algo y sigue donde estaba.
 - **Dónde van las fotos**: en el esquema `viaje` como data URL, igual que los desafíos. Bunny queda afuera: la única cuenta en uso es la de Vento, que no se toca, y subir exige una clave secreta que no puede ir en el front. `storage` de Chess también está fuera de alcance.
 - **Velocidad**: las listas viajan sin imágenes; cada foto se comprime en el celular, se baja una sola vez y las que siguen se precargan. No se persisten en localStorage (`PESADAS`).
-- **Carrusel** (`components/Funciones.tsx`): 10 escenas con `transform`/`opacity` que se mueven solo a la vista. SQL en `db/viaje-historias.sql`.
+- **Carrusel** (`components/Funciones.tsx`): 10 escenas con `transform`/`opacity` que se mueven solo a la vista. La última es **la peli del viaje**: un corto de unos 10 minutos que se edita a la vuelta, fuera de la app, con lo que cada uno subió a su carpeta de Drive (§10: originales sin comprimir). «Tu viaje en números» sigue apareciendo el último día (§15). SQL en `db/viaje-historias.sql`.
 
 ## 22. Instalar la app y avisos push
 
@@ -300,17 +300,47 @@ Los nombres de los botones salen de la ayuda de Apple («Convertir un sitio web 
 
 ## 23. Premios que se pagan con los gastos
 
-**Pedido.** Que ganar tenga premio de verdad: Uber, caipi o cena gratis, descontado de un gasto grupal o de la próxima compra, que paga el resto.
+**Pedido.** Que ganar tenga premio de verdad: Uber, caipi o cena gratis. No se usan al cargar un gasto: se descuentan en la cuenta final.
 
 **Cómo funciona** (`components/Premios.tsx`, `lib/premios.ts`, tarjeta en Equipos → Juegos):
-- **Para la próxima compra**: el premio queda «sin usar» y aparece al cargar un gasto. Al tocarlo, el ganador sale de la división y lo cubre el resto.
-- **Algo ya cargado**: se elige el gasto y se descuenta en el momento. Antes de confirmar se ve cuánto se ahorra y cuánto le suma a cada uno.
-- **Al primero del viaje** (`trip.prize`): lo elige el grupo desde la app. El último día aparece «Dárselo a …»; con empate, uno por ganador.
-- Las ideas muestran cuánto viene costando la parte de uno, según los gastos con ese nombre.
+- Un premio es una persona, un título y **cuánto vale en reales**. El valor se puede cambiar hasta el cierre.
+- Las ideas y los gastos ya cargados completan el valor solos: «Uber gratis» propone lo que viene costando la parte de uno.
+- En la cuenta, al que gana se le resta ese valor y lo cubren los otros 11 en partes iguales. El total del viaje no cambia.
+- **Al primero del viaje** (`trip.prize`): lo elige el grupo desde la app. El último día aparece «Dárselo a …»; con empate, uno por ganador. Hay que darlo antes del cierre.
 
 **Decisiones**
-- El saldo no sabe de premios: el ganador queda afuera de `expenses.split`. `balances.ts` no cambió, así que un celular con la versión vieja calcula lo mismo.
-- El premio no guarda si se usó: lo dice `expenses.premios`. Borrar o deshacer el gasto lo devuelve solo.
-- Como todo lo demás, cualquiera puede dar un premio y queda a la vista. Los sin usar los borra quien los dio.
+- La primera versión sacaba al ganador de la división de un gasto. Se descartó: obligaba a acordarse al cargar. `expenses.premios` quedó en la base, forzado a vacío, para que un celular con la versión vieja no lo descuente dos veces.
+- Un premio sin valor (dado con la versión vieja) no descuenta nada, y se avisa.
 
-SQL en `db/viaje-premios.sql`.
+SQL en `db/viaje-premios.sql` y `db/viaje-cierre.sql`.
+
+## 24. Las cuentas y su cierre
+
+**Pedido.** Lo mismo que Tricount: durante el viaje cada uno carga lo que paga; al final se compara lo que pagó con lo que le toca, y se transfiere la diferencia, en pesos.
+
+```
+le toca = su parte de cada gasto en el que entra − sus premios + su parte de los premios de los demás
+saldo   = lo que pagó − lo que le toca
+```
+
+**Estados**
+
+```
+abiertas ──(11/1, sola)──▶ cerradas ──«Falta un gasto»──▶ reabiertas ──«Cerrar las cuentas»──▶ cerradas
+```
+
+- **Abiertas.** Pesos estimados con la cotización del día. «Cuentas de todos» muestra a cada uno y cómo quedaría si cerrara hoy.
+- **Cerradas.** Desde `trip.gastos_cierran` (2027-01-11), el primero que abre la app con señal dispara `viaje.cerrar_gastos`. La base calcula, congela la cotización y guarda las transferencias en `viaje.pagos`. Desde ahí no se pueden cambiar gastos ni premios: lo frena un disparador, no la pantalla.
+- **Reabiertas.** Lo pendiente se descarta y lo ya pagado se descuenta peso por peso. No se vuelve a cerrar sola. Si alguien ya pagó, la cotización no cambia.
+
+**Exactitud**
+- Se calcula en 1/27720 de centavo (divisible por todos los números del 1 al 12): ninguna división tiene resto y se redondea una sola vez, al final. Los pesos son enteros y siempre suman 0.
+- Una sola cotización para todos, la del cierre. Los gastos cargados en pesos siguen con la del día en que se cargaron.
+- La cuenta está escrita dos veces, en `lib/balances.ts` y en `viaje.saldos_ars`. Se compararon 400 viajes al azar (800 cierres, 10.908 gastos, con premios, pesos, borrados, reaperturas y pagos previos): 0 diferencias. Además hay un test con 1.000 viajes contra una tercera cuenta en decimales.
+
+**Pagos y comprobante**
+- Marca el que paga o el que cobra. El comprobante es opcional (se puede pagar en efectivo).
+- La foto está en `viaje.comprobantes`, sin permiso de lectura: se pide con `viaje.comprobante(pago, quién)`, que responde solo para quien paga o quien cobra. **Sin login eso evita la curiosidad, no a alguien que se haga pasar por otro**; por eso la app pide tapar el CBU y el DNI. Después del viaje conviene borrar esa tabla.
+- Avisos: al cerrar, a cada uno que debe; al marcar un pago, al otro.
+
+SQL en `db/viaje-cierre.sql`.

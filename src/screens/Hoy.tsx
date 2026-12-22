@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, ExternalLink, Plus, Sparkles, Star } from "lucide-react";
+import { ArrowRight, ChevronRight, ExternalLink, Plus, Sparkles, Star } from "lucide-react";
 import { ClimaCard } from "../components/Clima";
 import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
@@ -9,12 +9,11 @@ import Instalar from "../components/Instalar";
 import Cotizador from "../components/Cotizador";
 import Dicionario from "../components/Dicionario";
 import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
-import { storeRate, useDays, useExpenses, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
-import { MEMBER_IDS, team } from "../data/roster";
-import { balances } from "../lib/balances";
+import { storeRate, useCuentas, useDays, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
+import { team } from "../data/roster";
 import { addDays, cap, currentBlock, long, short, todayISO } from "../lib/days";
 import { dayOfBlock, durationLabel, jurors, pendingVote, PERIOD, sortPlans, votersOf } from "../lib/derive";
-import { ars, brl } from "../lib/money";
+import { brl, pesos } from "../lib/money";
 import { useApp } from "../state";
 import type { Meal } from "../data/types";
 
@@ -23,11 +22,11 @@ export default function Hoy() {
   const trip = useTrip();
   const days = useDays();
   const plans = usePlans();
-  const expenses = useExpenses();
+  const cuentas = useCuentas();
   const meals = useMeals();
   const status = useVoteStatus();
   const folder = useFolders().data?.[me ?? ""];
-  const { arsPerBrl, live } = useRate();
+  const { live } = useRate();
   const today = todayISO();
   const [view, setView] = useState<"main" | "retos" | "wrapped">("main");
 
@@ -45,7 +44,10 @@ export default function Hoy() {
   const kicker = inTrip && day ? `${long(today)} · Día ${block}` : left ? `Faltan ${left} días` : long(today);
 
   const todays = sortPlans((plans.data ?? []).filter((p) => p.block === block));
-  const myBalance = me ? balances(expenses.data ?? [], MEMBER_IDS)[me] ?? 0 : 0;
+  // En pesos, que es como se devuelve. Sin cotización guardada, en reales.
+  const enArs = me ? cuentas.pesos?.[me] : undefined;
+  const saldo = enArs ?? (me ? cuentas.filas[me]?.saldo : 0) ?? 0;
+  const cierraManana = !cuentas.cerrado && !!cuentas.cierran && addDays(today, 1) === cuentas.cierran;
   const cook = (meals.data ?? []).filter((m) => m.day === (inTrip ? today : day));
   const vote = me ? pendingVote(meals.data ?? [], status.data ?? [], me, today) : null;
   const loading = !days.data && days.isPending;
@@ -97,14 +99,21 @@ export default function Hoy() {
 
             <div className="row" style={{ gap: 10, alignItems: "stretch" }}>
               <button className="card" style={{ flex: 1, gap: 2 }} onClick={() => go("gastos")}>
-                <span className="label">{myBalance > 0 ? "Te deben" : myBalance < 0 ? "Debés" : "Al día"}</span>
-                <span className="hd" style={{ fontSize: 21, whiteSpace: "nowrap" }}><Num value={Math.abs(myBalance)} format={(n) => brl(Math.round(n))} /></span>
-                {arsPerBrl && myBalance !== 0 && <span className="mut" style={{ fontSize: 12 }}>≈ {ars(Math.abs(myBalance) * arsPerBrl)}</span>}
+                <span className="label">{saldo > 0 ? (cuentas.cerrado ? "Te falta cobrar" : "Te deben") : saldo < 0 ? (cuentas.cerrado ? "Te falta pagar" : "Debés") : "Al día"}</span>
+                <span className="hd" style={{ fontSize: 21, whiteSpace: "nowrap" }}><Num value={Math.abs(saldo)} format={(n) => (enArs != null ? pesos : brl)(Math.round(n))} /></span>
+                {cierraManana ? <span style={{ fontSize: 12, fontWeight: 700 }}>Mañana cierran las cuentas</span> : me && !cuentas.cerrado && <span className="mut" style={{ fontSize: 12 }}>Gastaste {brl(cuentas.filas[me]?.toca ?? 0)}</span>}
               </button>
-              <button className="btn" onClick={() => go("gastos", "new")} style={{ flex: 1, height: "auto", flexDirection: "column", gap: 4, borderRadius: 22 }}>
-                <Plus size={30} strokeWidth={2.5} aria-hidden="true" style={{ width: 30, height: 30 }} />
-                Gasto
-              </button>
+              {cuentas.cerrado ? (
+                <button className="btn" onClick={() => go("gastos")} style={{ flex: 1, height: "auto", flexDirection: "column", gap: 4, borderRadius: 22 }}>
+                  <ArrowRight size={30} strokeWidth={2.5} aria-hidden="true" style={{ width: 30, height: 30 }} />
+                  Ver pagos
+                </button>
+              ) : (
+                <button className="btn" onClick={() => go("gastos", "new")} style={{ flex: 1, height: "auto", flexDirection: "column", gap: 4, borderRadius: 22 }}>
+                  <Plus size={30} strokeWidth={2.5} aria-hidden="true" style={{ width: 30, height: 30 }} />
+                  Gasto
+                </button>
+              )}
             </div>
 
             <CookCard meals={cook} onOpen={() => go("comida")} />
@@ -114,7 +123,7 @@ export default function Hoy() {
                 <BrandTile brand="drive" />
                 <div style={{ flex: 1 }}>
                   <div style={{ fontWeight: 700 }}>Álbum del viaje en alta</div>
-                  <div className="mut" style={{ fontSize: 13 }}>Fotos y videos sin comprimir, en Google Drive. La foto del desafío se sube acá en la app.</div>
+                  <div className="mut" style={{ fontSize: 13 }}>Sin comprimir, en Google Drive. Con lo que suban todos armamos la peli del viaje.</div>
                 </div>
                 <ExternalLink size={20} aria-hidden="true" />
               </a>
