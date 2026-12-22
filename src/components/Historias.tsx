@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpFromLine, Camera, Download, Plus, Reply, Send, Trash2, X } from "lucide-react";
-import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria } from "../data/hooks";
+import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria, useTrip } from "../data/hooks";
 import { nameOf } from "../data/roster";
 import type { Historia } from "../data/types";
 import { useAtras } from "../lib/atras";
 import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
-import { hace } from "../lib/days";
+import { hace, todayISO } from "../lib/days";
+import { historiasDesde, isPrevia, startMs } from "../lib/previa";
 import { estiloDe, arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Estilo, type Pos, type Tam } from "../lib/historias";
 import { haptic } from "../lib/motion";
 import { compress } from "../lib/photo";
@@ -17,6 +18,31 @@ import { Face, MemberChip, uid } from "./ui";
 import { Capa } from "./Visor";
 
 const DURA = 6000;
+/** ¿Ya pasó ese momento? Cambia solo, sin recargar. */
+function useYa(ms: number | null) {
+  const [, tic] = useState(0);
+  useEffect(() => {
+    const falta = ms == null ? 0 : ms - Date.now();
+    if (falta <= 0) return;
+    // De a una hora como mucho: el celular dormido atrasa los relojes largos.
+    const t = setInterval(() => tic((n) => n + 1), Math.min(falta + 50, 3_600_000));
+    const v = () => !document.hidden && tic((n) => n + 1);
+    document.addEventListener("visibilitychange", v);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", v);
+    };
+  });
+  return ms != null && Date.now() >= ms;
+}
+
+/** Las historias aparecen solas 24 h antes del vuelo (la base rechaza las de antes) y quedan. */
+export function useHistoriasAbiertas() {
+  const t = useTrip().data;
+  const ya = useYa(t ? historiasDesde(t.departs_at ? Date.parse(t.departs_at) : startMs(t.start_date)) : null);
+  return ya || !isPrevia(todayISO(), t?.start_date);
+}
+
 /** Historia por publicar; `de` es la que se responde. */
 type Nueva = { de?: Historia };
 

@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Marca } from "./Marca";
 import { Yo } from "./ui";
-import { Previsualizar, enPrueba } from "./Prueba";
 import { countdown, lectura } from "../lib/previa";
+import { useApp } from "../state";
 import cel from "../assets/floripa-cel.webp";
 import pc from "../assets/floripa-pc.webp";
 
 /** Portada de la previa: la foto de Floripa a sangre y, encima, cuánto falta. */
 export default function Portada({ target, flight }: { target: number; flight: boolean }) {
+  const { entrar } = useApp();
   return (
     <header className="hero">
       <picture>
@@ -23,7 +25,10 @@ export default function Portada({ target, flight }: { target: number; flight: bo
       <Cuenta target={target} />
       <div className="hero-pie">
         {flight && <p>Despegamos el domingo 3 a las 5:29</p>}
-        {!enPrueba() && <Previsualizar />}
+        <button className="btn ver-app" onClick={entrar} type="button">
+          Entrar a la app
+          <ArrowRight aria-hidden="true" />
+        </button>
       </div>
       <svg className="hero-ola" viewBox="0 0 1440 64" preserveAspectRatio="none" aria-hidden="true">
         <path d="M0 40C240 4 420 4 720 34s520 26 720-10v40H0z" />

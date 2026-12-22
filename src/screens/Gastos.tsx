@@ -2,11 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Calendar, ChevronDown, Lock, Plus, RefreshCw, Trash2, Wallet, WifiOff } from "lucide-react";
 import { Empty, ErrorState, Face, Header, MemberChip, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
 import { Pagos, TusCuentas } from "../components/Cierre";
-import { errorText, useCuentas, useDeleteExpense, useExpenses, useRate, useSaveExpense } from "../data/hooks";
+import { errorText, useCuentas, useDeleteExpense, useExpenses, useRate, useSaveExpense, useTrip } from "../data/hooks";
 import { MEMBERS, MEMBER_IDS, TEAMS, membersOf, nameOf, teamCls, teamOf } from "../data/roster";
 import type { Expense } from "../data/types";
 import { parte, toBrlCents } from "../lib/balances";
 import { cap, long, short, todayISO } from "../lib/days";
+import { DEFAULT_START, isPrevia } from "../lib/previa";
 import { ars, brl, centsToInput, parseAmount, pesos, rateLabel } from "../lib/money";
 import { useApp } from "../state";
 
@@ -19,11 +20,14 @@ export default function Gastos() {
   const { cerrado, reabierto, pagos } = useCuentas();
   const [open, setOpen] = useState<Open>(null);
   const today = todayISO();
+  // Los gastos se cargan desde el primer día (la base también lo exige: db/viaje-gastos-desde.sql).
+  const start = useTrip().data?.start_date || DEFAULT_START;
+  const previa = isPrevia(today, start);
 
   useEffect(() => {
-    if (intent === "new" && !cerrado) setOpen({ t: "form" });
+    if (intent === "new" && !cerrado && !previa) setOpen({ t: "form" });
     if (intent) clearIntent();
-  }, [intent, clearIntent, cerrado]);
+  }, [intent, clearIntent, cerrado, previa]);
 
   const list = useMemo(() => q.data ?? [], [q.data]);
   const groups = useMemo(() => {
@@ -45,6 +49,10 @@ export default function Gastos() {
   let content;
   if (!q.data && q.isPending) content = <Skeleton blocks={[170, 24, 130, 24, 130]} />;
   else if (!q.data && q.isError) content = <ErrorState retry={() => q.refetch()} />;
+  else if (previa && !list.length)
+    content = (
+      <Empty icon={Lock} title={`Se abren el ${long(start).toLowerCase()}`} action={<span className="mut">Ahí van a poder cargar lo que paga cada uno.</span>} />
+    );
   else if (!list.length && !cerrado && !reabierto && !pagos.length)
     content = (
       <Empty
@@ -74,7 +82,7 @@ export default function Gastos() {
             <div className="label">{day === today ? `Hoy · ${short(day)}` : cap(short(day))}</div>
             <div className="card" style={{ padding: "2px 14px", gap: 0 }}>
               {items.map((e) => (
-                <ExpenseRow key={e.id} e={e} onOpen={() => setOpen({ t: cerrado ? "ver" : "form", e })} />
+                <ExpenseRow key={e.id} e={e} onOpen={() => setOpen({ t: cerrado || previa ? "ver" : "form", e })} />
               ))}
             </div>
           </section>
@@ -89,7 +97,7 @@ export default function Gastos() {
         {!online && <OfflineBadge at={q.dataUpdatedAt} />}
         {content}
       </main>
-      {!cerrado && (list.length > 0 || reabierto || pagos.length > 0) && (
+      {!cerrado && !previa && (list.length > 0 || reabierto || pagos.length > 0) && (
         <button className="fab" aria-label="Agregar gasto" onClick={() => setOpen({ t: "form" })}>
           <Plus aria-hidden="true" />
         </button>

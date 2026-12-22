@@ -8,6 +8,7 @@ import type { Kind, TeamId } from "../data/types";
 import { ghostExit, useCountUp } from "../lib/motion";
 import { BRANDS, type Brand } from "../data/brands";
 import { useApp } from "../state";
+import { useAtras } from "../lib/atras";
 
 /** Tu cara: tocarla es cambiar de persona. */
 export function Yo() {
@@ -87,7 +88,14 @@ export function KindIcon({ kind }: { kind: Kind }) {
 }
 
 /** Hoja inferior. Cierra con el fondo, con Escape o con el botón de volver del celular no (a propósito: no se pierde un formulario por error). */
+/** Capa que se cierra con el «atrás» del celular, para lo que se muestra según una condición. */
+export function Atras({ close }: { close: () => void }) {
+  useAtras(close);
+  return null;
+}
+
 export function Sheet({ label, onClose, children, as = "div", onSubmit }: { label: string; onClose: () => void; children: ReactNode; as?: "div" | "form"; onSubmit?: () => void }) {
+  useAtras(onClose);
   const ref = useRef<HTMLElement>(null);
   const dim = useRef<HTMLButtonElement>(null);
   // Cualquier forma de cerrar (fondo, Escape, guardar) deja una salida de 240 ms que baja acelerando.

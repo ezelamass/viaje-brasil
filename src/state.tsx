@@ -17,6 +17,10 @@ type Ctx = {
   showToast: (text: string, undo?: () => void) => void;
   hideToast: () => void;
   online: boolean;
+  /** Antes del viaje: ¿pasó de la portada a la app? */
+  dentro: boolean;
+  entrar: () => void;
+  salir: () => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -28,6 +32,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [intent, setIntent] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
+  const [dentro, setDentro] = useState(false);
   const timer = useRef<number>();
 
   useEffect(() => {
@@ -52,6 +57,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setIntent(i ?? null);
   }, []);
 
+  const entrar = useCallback(() => setDentro(true), []);
+  const salir = useCallback(() => setDentro(false), []);
+
   const showToast = useCallback((text: string, undo?: () => void) => {
     window.clearTimeout(timer.current);
     haptic();
@@ -66,7 +74,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AppCtx.Provider value={{ me, setMe, tab, go, intent, clearIntent: () => setIntent(null), toast, showToast, hideToast, online }}>
+    <AppCtx.Provider value={{ me, setMe, tab, go, intent, clearIntent: () => setIntent(null), toast, showToast, hideToast, online, dentro, entrar, salir }}>
       {children}
     </AppCtx.Provider>
   );

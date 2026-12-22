@@ -240,14 +240,16 @@ Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin til
 - Datos: WikDict (Wiktionary), CC BY-SA 3.0, con la atribución en la tarjeta. ~25 mil entradas ES→PT y ~19 mil PT→ES; se regeneran con `scripts/dicionario.py`.
 - Se carga recién al tocar la tarjeta (chunk de 1,2 MB, 400 KB gzip) y entra en el precache del service worker: anda sin señal.
 
-## 18. Vista previa y modo prueba
+## 18. La app antes del viaje y modo prueba
 
-Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app** (en la portada) muestra las cinco pantallas como si fuera el primer día (`?hoy=2027-01-03&vista=1`), solo para mirar:
+Antes del 3 de enero la app abre en la portada. **Entrar a la app** (pregunta quién sos la primera vez) lleva a las cinco pestañas, con la fecha real y guardando de verdad: planes, comidas, compras, equipos y juegos se usan desde ya. Tocar un aviso también entra. Se vuelve a la portada con la tarjeta amarilla de Hoy o con el «atrás» del celular.
 
-- La barra amarilla es lo único que se toca: ‹ › pasa de pantalla y ✕ vuelve a la previa. Adentro se puede deslizar, pero ningún botón, link ni campo responde; al tocar aparece «Por ahora es solo para mirar».
-- No pregunta quién sos. Desaparece sola el 3 de enero.
+Dos cosas esperan, y la base también las exige:
 
-**Modo prueba** (sin botón, solo con la URL `?hoy=2027-01-05`): la app se usa entera en la fecha elegida, con ‹ › para mover el día (hasta el día después, para ver el Wrapped). Ninguno de los dos guarda nada (§19).
+- **Gastos**: desde el primer día del viaje, 00:00 de Brasil (`db/viaje-gastos-desde.sql`).
+- **Historias**: 24 h antes del vuelo (`db/viaje-historias-desde.sql`).
+
+**Modo prueba** (sin botón, solo con la URL `?hoy=2027-01-05`): la app se usa entera en la fecha elegida, con ‹ › para mover el día (hasta el día después, para ver el Wrapped). No guarda nada (§19).
 
 ## 19. Ajustes de diciembre (PR #5)
 
