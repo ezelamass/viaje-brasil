@@ -126,6 +126,11 @@ textarea.field{height:auto;min-height:72px;padding:12px 14px;font-size:15px;resi
 .cot{background:var(--acc);color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);position:relative;overflow:hidden}
 .cot input{width:100%;height:54px;border-radius:14px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:800 22px var(--hfont);padding:0 12px 0 48px}
 .cot .rate{font:800 15px var(--hfont)}
+.cot-ref{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:44px;margin:-10px -4px -10px 0;padding:0 4px;background:none;border:0;color:inherit;font:700 13px Inter,sans-serif;cursor:pointer}
+.cot-ref svg{transition:transform .2s}
+.cot-ref[aria-expanded=true] svg{transform:rotate(180deg)}
+.cot-refs{list-style:none;margin:0;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.3);display:flex;flex-direction:column;gap:8px;font-size:15px}
+.cot-refs li{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
 
 /* Pestañas de días */
 .tabs{display:flex;gap:7px;overflow-x:auto;margin:0 -18px;padding:2px 18px 6px;scrollbar-width:none}

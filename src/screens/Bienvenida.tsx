@@ -46,7 +46,7 @@ const SLIDES: Slide[] = [
   {
     tone: "azul",
     kicker: "Todo en un lugar",
-    title: "El viaje, sin el grupo de WhatsApp",
+    title: "Chiches para organizar el viaje",
     body: "Qué hacemos cada día, quién pagó qué, a quién le toca cocinar y si pinta playa.",
     art: (
       <div className="feats">
