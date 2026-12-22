@@ -3,7 +3,7 @@ import { cuentas, enPesos, parte, redondear, settle, toBrlCents, type ExpenseLik
 
 const ALL = ["luli", "mica", "moli", "juan", "benito", "fausti", "sofi", "eze", "cande", "tade", "asconita", "luan"];
 const sum = (b: Record<string, number>) => Object.values(b).reduce((a, v) => a + v, 0);
-const ex = (payer: string, split: string[], amount: number, deleted_at: string | null = null): ExpenseLike => ({ payer, split, amount_brl_cents: amount, deleted_at });
+const ex = (payer: string, split: string[], amount: number, deleted_at: string | null = null): ExpenseLike => ({ payer, split, amount_brl_cents: amount, ars_per_brl: 300, deleted_at });
 const saldos = (g: ExpenseLike[], p: PremioLike[] = []) => Object.fromEntries(Object.entries(cuentas(g, p, ALL).filas).map(([id, f]) => [id, f.saldo]));
 
 describe("saldos (casos de la sección 10 del brief)", () => {
@@ -97,8 +97,24 @@ describe("premios al cierre", () => {
 });
 
 describe("pesos", () => {
-  it("convierte los saldos con una sola cotización y sigue sumando 0", () => {
-    const p = enPesos(cuentas([ex("eze", ALL, 12000)], [], ALL).exacto, 306.78);
+  it("cada gasto va con la cotización del día que se cargó, aunque después cambie", () => {
+    const g = [{ ...ex("eze", ["eze", "juan"], 10000), ars_per_brl: 300 }, { ...ex("eze", ["eze", "juan"], 10000), ars_per_brl: 330 }];
+    expect(enPesos(cuentas(g, [], ALL, 999).exacto!)).toMatchObject({ eze: 31500, juan: -31500 }); // 50 × 300 + 50 × 330
+  });
+  it("lo que se pagó en pesos se devuelve en esos mismos pesos, sin pasar por el real", () => {
+    const g = { ...ex("eze", ["eze", "juan"], toBrlCents(6000000, "ARS", 306.78)), currency: "ARS" as const, amount_cents: 6000000, ars_per_brl: 306.78 };
+    expect(enPesos(cuentas([g], [], ALL).exacto!).juan).toBe(-30000);
+  });
+  it("el premio también queda con la cotización del día que se dio", () => {
+    expect(enPesos(cuentas([], [{ member: "eze", amount_brl_cents: 1100, ars_per_brl: 310 }], ALL, 999).exacto!)).toMatchObject({ eze: 3410, luli: -310 });
+  });
+  it("sin cotización usa la de respaldo, y si no hay ninguna no inventa pesos", () => {
+    const g = [{ ...ex("eze", ["juan"], 10000), ars_per_brl: null }];
+    expect(enPesos(cuentas(g, [], ALL, 305).exacto!).juan).toBe(-30500);
+    expect(cuentas(g, [], ALL).exacto).toBeNull();
+  });
+  it("redondea una sola vez y sigue sumando 0", () => {
+    const p = enPesos(cuentas([{ ...ex("eze", ALL, 12000), ars_per_brl: 306.78 }], [], ALL).exacto!);
     expect(p.eze).toBe(33746); // R$ 110 × 306,78 = 33.745,80
     expect(p.luli).toBeGreaterThanOrEqual(-3068);
     expect(p.luli).toBeLessThanOrEqual(-3067);
@@ -106,11 +122,11 @@ describe("pesos", () => {
   });
   it("lo ya pagado se descuenta peso por peso", () => {
     const { exacto } = cuentas([ex("eze", ["eze", "juan"], 10000)], [], ALL);
-    expect(enPesos(exacto, 300).juan).toBe(-15000);
-    expect(enPesos(exacto, 300, [{ de: "juan", para: "eze", ars: 15000 }])).toMatchObject({ juan: 0, eze: 0 });
+    expect(enPesos(exacto!).juan).toBe(-15000);
+    expect(enPesos(exacto!, [{ de: "juan", para: "eze", ars: 15000 }])).toMatchObject({ juan: 0, eze: 0 });
     // Si después de pagar aparece otro gasto, solo se debe la diferencia.
-    const mas = cuentas([ex("eze", ["eze", "juan"], 10000), ex("eze", ["juan"], 1000)], [], ALL).exacto;
-    expect(settle(enPesos(mas, 300, [{ de: "juan", para: "eze", ars: 15000 }]))).toEqual([{ from: "juan", to: "eze", amount: 3000 }]);
+    const mas = cuentas([ex("eze", ["eze", "juan"], 10000), ex("eze", ["juan"], 1000)], [], ALL).exacto!;
+    expect(settle(enPesos(mas, [{ de: "juan", para: "eze", ars: 15000 }]))).toEqual([{ from: "juan", to: "eze", amount: 3000 }]);
   });
   it("redondear reparte el sobrante sin cambiar la suma", () => {
     expect(redondear({ a: -10n, b: 5n, c: 5n }, 3n)).toEqual({ a: -3, b: 2, c: 1 });
@@ -135,16 +151,21 @@ describe("viajes al azar", () => {
   const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
   const algunos = (n: number) => ALL.map((x) => [rnd(), x] as const).sort((a, b) => a[0] - b[0]).slice(0, n).map((x) => x[1]);
   const viaje = () => ({
-    g: Array.from({ length: ri(0, 80) }, () => ex(algunos(1)[0], algunos(rnd() < 0.5 ? 12 : ri(1, 12)), ri(1, 90000), rnd() < 0.05 ? "x" : null)),
-    p: Array.from({ length: ri(0, 8) }, () => ({ member: algunos(1)[0], amount_brl_cents: ri(1, 9000) })),
-    cot: ri(20000, 45000) / 100,
+    g: Array.from({ length: ri(0, 80) }, () => ex(algunos(1)[0], algunos(rnd() < 0.5 ? 12 : ri(1, 12)), ri(1, 90000), rnd() < 0.05 ? "x" : null)).map((e) => {
+      const ars_per_brl = ri(200000, 450000) / 1000;
+      if (rnd() > 0.15) return { ...e, ars_per_brl };
+      const amount_cents = ri(100000, 30000000);
+      return { ...e, ars_per_brl, currency: "ARS" as const, amount_cents, amount_brl_cents: toBrlCents(amount_cents, "ARS", ars_per_brl) };
+    }),
+    p: Array.from({ length: ri(0, 8) }, () => ({ member: algunos(1)[0], amount_brl_cents: ri(1, 9000), ars_per_brl: ri(200000, 450000) / 1000 })),
   });
 
   it("todo cierra en cero y nadie paga ni un centavo de más", () => {
     for (let i = 0; i < 1000; i++) {
-      const { g, p, cot } = viaje();
+      const { g, p } = viaje();
       const c = cuentas(g, p, ALL);
-      const pesos = enPesos(c.exacto, cot);
+      const pesos = enPesos(c.exacto!);
+      const vale = (x: ExpenseLike) => (x.currency === "ARS" ? x.amount_cents! / 100 : (x.amount_brl_cents * x.ars_per_brl!) / 100);
       for (const id of ALL) {
         const vivos = g.filter((x) => !x.deleted_at);
         const pago = vivos.filter((x) => x.payer === id).reduce((a, x) => a + x.amount_brl_cents, 0);
@@ -154,7 +175,10 @@ describe("viajes al azar", () => {
         expect(c.filas[id].pago).toBe(pago);
         expect(Math.abs(c.filas[id].toca - toca)).toBeLessThan(1);
         expect(c.filas[id].saldo).toBe(c.filas[id].pago - c.filas[id].toca);
-        expect(Math.abs(pesos[id] - ((pago - toca) * cot) / 100)).toBeLessThan(1.001);
+        const enArs =
+          vivos.reduce((a, x) => a + (x.payer === id ? vale(x) : 0) - (x.split.includes(id) ? vale(x) / x.split.length : 0), 0) +
+          p.reduce((a, x) => a + ((x.member === id ? 1 : -1 / 11) * x.amount_brl_cents * x.ars_per_brl) / 100, 0);
+        expect(Math.abs(pesos[id] - enArs)).toBeLessThan(1.001);
       }
       expect(Object.values(c.filas).reduce((a, f) => a + f.toca, 0)).toBe(c.total);
       expect(Object.values(c.filas).reduce((a, f) => a + f.pago, 0)).toBe(c.total);
@@ -176,9 +200,9 @@ describe("viajes al azar", () => {
 
   it("no depende del orden en que se cargaron los gastos", () => {
     for (let i = 0; i < 100; i++) {
-      const { g, p, cot } = viaje();
-      const a = settle(enPesos(cuentas(g, p, ALL).exacto, cot));
-      const b = settle(enPesos(cuentas([...g].reverse(), [...p].reverse(), [...ALL].reverse()).exacto, cot));
+      const { g, p } = viaje();
+      const a = settle(enPesos(cuentas(g, p, ALL).exacto!));
+      const b = settle(enPesos(cuentas([...g].reverse(), [...p].reverse(), [...ALL].reverse()).exacto!));
       expect(b).toEqual(a);
     }
   });

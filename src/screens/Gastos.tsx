@@ -7,7 +7,7 @@ import { MEMBERS, MEMBER_IDS, TEAMS, membersOf, nameOf, teamCls, teamOf } from "
 import type { Expense } from "../data/types";
 import { parte, toBrlCents } from "../lib/balances";
 import { cap, long, short, todayISO } from "../lib/days";
-import { ars, brl, centsToInput, parseAmount, rateLabel } from "../lib/money";
+import { ars, brl, centsToInput, parseAmount, pesos, rateLabel } from "../lib/money";
 import { useApp } from "../state";
 
 type Open = { t: "form"; e?: Expense } | { t: "ver"; e: Expense } | null;
@@ -136,7 +136,8 @@ function Detalle({ e, onClose }: { e: Expense; onClose: () => void }) {
       </div>
       <div>
         Pagó <b>{nameOf(e.payer)}</b>: <b>{brl(e.amount_brl_cents)}</b>
-        {e.currency === "ARS" && ` (${ars(e.amount_cents)} a ${rateLabel(e.ars_per_brl!)})`}
+        {e.currency === "ARS" && ` (${ars(e.amount_cents)})`}
+        {e.ars_per_brl && <div className="mut" style={{ fontSize: 13 }}>1 R$ = {rateLabel(e.ars_per_brl)} cuando se cargó</div>}
       </div>
       <div className="label">{entre.length === 1 ? `Para ${nameOf(entre[0])}` : `Entre ${entre.length}, ${brl(Math.round(e.amount_brl_cents / entre.length))} cada uno`}</div>
       <div className="row wrap" style={{ gap: 6 }}>{entre.map((id) => <span key={id} className="pill">{nameOf(id)}</span>)}</div>
@@ -165,8 +166,8 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
   const [err, setErr] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
 
-  // Un gasto editado conserva la cotización con la que se creó.
-  const rate = e?.currency === "ARS" ? e.ars_per_brl : arsPerBrl;
+  // Queda fija la cotización del momento en que se carga: editarlo después no la cambia.
+  const rate = e?.ars_per_brl ?? arsPerBrl;
   const cents = parseAmount(raw);
   const brlCents = cents && (cur === "BRL" || rate) ? toBrlCents(cents, cur, rate ?? null) : null;
   const each = brlCents && split.length ? brlCents / split.length : 0;
@@ -187,7 +188,7 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
         title: title.trim().slice(0, 80),
         amount_cents: cents,
         currency: cur,
-        ars_per_brl: cur === "ARS" ? rate! : null,
+        ars_per_brl: rate ?? null,
         amount_brl_cents: brlCents!,
         payer,
         split: [...new Set(split)],
@@ -263,9 +264,9 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
       )}
       <div className="row between" style={{ fontSize: 13, gap: 8 }}>
         {cur === "ARS" && brlCents ? (
-          <span className="pill" style={{ background: "var(--accs)" }}>= {brl(brlCents)} · 1 R$ = {rateLabel(rate!)}</span>
+          <span className="pill" style={{ background: "var(--accs)" }}>= {brl(brlCents)}</span>
         ) : (
-          <span className="mut">{transfer ? `Para ${nameOf(split[0])}` : `${split.length} ${split.length === 1 ? "persona" : "personas"}${each ? ` · ${brl(Math.round(each))} c/u` : ""}`}</span>
+          <span className="mut">{transfer ? `Para ${nameOf(split[0])}` : `${split.length} ${split.length === 1 ? "persona" : "personas"}${each ? ` · ${brl(Math.round(each))} c/u` : ""}${each && rate ? ` (${pesos((each * rate) / 100)})` : ""}`}</span>
         )}
         <label className="pill" style={{ height: 36, position: "relative" }}>
           <Calendar aria-hidden="true" />
@@ -273,6 +274,7 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
           <input type="date" aria-label="Fecha" value={day} onChange={(x) => x.target.value && setDay(x.target.value)} style={{ position: "absolute", inset: 0, opacity: 0, width: "100%" }} />
         </label>
       </div>
+      {!!rate && <div className="mut" style={{ fontSize: 12 }}>{e ? "Cotización de cuando se cargó" : "Queda fija la cotización de ahora"}: 1 R$ = {rateLabel(rate)}</div>}
       {e && e.created_by !== e.payer && <div className="mut" style={{ fontSize: 12 }}>Lo cargó {nameOf(e.created_by)}</div>}
       <div className="row" style={{ gap: 8 }}>
         <button className="btn" type="submit" style={{ flex: 1 }} disabled={save.isPending}>

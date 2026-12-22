@@ -5,6 +5,8 @@
 //   le toca  = su parte de cada gasto en el que entra (− sus premios + su parte de los premios de los demás)
 //   saldo    = lo que pagó − lo que le toca
 //
+// En pesos, cada gasto entra con la cotización del momento en que se cargó: el saldo no se mueve con el dólar.
+//
 // La misma cuenta está en la base (viaje.saldos_ars, db/viaje-cierre.sql), que es la que vale al cerrar.
 
 export type ExpenseLike = {
@@ -12,9 +14,14 @@ export type ExpenseLike = {
   payer: string;
   split: string[];
   amount_brl_cents: number;
+  /** Con «pesos», el monto original vale tal cual. Sin esto, es un gasto en reales. */
+  currency?: "BRL" | "ARS";
+  amount_cents?: number;
+  /** Cotización del momento en que se cargó: con esa se pasa a pesos, no con la de hoy. */
+  ars_per_brl?: number | null;
   deleted_at?: string | null;
 };
-export type PremioLike = { member: string; amount_brl_cents?: number | null; deleted_at?: string | null };
+export type PremioLike = { member: string; amount_brl_cents?: number | null; ars_per_brl?: number | null; deleted_at?: string | null };
 export type Fila = {
   /** Lo que puso de su bolsillo. */
   pago: number;
@@ -23,17 +30,26 @@ export type Fila = {
   /** pago − toca, más lo que se hayan devuelto durante el viaje. Positivo: le deben. */
   saldo: number;
 };
-export type Cuentas = { total: number; filas: Record<string, Fila>; exacto: Record<string, bigint> };
+export type Cuentas = { total: number; filas: Record<string, Fila>; /** Saldo en pesos sin redondear (ver enPesos). null si hay algo sin cotización. */ exacto: Record<string, bigint> | null };
 
 // 27720 es divisible por todos los números del 1 al 12: en esta unidad ninguna división tiene
 // resto, así que se redondea una sola vez, al final, y no un poco en cada gasto.
 const U = 27720n;
+// Las cotizaciones van con 4 decimales, como en la base.
+const cot4 = (r: number) => BigInt(Math.round(r * 10_000));
 
-export function cuentas(expenses: readonly ExpenseLike[], premios: readonly PremioLike[], ids: readonly string[]): Cuentas {
+export function cuentas(expenses: readonly ExpenseLike[], premios: readonly PremioLike[], ids: readonly string[], respaldo: number | null = null): Cuentas {
   const cero = () => Object.fromEntries(ids.map((id) => [id, 0n])) as Record<string, bigint>;
   const pago = cero();
   const neto = cero(); // pagó − le toca
   const devuelto = cero();
+  const enArs = cero(); // el saldo, en pesos: cada gasto a su cotización
+  let falta = false;
+  const cot = (r: number | null | undefined) => {
+    const v = r ?? respaldo;
+    if (!v) falta = true;
+    return cot4(v || 0);
+  };
   const mas = (r: Record<string, bigint>, id: string, v: bigint) => (r[id] = (r[id] ?? 0n) + v);
   let total = 0;
   for (const e of expenses) {
@@ -43,7 +59,12 @@ export function cuentas(expenses: readonly ExpenseLike[], premios: readonly Prem
     const u = BigInt(Number(e.amount_brl_cents)) * U;
     const a = e.kind === "transfer" ? devuelto : neto;
     mas(a, e.payer, u);
-    for (const id of entre) mas(a, id, -u / BigInt(entre.length));
+    const p = U * (e.currency === "ARS" ? BigInt(e.amount_cents!) * 10_000n : BigInt(Number(e.amount_brl_cents)) * cot(e.ars_per_brl));
+    mas(enArs, e.payer, p);
+    for (const id of entre) {
+      mas(a, id, -u / BigInt(entre.length));
+      mas(enArs, id, -p / BigInt(entre.length));
+    }
     if (e.kind !== "transfer") {
       mas(pago, e.payer, u);
       total += Number(e.amount_brl_cents);
@@ -54,17 +75,21 @@ export function cuentas(expenses: readonly ExpenseLike[], premios: readonly Prem
     if (p.deleted_at || !p.amount_brl_cents) continue;
     const u = BigInt(Number(p.amount_brl_cents)) * U;
     mas(neto, p.member, u);
-    for (const id of ids) if (id !== p.member) mas(neto, id, -u / BigInt(ids.length - 1));
+    const a = u * cot(p.ars_per_brl);
+    mas(enArs, p.member, a);
+    for (const id of ids) {
+      if (id === p.member) continue;
+      mas(neto, id, -u / BigInt(ids.length - 1));
+      mas(enArs, id, -a / BigInt(ids.length - 1));
+    }
   }
   const n = redondear(neto, U);
   const filas: Record<string, Fila> = {};
-  const exacto: Record<string, bigint> = {};
   for (const id of Object.keys(neto)) {
     const p = Number((pago[id] ?? 0n) / U);
     filas[id] = { pago: p, toca: p - n[id], saldo: n[id] + Number((devuelto[id] ?? 0n) / U) };
-    exacto[id] = neto[id] + (devuelto[id] ?? 0n);
   }
-  return { total, filas, exacto };
+  return { total, filas, exacto: falta ? null : enArs };
 }
 
 /** Redondea sin que la suma deje de dar 0: lo que sobra va a los que más cerca estaban del entero siguiente. */
@@ -78,10 +103,9 @@ export function redondear(v: Record<string, bigint>, den: bigint): Record<string
   return Object.fromEntries(r.map((x) => [x.id, Number(x.piso) + (faltan-- > 0n ? 1 : 0)]));
 }
 
-/** Saldos en pesos enteros con una sola cotización, descontando los pagos ya hechos. */
-export function enPesos(exacto: Record<string, bigint>, arsPerBrl: number, hechos: readonly { de: string; para: string; ars: number }[] = []): Record<string, number> {
-  const cot = BigInt(Math.round(arsPerBrl * 10_000));
-  const b = redondear(Object.fromEntries(Object.entries(exacto).map(([id, v]) => [id, v * cot])), U * 1_000_000n);
+/** Saldos en pesos enteros, descontando los pagos ya hechos. */
+export function enPesos(exacto: Record<string, bigint>, hechos: readonly { de: string; para: string; ars: number }[] = []): Record<string, number> {
+  const b = redondear(exacto, U * 1_000_000n);
   for (const p of hechos) {
     b[p.de] += p.ars;
     b[p.para] -= p.ars;

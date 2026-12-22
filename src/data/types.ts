@@ -3,7 +3,7 @@ export type Member = { id: string; name: string; team_id: TeamId };
 export type Team = { id: TeamId; name: string };
 export type Trip = { name: string; start_date: string | null; end_date: string | null; votes_reveal_at: string | null; ars_per_brl: number | null; chat_url: string | null; departs_at: string | null; prize: string | null } & Cierre;
 /** Cierre de los gastos. Todo opcional: falta en la caché vieja del celular. */
-export type Cierre = { gastos_cierran?: string; gastos_cerrados_at?: string | null; gastos_reabiertos_at?: string | null; gastos_ars_per_brl?: number | null };
+export type Cierre = { gastos_cierran?: string; gastos_cerrados_at?: string | null; gastos_reabiertos_at?: string | null };
 /** Una transferencia del cierre, en pesos enteros. */
 export type Pago = { id: string; de: string; para: string; ars: number; pagado_at: string | null; pagado_por: string | null; con_comprobante: boolean };
 export type Info = { id: number; sort: number; icon: string; title: string; body: string };
@@ -74,4 +74,5 @@ export type CasaFoto = { id: number; room: string; w: number; h: number };
 
 export type PlanFoto = { id: string; plan_id: string };
 /** Historia de 24 h. Sin foto solo si comparte otra (`reply_to`). La imagen se pide aparte. */
-export type Historia = { id: string; member: string; caption: string | null; reply_to: string | null; con_foto: boolean; created_at: string };
+/** `caption_x/y`: dónde va el texto, en fracciones de la foto (lib/historias.ts). Sin eso, abajo. */
+export type Historia = { id: string; member: string; caption: string | null; caption_x?: number | null; caption_y?: number | null; reply_to: string | null; con_foto: boolean; created_at: string };

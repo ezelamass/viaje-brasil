@@ -7,7 +7,7 @@ import type { Pago } from "../data/types";
 import { settle } from "../lib/balances";
 import { celebrate } from "../lib/confetti";
 import { long, todayISO } from "../lib/days";
-import { brl, pesos, rateLabel } from "../lib/money";
+import { brl, pesos } from "../lib/money";
 import { compress } from "../lib/photo";
 import { useApp } from "../state";
 import { MemberChip, Num, Sheet } from "./ui";
@@ -40,12 +40,7 @@ export function TusCuentas() {
         <span className="big" style={{ whiteSpace: "nowrap" }} aria-live="polite">
           {p != null ? <Num value={Math.abs(p)} format={(v) => pesos(Math.round(v))} /> : brl(Math.abs(yo.saldo))}
         </span>
-        {!c.cerrado && p != null && signo !== 0 && (
-          <span className="mut" style={{ fontSize: 13 }}>
-            {adelantos ? "Con lo ya pagado" : brl(Math.abs(yo.saldo))} · 1 R$ = {rateLabel(c.cotizacion!)}
-          </span>
-        )}
-        {c.cerrado && c.cotizacion && <span className="mut" style={{ fontSize: 13 }}>Cotización del cierre: 1 R$ = {rateLabel(c.cotizacion)}</span>}
+        {p != null && signo !== 0 && <span className="mut" style={{ fontSize: 13, textAlign: "center" }}>{adelantos && !c.cerrado ? "Con lo ya pagado. " : ""}Cada gasto, a la cotización de cuando se cargó</span>}
       </div>
       <div className="cta-3">
         <div>
@@ -119,13 +114,14 @@ function CuentasSheet({ onClose }: { onClose: () => void }) {
                 <td style={{ fontWeight: 800, color: f.saldo > 0 ? "var(--acc)" : f.saldo < 0 ? "var(--err-ink)" : undefined }}>
                   {f.saldo > 0 ? "+" : f.saldo < 0 ? "−" : ""}
                   {brl(Math.abs(f.saldo)).slice(3)}
+                  {c.pesos && <small>{pesos(Math.abs(c.pesos[id]))}</small>}
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <span className="mut" style={{ fontSize: 13 }}>En reales. «Le toca» es su parte de cada gasto en el que entra.</span>
+      <span className="mut" style={{ fontSize: 13 }}>{c.cerrado ? "Abajo, en pesos, lo que falta transferir." : "En reales y, abajo, en pesos: cada gasto a la cotización de cuando se cargó."} «Le toca» es su parte de cada gasto en el que entra.</span>
       {conValor.length > 0 && (
         <div className="col" style={{ gap: 0 }}>
           <div className="label">Premios, ya descontados</div>

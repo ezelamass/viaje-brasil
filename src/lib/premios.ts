@@ -8,6 +8,8 @@ export type Premio = {
   title: string;
   /** Cuánto vale. Falta en los que se dieron con la versión anterior: hasta que se le ponga, no descuenta. */
   amount_brl_cents?: number | null;
+  /** Cotización del momento en que se dio. */
+  ars_per_brl?: number | null;
   created_by: string;
   created_at: string;
   deleted_at: string | null;

@@ -23,7 +23,7 @@ export const K = {
   points: ["points"],
   voteStatus: ["voteStatus"],
   voteResults: ["voteResults"],
-  rate: ["rate"],
+  rate: ["cotizacion"],
   photos: ["photos", 2], // subir el número cuando cambian fotos: los celus las bajan de nuevo
   info: ["info"],
   wins: ["wins"],
@@ -84,8 +84,8 @@ export const useTrip = () =>
   useQuery({
     queryKey: K.trip,
     queryFn: async () => {
-      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url,departs_at,prize,gastos_cierran,gastos_cerrados_at,gastos_reabiertos_at,gastos_ars_per_brl").eq("id", 1).single());
-      return { ...t, ars_per_brl: num(t.ars_per_brl), gastos_ars_per_brl: num(t.gastos_ars_per_brl) };
+      const t = await unwrap<Trip>(db.from("trip").select("name,start_date,end_date,votes_reveal_at,ars_per_brl,chat_url,departs_at,prize,gastos_cierran,gastos_cerrados_at,gastos_reabiertos_at").eq("id", 1).single());
+      return { ...t, ars_per_brl: num(t.ars_per_brl) };
     },
   });
 
@@ -137,20 +137,19 @@ export function useCuentas() {
   const premios = usePremios().data;
   const pagos = usePagos().data;
   const { arsPerBrl } = useRate();
-  const cotizacion = trip?.gastos_ars_per_brl ?? arsPerBrl;
   const cerrado = !!trip?.gastos_cerrados_at;
-  const c = useMemo(() => cuentas(gastos ?? [], premios ?? [], MEMBER_IDS), [gastos, premios]);
+  const c = useMemo(() => cuentas(gastos ?? [], premios ?? [], MEMBER_IDS, arsPerBrl), [gastos, premios, arsPerBrl]);
   const pesos = useMemo(() => {
     const hechos = (pagos ?? []).filter((p) => p.pagado_at);
-    if (!cerrado) return cotizacion ? enPesos(c.exacto, cotizacion, hechos) : null;
+    if (!cerrado) return c.exacto && enPesos(c.exacto, hechos);
     // Cerrado: lo que falta transferir es lo que dicen los pagos, no se recalcula en cada celular.
     const b: Record<string, number> = Object.fromEntries(MEMBER_IDS.map((id) => [id, 0]));
     for (const p of pagos ?? []) if (!p.pagado_at) { b[p.de] -= p.ars; b[p.para] += p.ars; }
     return b;
-  }, [cerrado, c, cotizacion, pagos]);
+  }, [cerrado, c, pagos]);
   // Recién cerrado, este celular todavía puede no haber bajado los pagos: que no parezca que nadie debe nada.
-  const esperando = cerrado && !(pagos ?? []).some((p) => !p.pagado_at) && !!cotizacion && Object.values(enPesos(c.exacto, cotizacion, pagos ?? [])).some((v) => v !== 0);
-  return { ...c, pesos: esperando ? null : pesos, esperando, cotizacion, cerrado, cierran: trip?.gastos_cierran ?? null, reabierto: !cerrado && !!trip?.gastos_reabiertos_at, pagos: pagos ?? [], premios: premios ?? [] };
+  const esperando = cerrado && !(pagos ?? []).some((p) => !p.pagado_at) && !!c.exacto && Object.values(enPesos(c.exacto, pagos ?? [])).some((v) => v !== 0);
+  return { ...c, pesos: esperando ? null : pesos, esperando, cerrado, cierran: trip?.gastos_cierran ?? null, reabierto: !cerrado && !!trip?.gastos_reabiertos_at, pagos: pagos ?? [], premios: premios ?? [] };
 }
 
 export const useVoteStatus = () => useQuery({ queryKey: K.voteStatus, queryFn: () => unwrap<VoteStatus[]>(db.rpc("vote_status")) });
@@ -164,7 +163,8 @@ export const useVoteResults = () =>
 /** Cotización en vivo; si no hay señal, la última guardada en la base. */
 export function useRate() {
   const trip = useTrip();
-  const q = useQuery({ queryKey: K.rate, queryFn: fetchRate, staleTime: 10 * 60_000, refetchInterval: 10 * 60_000 });
+  // Queda fija en cada gasto que se carga: nunca tiene más de 2 minutos.
+  const q = useQuery({ queryKey: K.rate, queryFn: fetchRate, staleTime: 60_000, refetchInterval: 2 * 60_000 });
   // La caché persiste 7 días: una cotización de hace días no es "en vivo". Pasada 1 h sin poder
   // refrescarla, manda la última que quedó en la base (y esa vieja nunca se escribe encima).
   const live = q.data && Date.now() - q.dataUpdatedAt < 60 * 60_000 ? q.data : null;
@@ -252,7 +252,7 @@ export const useHistorias = () =>
     queryKey: K.historias,
     queryFn: async () => {
       const desde = new Date(Date.now() - DIA_MS).toISOString();
-      const base = () => db.from("historias").select("id,member,caption,reply_to,created_at").is("deleted_at", null).gte("created_at", desde).order("created_at");
+      const base = () => db.from("historias").select("id,member,caption,caption_x,caption_y,reply_to,created_at").is("deleted_at", null).gte("created_at", desde).order("created_at");
       type Fila = Omit<Historia, "con_foto">;
       const [con, sin] = await Promise.all([unwrap<Fila[]>(base().not("photo", "is", null)), unwrap<Fila[]>(base().is("photo", null))]);
       return [...con.map((r) => ({ ...r, con_foto: true })), ...sin.map((r) => ({ ...r, con_foto: false }))].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -269,7 +269,7 @@ export const useHistoriaOriginal = (id: string | null) =>
     refetchInterval: false,
   });
 
-export type HistoriaInput = { id: string; member: string; photo: string | null; caption: string | null; reply_to: string | null };
+export type HistoriaInput = { id: string; member: string; photo: string | null; caption: string | null; caption_x: number | null; caption_y: number | null; reply_to: string | null };
 export function useSubirHistoria() {
   const qc = useQueryClient();
   return useMutation({
@@ -580,12 +580,7 @@ function useCierreMutation<V>(run: (v: V) => Promise<unknown>) {
 
 /** `auto`: lo hace la app sola desde el día de cierre. La base ignora las llamadas de más. */
 export function useCerrarGastos() {
-  const { live } = useRate();
-  return useCierreMutation<{ auto: boolean }>(async ({ auto }) => {
-    // Primero la cotización de ahora: el cierre congela la que está en la base.
-    if (live) await storeRate(live.arsPerBrl);
-    await unwrap(db.rpc("cerrar_gastos", { p_auto: auto }));
-  });
+  return useCierreMutation<{ auto: boolean }>(({ auto }) => unwrap(db.rpc("cerrar_gastos", { p_auto: auto })));
 }
 export const useReabrirGastos = () => useCierreMutation<void>(() => unwrap(db.rpc("reabrir_gastos")));
 
@@ -606,16 +601,14 @@ export const useComprobante = (id: string, quien: string) =>
 /** Desde el día de cierre, el primero que abre la app con señal cierra las cuentas para todos. */
 export function useCierreAutomatico() {
   const trip = useTrip();
-  const rate = useQuery({ queryKey: K.rate, queryFn: fetchRate, staleTime: 10 * 60_000, refetchInterval: 10 * 60_000 });
   const { mutate, isPending } = useCerrarGastos();
   const t = trip.data;
   const toca = !!t?.gastos_cierran && todayISO() >= t.gastos_cierran && !t.gastos_cerrados_at && !t.gastos_reabiertos_at;
-  const listo = rate.isSuccess || rate.isError; // sin cotización en vivo cierra con la última guardada
   // trip se refresca cada 15 s: si falló por la señal, se reintenta solo.
   useEffect(() => {
-    if (toca && listo && !isPending && navigator.onLine && !new URLSearchParams(window.location.search).has("hoy")) mutate({ auto: true });
+    if (toca && !isPending && navigator.onLine && !new URLSearchParams(window.location.search).has("hoy")) mutate({ auto: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [toca, listo, trip.dataUpdatedAt]);
+  }, [toca, trip.dataUpdatedAt]);
 }
 
 /** Premio del primero de la tabla individual. */

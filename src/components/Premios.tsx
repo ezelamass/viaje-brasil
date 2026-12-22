@@ -1,7 +1,7 @@
 // Premios que se pagan con los gastos: caipi, Uber, la cena. Valen plata y se descuentan al cerrar las cuentas.
 import { useRef, useState } from "react";
 import { Gift, WifiOff, X } from "lucide-react";
-import { errorText, useAddPremio, useDeletePremio, useExpenses, usePremios, useSetPrize, useTrip, useValorPremio, useWins } from "../data/hooks";
+import { errorText, useAddPremio, useDeletePremio, useExpenses, usePremios, useRate, useSetPrize, useTrip, useValorPremio, useWins } from "../data/hooks";
 import { MEMBER_IDS, nameOf } from "../data/roster";
 import type { Expense } from "../data/types";
 import { celebrate } from "../lib/confetti";
@@ -104,6 +104,7 @@ function PremioSheet({ init, gastos, onClose }: { init: Abre; gastos: Expense[];
   const del = useDeletePremio();
   const valor = useValorPremio();
   const setPrize = useSetPrize();
+  const { arsPerBrl } = useRate();
   const { final, editar } = init;
   const [member, setMember] = useState(editar?.member ?? init.member ?? "");
   const [title, setTitle] = useState(editar?.title ?? init.title ?? "");
@@ -138,7 +139,7 @@ function PremioSheet({ init, gastos, onClose }: { init: Abre; gastos: Expense[];
         return showToast(`${t}: ${brl(vale!)}`);
       }
       const id = (ids.current[`${member}|${t}|${vale}`] ??= uid());
-      await add.mutateAsync({ id, member, title: t, amount_brl_cents: vale, created_by: me! });
+      await add.mutateAsync({ id, member, title: t, amount_brl_cents: vale, ars_per_brl: arsPerBrl, created_by: me! });
       onClose();
       celebrate();
       showToast(`${nameOf(member)} ganó: ${t}`, () => del.mutate(id, { onError: (e) => showToast(errorText(e)) }));
