@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, ArrowRight, Calendar, Check, ChevronDown, Plus, RefreshCw, Trash2, Wallet, WifiOff } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, ArrowRight, Calendar, Check, ChevronDown, Gift, Plus, RefreshCw, Trash2, Wallet, WifiOff } from "lucide-react";
 import { Empty, ErrorState, Face, Header, MemberChip, OfflineBadge, Sheet, Skeleton, uid } from "../components/ui";
-import { errorText, useDeleteExpense, useExpenses, useRate, useSaveExpense } from "../data/hooks";
+import { errorText, useDeleteExpense, useExpenses, usePremios, useRate, useSaveExpense } from "../data/hooks";
 import { MEMBERS, MEMBER_IDS, TEAMS, membersOf, nameOf, teamCls, teamOf } from "../data/roster";
 import type { Expense } from "../data/types";
 import { balances, settle, toBrlCents, type Transfer } from "../lib/balances";
 import { cap, long, short, todayISO } from "../lib/days";
+import { disponibles, gratis } from "../lib/premios";
 import { ars, brl, centsToInput, parseAmount, rateLabel } from "../lib/money";
 import { useApp } from "../state";
 
@@ -106,6 +107,7 @@ export default function Gastos() {
 }
 
 function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
+  const libres = gratis(e.premios, usePremios().data ?? []);
   const t = e.kind === "transfer";
   const n = new Set(e.split).size;
   const sub = t
@@ -119,6 +121,12 @@ function ExpenseRow({ e, onOpen }: { e: Expense; onOpen: () => void }) {
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t ? `${nameOf(e.payer)} → ${nameOf(e.split[0])}` : e.title}</div>
         <div className="mut" style={{ fontSize: 13 }}>{sub}</div>
+        {libres.length > 0 && (
+          <div className="row" style={{ fontSize: 13, gap: 4, fontWeight: 600 }}>
+            <Gift size={14} aria-hidden="true" />
+            {libres.map(nameOf).join(", ")} gratis
+          </div>
+        )}
       </div>
       <div className="hd" style={{ fontSize: 16, color: t ? "var(--mut)" : undefined, whiteSpace: "nowrap" }}>{brl(e.amount_brl_cents)}</div>
     </button>
@@ -222,6 +230,13 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
   const [title, setTitle] = useState(e?.title ?? "");
   const [payer, setPayer] = useState(e?.payer ?? me!);
   const [split, setSplit] = useState<string[]>(e?.split ?? MEMBER_IDS);
+  const premios = usePremios().data ?? [];
+  const gastos = useExpenses().data ?? [];
+  const [usados, setUsados] = useState<string[]>(e?.premios ?? []);
+  // Si alguien no entraba en el gasto, sacarle el premio no lo tiene que sumar a la cuenta.
+  const entraba = useRef<Record<string, boolean>>({});
+  const libres = gratis(usados, premios);
+  const ofrecer = transfer ? [] : disponibles(premios, gastos, id);
   const [day, setDay] = useState(e?.spent_on ?? todayISO());
   const [err, setErr] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -231,14 +246,31 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
   const cents = parseAmount(raw);
   const brlCents = cents && (cur === "BRL" || rate) ? toBrlCents(cents, cur, rate ?? null) : null;
   const each = brlCents && split.length ? brlCents / split.length : 0;
-  const same = (ids: string[]) => ids.length === split.length && ids.every((x) => split.includes(x));
-  const toggle = (id: string) => setSplit((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  // El que va gratis no pone, aunque se elija "Todos".
+  const ponen = (ids: string[]) => ids.filter((x) => !libres.includes(x));
+  const same = (ids: string[]) => ponen(ids).length === split.length && ponen(ids).every((x) => split.includes(x));
+  const toggle = (id: string) => {
+    // Volver a sumar al que iba gratis le devuelve el premio.
+    if (libres.includes(id)) setUsados((u) => u.filter((x) => premios.find((p) => p.id === x)?.member !== id));
+    setSplit((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  };
+  const usar = (p: { id: string; member: string }) => {
+    if (usados.includes(p.id)) {
+      setUsados((u) => u.filter((x) => x !== p.id));
+      const otro = usados.some((x) => x !== p.id && premios.find((q) => q.id === x)?.member === p.member);
+      if (!otro && (entraba.current[p.member] ?? true)) setSplit((s) => [...s.filter((x) => x !== p.member), p.member]);
+    } else {
+      if (!libres.includes(p.member)) entraba.current[p.member] = split.includes(p.member);
+      setUsados((u) => [...u, p.id]);
+      setSplit((s) => s.filter((x) => x !== p.member));
+    }
+  };
 
   const submit = async () => {
     setErr(null);
     if (!cents) return setErr("Poné un monto.");
     if (!title.trim()) return setErr("¿Qué fue?");
-    if (!split.length) return setErr("Elegí entre quiénes.");
+    if (!split.length) return setErr(libres.length ? "Alguien tiene que pagarlo: sumá a otro." : "Elegí entre quiénes.");
     if (cur === "ARS" && !rate) return setErr("Sin cotización: cargalo en reales.");
     if (transfer && (split.length !== 1 || split[0] === payer)) return setErr("Un pago va de una persona a otra.");
     try {
@@ -252,6 +284,7 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
         amount_brl_cents: brlCents!,
         payer,
         split: [...new Set(split)],
+        premios: usados,
         spent_on: day,
         created_by: e?.created_by ?? me!,
       });
@@ -306,7 +339,7 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
             <span className="label">Entre</span>
             <div className="row" style={{ gap: 6 }}>
               {SHORTCUTS.map(([l, ids]) => (
-                <button key={l} type="button" className="pill" aria-pressed={same(ids)} style={{ height: 36 }} onClick={() => setSplit(ids)}>
+                <button key={l} type="button" className="pill" aria-pressed={same(ids)} style={{ height: 36 }} onClick={() => setSplit(ponen(ids))}>
                   {l}
                 </button>
               ))}
@@ -314,19 +347,32 @@ function ExpenseForm({ e, onClose, onDelete }: { e?: Expense; onClose: () => voi
           </div>
           <div className="who">
             {MEMBERS.map((m) => (
-              <button key={m.id} type="button" aria-pressed={split.includes(m.id)} aria-label={m.name} onClick={() => toggle(m.id)}>
+              <button key={m.id} type="button" className={libres.includes(m.id) ? "gratis" : undefined} aria-pressed={split.includes(m.id)} aria-label={libres.includes(m.id) ? `${m.name}, gratis` : m.name} onClick={() => toggle(m.id)}>
                 <MemberChip id={m.id} off={!split.includes(m.id)} />
                 <span aria-hidden="true">{m.name}</span>
               </button>
             ))}
           </div>
+          {ofrecer.length > 0 && (
+            <div className="col" style={{ gap: 6 }}>
+              <span className="label">¿Alguien usa un premio?</span>
+              <div className="row wrap" style={{ gap: 6 }}>
+                {ofrecer.map((p) => (
+                  <button key={p.id} type="button" className="pill idea" aria-pressed={usados.includes(p.id)} onClick={() => usar(p)}>
+                    <Gift aria-hidden="true" />
+                    {nameOf(p.member)}: {p.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </>
       )}
       <div className="row between" style={{ fontSize: 13, gap: 8 }}>
         {cur === "ARS" && brlCents ? (
           <span className="pill" style={{ background: "var(--accs)" }}>= {brl(brlCents)} · 1 R$ = {rateLabel(rate!)}</span>
         ) : (
-          <span className="mut">{transfer ? `Para ${nameOf(split[0])}` : `${split.length} ${split.length === 1 ? "persona" : "personas"}${each ? ` · ${brl(Math.round(each))} c/u` : ""}`}</span>
+          <span className="mut">{transfer ? `Para ${nameOf(split[0])}` : `${split.length} ${split.length === 1 ? "persona" : "personas"}${each ? ` · ${brl(Math.round(each))} c/u` : ""}${libres.length ? ` · ${libres.map(nameOf).join(", ")} gratis` : ""}`}</span>
         )}
         <label className="pill" style={{ height: 36, position: "relative" }}>
           <Calendar aria-hidden="true" />

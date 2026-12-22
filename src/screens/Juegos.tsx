@@ -1,11 +1,12 @@
 // Minijuegos para jugar en persona: el celular solo reparte, toma el tiempo o hace de presentador.
 // Al final de cada partida se anotan los ganadores y suman a la tabla individual de todo el viaje.
 import { useEffect, useRef, useState } from "react";
-import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, Gift, HelpCircle, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, WifiOff, X } from "lucide-react";
+import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, HelpCircle, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, WifiOff, X } from "lucide-react";
+import Premios from "../components/Premios";
 import { Header, MemberChip, Num, Sheet, uid } from "../components/ui";
 import { haptic } from "../lib/motion";
 import { celebrate } from "../lib/confetti";
-import { errorText, useAddWins, useDeleteWins, useTrip, useWins } from "../data/hooks";
+import { errorText, useAddWins, useDeleteWins, useWins } from "../data/hooks";
 import { JUEGOS, SIN_REGLAS } from "../data/juegos";
 import { ADIVINA_WORDS, BOMBA_PROMPTS, IMPOSTOR_CATS, TRIVIA } from "../data/minijuegos";
 import { MEMBER_IDS, nameOf } from "../data/roster";
@@ -52,6 +53,7 @@ export default function Juegos({ back, onVote }: { back: () => void; onVote: () 
           <Plus aria-hidden="true" />
           Anotar ganador
         </button>
+        <Premios />
         <h2 className="hd sec">Jugar con el celu</h2>
         <div className="grid2">
           {MINI.map((m) => (
@@ -95,19 +97,7 @@ export default function Juegos({ back, onVote }: { back: () => void; onVote: () 
 
 // ---------- Tabla individual ----------
 
-function Prize() {
-  const prize = useTrip().data?.prize;
-  return (
-    <div className="row prize">
-      <Gift size={18} aria-hidden="true" />
-      <span style={{ flex: 1 }}>
-        <b>Premio al primero:</b> {prize || "a definir entre todos"}
-      </span>
-    </div>
-  );
-}
-
-/** Vista corta para la pestaña Equipos: quién va primero y el premio. */
+/** Vista corta para la pestaña Equipos: quién va primero. */
 export function TablaMini({ onOpen }: { onOpen: () => void }) {
   const wins = useWins();
   const rows = standings(wins.data ?? [], MEMBER_IDS);
@@ -150,7 +140,6 @@ function Tabla() {
         <span className="hd" style={{ fontSize: 20 }}>Tabla individual</span>
         <Trophy size={26} className="sway" style={{ color: "var(--acc)" }} aria-hidden="true" />
       </div>
-      <Prize />
       <ol className="tbl">
         {shown.map((r) => (
           <li key={r.member} className={`${r.member === me ? "me" : ""} ${r.rank === 1 && r.points > 0 ? "lider" : ""}`}>

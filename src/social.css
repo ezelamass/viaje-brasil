@@ -204,3 +204,11 @@
 .pasos li:nth-child(3) .paso-i{background:var(--azul,#1450B4);color:#fff}
 .paso-i i{position:absolute;top:-8px;left:-8px;width:22px;height:22px;border-radius:8px;background:var(--ink);color:#fff;font:800 12px/22px inherit;font-style:normal;font-size:12px;line-height:22px;text-align:center}
 @media (prefers-reduced-motion:reduce){.avi-off>svg{animation:none}}
+
+/* Premios */
+.pill.idea{height:auto;min-height:36px;padding:7px 11px;white-space:normal;text-align:left;flex:0 1 auto;max-width:100%}
+.pr-g{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--sur);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.pr-g small{display:block;font-size:12.5px;color:var(--mut)}
+.pr-g[aria-pressed="true"]{background:var(--ink);color:#fff}
+.pr-g[aria-pressed="true"] small{color:#fff;opacity:.8}
+.who button.gratis::after{content:"gratis";position:absolute;top:4px;right:4px;padding:1px 6px;border-radius:7px;background:var(--amar);border:2px solid var(--ink);font-size:11px;font-weight:700;color:var(--ink)}
