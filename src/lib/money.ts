@@ -25,6 +25,8 @@ const fmt0 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 
 export const brl = (cents: number) => `R$ ${fmt2.format(cents / 100)}`;
 export const ars = (cents: number) => `$ ${fmt0.format(Math.round(cents / 100))}`;
+/** Pesos enteros, como salen del cierre. */
+export const pesos = (n: number) => `$ ${fmt0.format(n)}`;
 export const rateLabel = (r: number) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(r);
 export const brlToArsCents = (brlCents: number, rate: number) => Math.round(brlCents * rate);
 

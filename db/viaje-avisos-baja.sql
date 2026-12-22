@@ -5,6 +5,8 @@ begin;
 drop trigger if exists push_plan on viaje.itinerary;
 drop trigger if exists push_gasto on viaje.expenses;
 drop trigger if exists push_historia on viaje.historias;
+drop trigger if exists push_pago on viaje.pagos;
+drop function if exists viaje.push_pago();
 drop function if exists viaje.push_avisar();
 drop function if exists viaje.push_mandar(text[], text, text, text, text);
 drop function if exists viaje.push_alta(text, text, text, text);

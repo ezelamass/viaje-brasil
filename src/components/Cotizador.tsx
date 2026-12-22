@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useRate } from "../data/hooks";
 import { Num } from "./ui";
 import { ars, parseAmount, rateLabel } from "../lib/money";
-import { BRL_PER_USD } from "../lib/rate";
+
+const dec = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Banner del inicio: monto en reales → pesos, con 1 REAL = X ARS. */
 export default function Cotizador() {
@@ -30,7 +31,9 @@ export default function Cotizador() {
       </div>
       <div style={{ fontSize: 12, opacity: 0.8 }}>
         {live
-          ? `Dólar cripto $ ${live.usdArs.toLocaleString("es-AR", { minimumFractionDigits: 2 })} ÷ ${String(BRL_PER_USD).replace(".", ",")} · ${time}`
+          ? live.fuente === "ARQ"
+            ? `Pagando con Pix en ARQ · ${time}`
+            : `Dólar cripto $ ${dec(live.usdArs)} ÷ ${dec(live.brlPerUsd)} · ${time}`
           : "Última cotización guardada"}
       </div>
     </section>

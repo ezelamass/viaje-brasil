@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, Bomb, Check, ChevronLeft, ChevronRight, CloudSun, Dices, Drama, Heart, Languages, Music, PartyPopper, Ship, Star, Sun, Trophy, Volume2, Waves } from "lucide-react";
+import { ArrowLeftRight, Bomb, Check, ChevronLeft, ChevronRight, CloudSun, Dices, Drama, Heart, Languages, Music, Ship, Star, Sun, Trophy, Volume2, Waves } from "lucide-react";
 import { MEMBER_IDS } from "../data/roster";
 import { Face } from "./ui";
 
@@ -7,6 +7,8 @@ import { Face } from "./ui";
 // (.on) y con transform/opacity: no gasta batería ni traba el scroll.
 const C = ({ id }: { id: string }) => <span className="fn-cara"><Face id={id} /></span>;
 const [A, B, D, E] = [MEMBER_IDS[7], MEMBER_IDS[1], MEMBER_IDS[9], MEMBER_IDS[2]];
+
+const CUADROS = [<Face id={A} />, <Waves />, <Face id={B} />, <Sun />, <Face id={D} />, <Music />];
 
 const ITEMS: { t: string; d: string; c: "verde" | "amar" | "azul"; e: ReactNode }[] = [
   {
@@ -46,8 +48,13 @@ const ITEMS: { t: string; d: string; c: "verde" | "amar" | "azul"; e: ReactNode 
     e: <div className="fn-cot"><span>R$ 50</span><ArrowLeftRight /><span>AR$</span></div>,
   },
   {
-    t: "Tu viaje en números", d: "Al final, el resumen: plata, planes, desafíos y quién ganó qué.", c: "azul",
-    e: <div className="fn-wr"><span /><span /><span /><span /><PartyPopper /><Music /></div>,
+    t: "La peli del viaje", d: "Un corto de 10 minutos con las fotos y los videos de todos. Nos juntamos y lo vemos.", c: "azul",
+    e: (
+      <div className="fn-peli">
+        <div className="tira">{[0, 1].flatMap((v) => CUADROS.map((x, i) => <span key={`${v}${i}`}>{x}</span>))}</div>
+        <div className="claqueta"><i className="brazo" /><i className="fijo" /><b>FLORIPA</b><small>TOMA 1</small></div>
+      </div>
+    ),
   },
 ];
 

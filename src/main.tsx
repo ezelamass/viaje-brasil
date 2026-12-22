@@ -39,7 +39,13 @@ escucharInstalacion();
 // Alto real de la pantalla. En algunos Android (app instalada o Chrome con la barra escondida)
 // 100dvh cuenta ~56 px de más y la barra de abajo queda tapada por la del sistema;
 // innerHeight es lo que de verdad se ve.
-const fit = () => document.documentElement.style.setProperty("--app-h", `${window.innerHeight}px`);
+let ancho = 0;
+const fit = () => {
+  // Escribiendo sobre una foto el teclado no achica la app (lib/teclado.ts). Girar el celu sí.
+  if ("quieto" in document.documentElement.dataset && window.innerWidth === ancho) return;
+  ancho = window.innerWidth;
+  document.documentElement.style.setProperty("--app-h", `${window.innerHeight}px`);
+};
 fit();
 window.addEventListener("resize", fit);
 window.visualViewport?.addEventListener("resize", fit);

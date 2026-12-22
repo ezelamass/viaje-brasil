@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Camera, ChefHat, Crown, Mountain, Trophy, Wallet, X } from "lucide-react";
 import { MemberChip, Num } from "../components/ui";
-import { useDays, useExpenses, usePlans, usePoints, useRetos, useTrip, useVoteResults, useWins } from "../data/hooks";
+import { useDays, useExpenses, usePlans, usePoints, usePremios, useRetos, useTrip, useVoteResults, useWins } from "../data/hooks";
 import { MEMBER_IDS, nameOf, team } from "../data/roster";
 import { brl } from "../lib/money";
 import { reduced } from "../lib/motion";
@@ -24,10 +24,11 @@ export default function Wrapped({ onClose }: { onClose: () => void }) {
   const retos = useRetos().data ?? [];
   const points = usePoints().data ?? [];
   const votes = useVoteResults().data ?? [];
+  const premios = usePremios().data ?? [];
 
   const w = useMemo(
-    () => wrapped({ me, members: MEMBER_IDS, days: days.length, expenses, plans, wins, retos, points, votes }),
-    [me, days.length, expenses, plans, wins, retos, points, votes],
+    () => wrapped({ me, members: MEMBER_IDS, days: days.length, expenses, plans, wins, retos, points, votes, premios }),
+    [me, days.length, expenses, plans, wins, retos, points, votes, premios],
   );
 
   const slides: Slide[] = [

@@ -3,6 +3,7 @@ import type { Expense, Plan, Point, TeamId, VoteResult, Win } from "../data/type
 import { RETO_GAME, type RetoRow } from "./retos";
 import { leaders, standings } from "./games";
 import { teamTotals } from "./derive";
+import { cuentas, type PremioLike } from "./balances";
 
 export type Wrapped = {
   days: number;
@@ -16,17 +17,15 @@ export type Wrapped = {
 
 const most = <K,>(m: Map<K, number>): [K, number] | null => [...m.entries()].sort((a, b) => b[1] - a[1])[0] ?? null;
 
-export function wrapped(input: { me: string | null; members: readonly string[]; days: number; expenses: readonly Expense[]; plans: readonly Plan[]; wins: readonly Win[]; retos: readonly RetoRow[]; points: readonly Point[]; votes: readonly VoteResult[] }): Wrapped {
+export function wrapped(input: { me: string | null; members: readonly string[]; days: number; expenses: readonly Expense[]; plans: readonly Plan[]; wins: readonly Win[]; retos: readonly RetoRow[]; points: readonly Point[]; votes: readonly VoteResult[]; premios?: readonly PremioLike[] }): Wrapped {
   const { me, members } = input;
 
   // Plata: solo gastos (las transferencias entre amigos no son consumo).
   const exp = input.expenses.filter((e) => !e.deleted_at && e.kind === "expense");
   const paid = new Map<string, number>();
-  let mine = 0;
-  for (const e of exp) {
-    paid.set(e.payer, (paid.get(e.payer) ?? 0) + e.amount_brl_cents);
-    if (me && e.split.includes(me)) mine += e.amount_brl_cents / e.split.length;
-  }
+  // Lo mismo que muestra Gastos en «Te toca», con los premios descontados.
+  const mine = (me && cuentas(exp, input.premios ?? [], members).filas[me]?.toca) || 0;
+  for (const e of exp) paid.set(e.payer, (paid.get(e.payer) ?? 0) + e.amount_brl_cents);
   const big = [...exp].sort((a, b) => b.amount_brl_cents - a.amount_brl_cents)[0];
   const banker = most(paid);
 
@@ -57,7 +56,7 @@ export function wrapped(input: { me: string | null; members: readonly string[]; 
     spent: {
       total: exp.reduce((s, e) => s + e.amount_brl_cents, 0),
       count: exp.length,
-      mine: Math.round(mine),
+      mine,
       biggest: big ? { title: big.title, cents: big.amount_brl_cents } : null,
       banker: banker && { member: banker[0], cents: banker[1] },
     },

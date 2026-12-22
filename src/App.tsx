@@ -12,7 +12,7 @@ import Previa from "./screens/Previa";
 import Bienvenida, { Splash, seenWelcome } from "./screens/Bienvenida";
 import { reduced } from "./lib/motion";
 import { BarraPrueba, enPrueba } from "./components/Prueba";
-import { useTrip } from "./data/hooks";
+import { useCierreAutomatico, useTrip } from "./data/hooks";
 import { todayISO } from "./lib/days";
 import { isPrevia } from "./lib/previa";
 import { useSincronizarAvisos } from "./lib/avisos";
@@ -73,6 +73,7 @@ function Main() {
   const { me, tab, go, toast, hideToast } = useApp();
   const trip = useTrip();
   useSincronizarAvisos(me);
+  useCierreAutomatico();
   useAbrirAviso(go);
   // Antes del 3 de enero no hay nada que cargar: solo la previa, sin "quién sos" ni pestañas.
   if (isPrevia(todayISO(), trip.data?.start_date)) 

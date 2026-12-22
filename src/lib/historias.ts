@@ -42,3 +42,37 @@ export function guardarVistas(s: Set<string>) {
     /* sin lugar: solo se vuelve a ver el borde de color */
   }
 }
+
+// ---------- Dónde va el texto ----------
+// Se guarda en fracciones de la FOTO (0,0 arriba a la izquierda), no de la pantalla: así queda sobre lo
+// mismo en cualquier celular. Puede pasarse de 0 a 1: es el fondo que sobra alrededor de una foto apaisada.
+
+export type Pos = { x: number; y: number };
+export type Tam = { w: number; h: number };
+export type Margen = { arriba: number; abajo: number; lado: number };
+
+/** Rectángulo que ocupa la foto entera dentro de la pantalla (object-fit: contain). Sin foto, la pantalla. */
+export function marco(caja: Tam, foto: Tam | null) {
+  if (!foto) return { x: 0, y: 0, ...caja };
+  const k = Math.min(caja.w / foto.w, caja.h / foto.h);
+  const w = foto.w * k;
+  const h = foto.h * k;
+  return { x: (caja.w - w) / 2, y: (caja.h - h) / 2, w, h };
+}
+export function aPantalla(p: Pos, caja: Tam, foto: Tam | null): Pos {
+  const m = marco(caja, foto);
+  return { x: m.x + p.x * m.w, y: m.y + p.y * m.h };
+}
+export function aFoto(px: Pos, caja: Tam, foto: Tam | null): Pos {
+  const m = marco(caja, foto);
+  const r = (n: number) => Math.round(Math.max(-5, Math.min(6, n)) * 1e4) / 1e4;
+  return { x: r((px.x - m.x) / m.w), y: r((px.y - m.y) / m.h) };
+}
+/** Centro del texto corrido lo mínimo para que se lea entero, sin quedar abajo de los botones. */
+export function acotar(px: Pos, caja: Tam, texto: Tam, m: Margen): Pos {
+  const c = (n: number, min: number, max: number) => (min > max ? (min + max) / 2 : Math.max(min, Math.min(max, n)));
+  return {
+    x: c(px.x, m.lado + texto.w / 2, caja.w - m.lado - texto.w / 2),
+    y: c(px.y, m.arriba + texto.h / 2, caja.h - m.abajo - texto.h / 2),
+  };
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowUpFromLine, Camera, Download, Plus, Reply, Send, Trash2, X } from "lucide-react";
 import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria } from "../data/hooks";
 import { nameOf } from "../data/roster";
@@ -7,10 +8,11 @@ import { useAtras } from "../lib/atras";
 import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
 import { hace } from "../lib/days";
-import { arranque, grupos, guardarVistas, leerVistas, mover, type Grupo } from "../lib/historias";
+import { arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Pos, type Tam } from "../lib/historias";
 import { haptic } from "../lib/motion";
 import { compress } from "../lib/photo";
 import { useApp } from "../state";
+import { Escribir, TextoFijo, TextoMovible, type TextoRef } from "./TextoFoto";
 import { Face, MemberChip, uid } from "./ui";
 import { Capa } from "./Visor";
 
@@ -95,6 +97,9 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
   const anim = useRef<Animation | null>(null);
   const caja = useRef<HTMLDivElement>(null);
   const toque = useRef<{ x: number; y: number; t: number } | null>(null);
+  const [tam, setTam] = useState<{ id: string; t: Tam } | null>(null);
+  const lugar = h.caption_x == null || h.caption_y == null ? null : { x: h.caption_x, y: h.caption_y };
+  const medida = tam?.id === h.id ? tam.t : null;
 
   const ir = (d: 1 | -1) => {
     const p = mover(quieto, pos.g, pos.i, d);
@@ -201,9 +206,9 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
             }}
           >
             {!lista && <span className="hv-carga" aria-label="Cargando" />}
-            {lista && h.con_foto && (img.data ? <img src={img.data} alt={`Foto de ${nameOf(h.member)}`} draggable={false} /> : <p className="hv-no">No cargó. Probá con mejor señal.</p>)}
+            {lista && h.con_foto && (img.data ? <img src={img.data} alt={`Foto de ${nameOf(h.member)}`} draggable={false} onLoad={(e) => setTam({ id: h.id, t: tamDe(e.currentTarget) })} /> : <p className="hv-no">No cargó. Probá con mejor señal.</p>)}
             {lista && h.reply_to && <Original de={orig.data} fallo={orig.isError} chica={h.con_foto} />}
-            {h.caption && <p className="hv-t">{h.caption}</p>}
+            {h.caption && (medida || !lugar || !h.con_foto || (lista && !img.data)) && <TextoFijo texto={h.caption} pos={lugar} foto={medida} />}
           </div>
           <div className="hv-top">
             <div className="hv-bars" aria-hidden="true">
@@ -236,6 +241,8 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
   );
 }
 
+const tamDe = (i: HTMLImageElement): Tam => ({ w: i.naturalWidth, h: i.naturalHeight });
+
 /** La historia que se responde: chica en una esquina si hay foto nueva, protagonista si no. */
 function Original({ de, fallo, chica }: { de: { member: string; caption: string | null; photo: string | null } | null | undefined; fallo?: boolean; chica: boolean }) {
   // undefined es «todavía no llegó»; null, que la borraron.
@@ -254,9 +261,15 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
   const vivo = useVivo();
   // Reintentar lo mismo reusa el id y no publica dos veces. Si cambió la foto o el texto va con otro,
   // y se da de baja el intento anterior, que pudo haber llegado aunque el celu haya visto un error.
-  const intentos = useRef<{ id: string; photo: string | null; caption: string | null }[]>([]);
+  const intentos = useRef<{ id: string; photo: string | null; caption: string | null; pos: Pos | null }[]>([]);
   const [photo, setPhoto] = useState<string | null>(null);
+  const [tam, setTam] = useState<Tam | null>(null);
   const [text, setText] = useState("");
+  const [pos, setPos] = useState<Pos | null>(null);
+  const [escribe, setEscribe] = useState(false);
+  const pantalla = useRef<HTMLDivElement>(null);
+  const campo = useRef<HTMLTextAreaElement>(null);
+  const textoRef = useRef<TextoRef>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const subir = useSubirHistoria();
@@ -271,7 +284,9 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
     setBusy(true);
     setErr(null);
     try {
-      setPhoto((await compress(f, 1440)).photo);
+      const nueva = (await compress(f, 1440)).photo;
+      setTam(null);
+      setPhoto(nueva);
     } catch {
       setErr("No se pudo leer la foto. Probá con otra.");
     }
@@ -281,11 +296,13 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
   const publicar = async () => {
     setErr(null);
     const caption = text.trim().slice(0, 140) || null;
-    let esta = intentos.current.find((x) => x.photo === photo && x.caption === caption);
-    if (!esta) intentos.current.push((esta = { id: uid(), photo, caption }));
+    // Sin mover, se publica donde se está viendo.
+    const donde = caption ? (textoRef.current?.pos() ?? null) : null;
+    let esta = intentos.current.find((x) => x.photo === photo && x.caption === caption && x.pos?.x === donde?.x && x.pos?.y === donde?.y);
+    if (!esta) intentos.current.push((esta = { id: uid(), photo, caption, pos: donde }));
     const { id } = esta;
     try {
-      await subir.mutateAsync({ id, member: me, photo, caption, reply_to: de?.id ?? null });
+      await subir.mutateAsync({ id, member: me, photo, caption, caption_x: donde?.x ?? null, caption_y: donde?.y ?? null, reply_to: de?.id ?? null });
       for (const x of intentos.current) if (x.id !== id) del.mutate({ id: x.id });
       haptic([15, 40, 25]);
       showToast(de ? "Respuesta publicada" : "Historia publicada", () => del.mutate({ id }));
@@ -298,12 +315,20 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
     }
   };
   const puede = (photo || de) && !busy && !subir.isPending;
+  // El foco va en el mismo toque: si no, iPhone no abre el teclado.
+  const escribir = () => {
+    if (!(photo || de) || escribe || subir.isPending || textoRef.current?.arrastro()) return;
+    flushSync(() => setEscribe(true));
+    const c = campo.current;
+    c?.focus({ preventScroll: true });
+    c?.setSelectionRange(c.value.length, c.value.length);
+  };
   return (
     <Capa>
-      <div className="hv hc" role="dialog" aria-modal="true" aria-label={de ? `Responder a ${nameOf(de.member)}` : "Nueva historia"}>
+      <div ref={pantalla} className={`hv hc ${escribe ? "escribe" : ""}`} role="dialog" aria-modal="true" aria-label={de ? `Responder a ${nameOf(de.member)}` : "Nueva historia"}>
         <div className="hv-caja">
-          <div className="hv-foto" key={photo ? "foto" : "vacia"}>
-            {photo && <img src={photo} alt="Tu foto" />}
+          <div className="hv-foto" key={photo ? "foto" : "vacia"} onClick={escribir}>
+            {photo && <img src={photo} alt="Tu foto" draggable={false} onLoad={(e) => setTam(tamDe(e.currentTarget))} />}
             {de && <Original de={orig} fallo={suya.isError} chica={!!photo} />}
             {!photo && !de && (
               <div className="hc-0">
@@ -312,6 +337,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
                 <span>La ve todo el grupo por 24 horas.</span>
               </div>
             )}
+            {(photo || de) && <TextoMovible ref={textoRef} texto={text.trim()} pos={pos} foto={photo ? tam : null} onPos={setPos} />}
           </div>
           <div className="hv-top">
             <div className="row">
@@ -327,26 +353,28 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
             }}
           >
             {err && <div className="err" role="alert">{err}</div>}
-            {(photo || de) && <input className="field" value={text} onChange={(e) => setText(e.target.value)} maxLength={140} placeholder="Escribí algo (opcional)" aria-label="Texto" />}
-            <div className="row" style={{ gap: 8 }}>
-              <label className={`btn ${photo || de ? "btn-gh hv-b" : "hv-re"} ${busy ? "is-busy" : ""}`} aria-label="Sacar foto">
+            {text.trim() && !pos && <span className="hc-pista">Arrastrá el texto a donde quieras</span>}
+            <div className={photo || de ? "hc-cambia" : "row"} style={{ gap: 8 }} role="group" aria-label={photo ? "Cambiar la foto" : "Elegir la foto"}>
+              {photo && <span className="hc-cl">Cambiar la foto</span>}
+              <label className={`btn ${photo || de ? "btn-gh" : "hv-re"} ${busy ? "is-busy" : ""}`}>
                 <Camera aria-hidden="true" />
-                {!photo && !de && (busy ? "Preparando…" : "Sacar foto")}
+                {busy && !photo && !de ? "Preparando…" : photo ? "Sacar otra" : "Sacar foto"}
                 <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => void elegir(e.currentTarget)} />
               </label>
-              <label className={`btn btn-gh ${photo || de ? "hv-b" : ""} ${busy ? "is-busy" : ""}`} style={photo || de ? undefined : { flex: 1 }} aria-label="Subir una foto del celular">
+              <label className={`btn btn-gh ${busy ? "is-busy" : ""}`} style={photo || de ? undefined : { flex: 1 }}>
                 <ArrowUpFromLine aria-hidden="true" />
-                {!photo && !de && "Subir"}
+                {photo ? "Subir otra" : de ? "Subir foto" : "Subir"}
                 <input type="file" accept="image/*" hidden onChange={(e) => void elegir(e.currentTarget)} />
               </label>
-              {(photo || de) && (
-                <button className="btn hv-re" type="submit" disabled={!puede}>
-                  <Send aria-hidden="true" />
-                  {subir.isPending ? "Subiendo…" : busy ? "Preparando…" : "Publicar"}
-                </button>
-              )}
             </div>
+            {(photo || de) && (
+              <button className="btn hv-re" style={{ flex: "none" }} type="submit" disabled={!puede}>
+                <Send aria-hidden="true" />
+                {subir.isPending ? "Subiendo…" : busy ? "Preparando…" : "Publicar"}
+              </button>
+            )}
           </form>
+          {escribe && <Escribir ref={campo} texto={text} onTexto={setText} pantalla={pantalla} listo={() => setEscribe(false)} />}
         </div>
       </div>
     </Capa>
