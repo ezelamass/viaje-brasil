@@ -14,7 +14,7 @@ import Historias from "../components/Historias";
 import Planes from "../components/Planes";
 import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
-import { VerApp, enPrueba } from "../components/Prueba";
+import { Previsualizar, enPrueba } from "../components/Prueba";
 import { DescargarArq } from "../components/Tienda";
 import Instalar from "../components/Instalar";
 import { useAtras } from "../lib/atras";
@@ -70,7 +70,7 @@ export default function Previa() {
         {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
         <div className="pv-a">
-        {!enPrueba() && <VerApp />}
+        {!enPrueba() && <Previsualizar />}
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
         <Countdown target={target} flight={!!trip.data?.departs_at} />
         <section className="card chat" aria-label="La casa">

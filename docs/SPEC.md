@@ -240,9 +240,14 @@ Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin til
 - Datos: WikDict (Wiktionary), CC BY-SA 3.0, con la atribución en la tarjeta. ~25 mil entradas ES→PT y ~19 mil PT→ES; se regeneran con `scripts/dicionario.py`.
 - Se carga recién al tocar la tarjeta (chunk de 1,2 MB, 400 KB gzip) y entra en el precache del service worker: anda sin señal.
 
-## 18. Modo prueba
+## 18. Vista previa y modo prueba
 
-Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de la previa) abre la app como si fuera el primer día (`?hoy=2027-01-03`). Una barra amarilla arriba de todo dice el día simulado, lo mueve con ‹ › (de la víspera al día después, para ver el Wrapped) y sale con ✕. Lo que se carga en modo prueba se guarda de verdad.
+Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app** (arriba de la previa) muestra las cinco pantallas como si fuera el primer día (`?hoy=2027-01-03&vista=1`), solo para mirar:
+
+- La barra amarilla es lo único que se toca: ‹ › pasa de pantalla y ✕ vuelve a la previa. Adentro se puede deslizar, pero ningún botón, link ni campo responde; al tocar aparece «Por ahora es solo para mirar».
+- No pregunta quién sos. Desaparece sola el 3 de enero.
+
+**Modo prueba** (sin botón, solo con la URL `?hoy=2027-01-05`): la app se usa entera en la fecha elegida, con ‹ › para mover el día (hasta el día después, para ver el Wrapped). Ninguno de los dos guarda nada (§19).
 
 ## 19. Ajustes de diciembre (PR #5)
 
