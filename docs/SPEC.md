@@ -258,8 +258,8 @@ Antes del viaje la app muestra solo la previa. El botón **Ver app** (arriba de 
 
 ## 20. La casa y la versión de escritorio
 
-- **Detalles de la casa** (`screens/Casa.tsx`): desde la tarjeta de Airbnb de la previa. Reglas, datos útiles, camas, qué hay y 63 fotos por ambiente, sacado de la publicación pública. Vive en `viaje.casa` y `viaje.casa_fotos` (`db/viaje-casa.sql`), no en el repo; sin dirección, coordenadas ni link a la publicación.
-- Las miniaturas se piden por ambiente cuando están por verse y la foto grande al abrirla (con las de al lado precargadas). No se persisten: `PESADAS` en `data/hooks.ts`.
+- **Detalles de la casa** (`screens/Casa.tsx`): desde la tarjeta de Airbnb de la previa. Qué hay, 63 fotos con un filtro por ambiente (se ve uno a la vez), reglas, datos útiles y camas, sacado de la publicación pública. Vive en `viaje.casa` y `viaje.casa_fotos` (`db/viaje-casa.sql`), no en el repo; sin dirección, coordenadas ni link a la publicación.
+- Las miniaturas se piden solo del ambiente elegido, cuando están por verse, y la foto grande al abrirla (con las de al lado precargadas). No se persisten: `PESADAS` en `data/hooks.ts`.
 - **Escritorio**: solo la bienvenida, la previa y la casa se adaptan (≥ 900 px). El viaje es de celular y queda en una columna de 480 px.
 - **Atrás del celular** (`lib/atras.ts`): cierra la foto o la pantalla abierta en vez de salir de la app.
 
