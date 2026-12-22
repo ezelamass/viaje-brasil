@@ -54,7 +54,7 @@ export function TextoFijo({ texto, estilo, pos, foto }: { texto: string; estilo:
   return <p ref={ref} className={`hv-t letra-${estilo.letra} ${lugar ? "libre" : ""}`} style={lugar}><Tx texto={texto} fondo={estilo.fondo} /></p>;
 }
 
-export type TextoRef = { pos: () => Pos | null; arrastro: () => boolean };
+export type TextoRef = { pos: () => Pos | null; arrastro: () => boolean; otroToque: () => void };
 
 /** En el armado: tocar escribe (lo resuelve el click de la foto) y arrastrar lo mueve. */
 export const TextoMovible = forwardRef<TextoRef, { texto: string; estilo: Estilo; pos: Pos | null; foto: Tam | null; onPos: (p: Pos) => void }>(function TextoMovible({ texto, estilo, pos, foto, onPos }, out) {
@@ -75,6 +75,8 @@ export const TextoMovible = forwardRef<TextoRef, { texto: string; estilo: Estilo
   useImperativeHandle(out, () => ({
     pos: () => (ref.current ? (pos ?? aFoto(centro(), medir(ref.current).caja, foto)) : null),
     arrastro: () => movio.current,
+    // El arrastre solo anula el click que lo cierra, no el toque siguiente.
+    otroToque: () => void (movio.current = false),
   }));
   return (
     <button
@@ -125,7 +127,7 @@ export const TextoMovible = forwardRef<TextoRef, { texto: string; estilo: Estilo
         dejar({ x: c.x + paso[0], y: c.y + paso[1] });
       }}
     >
-      <Tx texto={texto || "Tocá para escribir"} fondo={!!texto && estilo.fondo} />
+      <Tx texto={texto || "Tocá para escribir"} fondo={estilo.fondo} />
     </button>
   );
 });

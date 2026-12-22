@@ -121,11 +121,15 @@ export const useWins = () =>
 export const usePremios = () =>
   useQuery({ queryKey: K.premios, queryFn: () => unwrap<Premio[]>(db.from("premios").select("*").is("deleted_at", null).order("created_at", { ascending: false })) });
 
-export const usePagos = () =>
-  useQuery({
-    queryKey: K.pagos,
+/** Cada cierre y cada reapertura es otra lista: la de antes no sirve, y así se sabe si la nueva ya bajó. */
+export const usePagos = () => {
+  const trip = useTrip().data;
+  return useQuery({
+    queryKey: [...K.pagos, trip?.gastos_cerrados_at ?? trip?.gastos_reabiertos_at ?? ""],
+    enabled: !!trip,
     queryFn: async () => (await unwrap<Pago[]>(db.from("pagos").select("id,de,para,ars,pagado_at,pagado_por,con_comprobante").is("deleted_at", null).order("ars", { ascending: false }).order("id"))).map((p) => ({ ...p, ars: Number(p.ars) })),
   });
+};
 
 /**
  * Las cuentas del viaje para mostrar. Mientras están abiertas, los pesos son una estimación con la
@@ -148,7 +152,7 @@ export function useCuentas() {
     return b;
   }, [cerrado, c, pagos]);
   // Recién cerrado, este celular todavía puede no haber bajado los pagos: que no parezca que nadie debe nada.
-  const esperando = cerrado && !(pagos ?? []).some((p) => !p.pagado_at) && !!c.exacto && Object.values(enPesos(c.exacto, pagos ?? [])).some((v) => v !== 0);
+  const esperando = cerrado && !pagos;
   return { ...c, pesos: esperando ? null : pesos, esperando, cerrado, cierran: trip?.gastos_cierran ?? null, reabierto: !cerrado && !!trip?.gastos_reabiertos_at, pagos: pagos ?? [], premios: premios ?? [] };
 }
 
@@ -586,17 +590,13 @@ export const useReabrirGastos = () => useCierreMutation<void>(() => unwrap(db.rp
 
 const COMPROBANTE = "comprobante";
 export function useMarcarPago() {
-  const qc = useQueryClient();
-  return useCierreMutation<{ id: string; quien: string; foto?: string | null }>(async ({ id, quien, foto }) => {
-    await unwrap(db.rpc("marcar_pago", { p_pago: id, p_quien: quien, p_foto: foto ?? null }));
-    if (foto) qc.setQueryData([IMG, COMPROBANTE, id], foto);
-  });
+  return useCierreMutation<{ id: string; quien: string; foto?: string | null }>(({ id, quien, foto }) => unwrap(db.rpc("marcar_pago", { p_pago: id, p_quien: quien, p_foto: foto ?? null })));
 }
 export const useDesmarcarPago = () => useCierreMutation<{ id: string; quien: string }>(({ id, quien }) => unwrap(db.rpc("desmarcar_pago", { p_pago: id, p_quien: quien })));
 
-/** El comprobante lo pide solo quien paga o quien cobra. No queda guardado en el celular. */
-export const useComprobante = (id: string, quien: string) =>
-  useQuery({ queryKey: [IMG, COMPROBANTE, id], queryFn: () => unwrap<string | null>(db.rpc("comprobante", { p_pago: id, p_quien: quien })), staleTime: Infinity, refetchInterval: false });
+/** El comprobante lo pide solo quien paga o quien cobra. No queda guardado en el celular: se puede cambiar, así que se baja cada vez. */
+export const useComprobante = (p: Pago, quien: string) =>
+  useQuery({ queryKey: [IMG, COMPROBANTE, p.id, p.pagado_at], queryFn: () => unwrap<string | null>(db.rpc("comprobante", { p_pago: p.id, p_quien: quien })), staleTime: 0, gcTime: 0, refetchInterval: false });
 
 /** Desde el día de cierre, el primero que abre la app con señal cierra las cuentas para todos. */
 export function useCierreAutomatico() {

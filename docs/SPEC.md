@@ -338,7 +338,7 @@ abiertas ──(11/1, sola)──▶ cerradas ──«Falta un gasto»──▶ 
 
 - **Abiertas.** «Cuentas de todos» muestra a cada uno y cómo quedaría si cerrara hoy.
 - **Cerradas.** Desde `trip.gastos_cierran` (2027-01-11), el primero que abre la app con señal dispara `viaje.cerrar_gastos`. La base calcula y guarda las transferencias en `viaje.pagos`. Desde ahí no se pueden cambiar gastos ni premios: lo frena un disparador, no la pantalla.
-- **Reabiertas.** Lo pendiente se descarta y lo ya pagado se descuenta peso por peso. No se vuelve a cerrar sola.
+- **Reabiertas.** Lo pendiente se descarta y lo ya pagado se descuenta peso por peso; lo transferido sin marcar se vuelve a cobrar, y la app lo avisa antes de reabrir. No se vuelve a cerrar sola.
 
 **Exactitud**
 - Se calcula en 1/27720 de centavo (divisible por todos los números del 1 al 12): ninguna división tiene resto y se redondea una sola vez, al final. Los pesos son enteros y siempre suman 0.

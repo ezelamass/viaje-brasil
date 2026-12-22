@@ -110,7 +110,8 @@ function PremioSheet({ init, gastos, onClose }: { init: Abre; gastos: Expense[];
   const [title, setTitle] = useState(editar?.title ?? init.title ?? "");
   const [raw, setRaw] = useState(editar?.amount_brl_cents ? centsToInput(editar.amount_brl_cents) : "");
   const [err, setErr] = useState<string | null>(null);
-  // Un id por contenido: reintentar lo mismo no lo da dos veces, y cambiar algo es otro premio.
+  // Un id por contenido: reintentar lo mismo no lo da dos veces. Si se cambió algo tras un error, se da de baja
+  // el intento anterior, que pudo haber llegado: si no, se descontarían los dos.
   const ids = useRef<Record<string, string>>({});
   const partes = final || !member ? [] : partesDe(gastos, member).slice(0, 6);
   const vale = parseAmount(raw);
@@ -140,6 +141,7 @@ function PremioSheet({ init, gastos, onClose }: { init: Abre; gastos: Expense[];
       }
       const id = (ids.current[`${member}|${t}|${vale}`] ??= uid());
       await add.mutateAsync({ id, member, title: t, amount_brl_cents: vale, ars_per_brl: arsPerBrl, created_by: me! });
+      for (const viejo of Object.values(ids.current)) if (viejo !== id) del.mutate(viejo, { onError: () => showToast("Fijate si el premio quedó dos veces y borrá uno") });
       onClose();
       celebrate();
       showToast(`${nameOf(member)} ganó: ${t}`, () => del.mutate(id, { onError: (e) => showToast(errorText(e)) }));

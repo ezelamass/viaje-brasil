@@ -114,7 +114,8 @@ function CuentasSheet({ onClose }: { onClose: () => void }) {
                 <td style={{ fontWeight: 800, color: f.saldo > 0 ? "var(--acc)" : f.saldo < 0 ? "var(--err-ink)" : undefined }}>
                   {f.saldo > 0 ? "+" : f.saldo < 0 ? "−" : ""}
                   {brl(Math.abs(f.saldo)).slice(3)}
-                  {c.pesos && <small>{pesos(Math.abs(c.pesos[id]))}</small>}
+                  {/* Signo propio: con otra cotización o algo ya pagado, puede no ser el de los reales. */}
+                  {c.pesos && <small style={{ color: c.pesos[id] > 0 ? "var(--acc)" : c.pesos[id] < 0 ? "var(--err-ink)" : undefined }}>{c.pesos[id] > 0 ? "+" : c.pesos[id] < 0 ? "−" : ""}{pesos(Math.abs(c.pesos[id]))}</small>}
                 </td>
               </tr>
             );
@@ -198,6 +199,7 @@ export function Pagos() {
             Se reabren para todos y los montos pendientes se calculan de nuevo al cerrar.
             {hechos > 0 && ` Lo que ya se pagó queda anotado y se descuenta.`} Avisá en el grupo que nadie transfiera hasta entonces.
           </p>
+          {hechos < c.pagos.length && <p style={{ margin: 0, fontWeight: 700 }}>¿Alguien ya transfirió y no lo marcó? Que lo marque antes: si no, se lo vuelve a cobrar.</p>}
           {err && <Aviso>{err}</Aviso>}
           <div className="row" style={{ gap: 8 }}>
             <button className="btn btn-gh" style={{ flex: 1 }} onClick={() => setFalta(false)}>No</button>
@@ -338,7 +340,7 @@ function PagarSheet({ p, onClose }: { p: Pago; onClose: () => void }) {
 
 function ComprobanteSheet({ p, onClose }: { p: Pago; onClose: () => void }) {
   const { me } = useApp();
-  const q = useComprobante(p.id, me!);
+  const q = useComprobante(p, me!);
   return (
     <Sheet label="Comprobante" onClose={onClose}>
       <div className="row between">
