@@ -122,8 +122,8 @@ export default function Hoy() {
               <a className="card" href={folder} target="_blank" rel="noreferrer" style={{ flexDirection: "row", alignItems: "center" }}>
                 <BrandTile brand="drive" />
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700 }}>Álbum del viaje en alta</div>
-                  <div className="mut" style={{ fontSize: 13 }}>Sin comprimir, en Google Drive. Con lo que suban todos armamos la peli del viaje.</div>
+                  <div style={{ fontWeight: 700 }}>Drive del viaje</div>
+                  <div className="mut" style={{ fontSize: 13 }}>Suban acá sus fotos del viaje, no sean giles</div>
                 </div>
                 <ExternalLink size={20} aria-hidden="true" />
               </a>
