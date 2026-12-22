@@ -18,3 +18,11 @@ export function countdown(targetMs: number, nowMs: number) {
   const t = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
   return { d: Math.floor(t / 86400), h: Math.floor((t % 86400) / 3600), m: Math.floor((t % 3600) / 60), s: t % 60, done: t === 0 };
 }
+
+/** Cómo se lee la cuenta: el número grande es lo más grande que queda (días, horas, minutos, segundos) y el resto va chico. */
+export function lectura(c: ReturnType<typeof countdown>) {
+  const p = (n: number, uno: string, varios: string) => ({ n, u: n === 1 ? uno : varios });
+  const todo = [p(c.d, "día", "días"), p(c.h, "hora", "horas"), p(c.m, "minuto", "minutos"), p(c.s, "segundo", "segundos")];
+  const i = Math.max(0, todo.findIndex((x) => x.n > 0));
+  return { grande: todo[i], resto: todo.slice(i + 1), falta: todo[i].n === 1 ? "Falta" : "Faltan" };
+}

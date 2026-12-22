@@ -172,19 +172,11 @@ details.acc[open] summary svg{transform:rotate(180deg)}
 
 /* Previa: cuenta regresiva, chat del Airbnb y datos clave. */
 .sec{font-size:15px;margin:8px 2px 0;letter-spacing:-.01em}
-.cd{background:var(--ink);color:var(--bg);gap:10px;padding:18px 16px;align-items:center;text-align:center}
-.cd-k{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--amar)}
-.cd-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%}
-.cd-c{background:var(--acc);border:2px solid var(--bg);border-radius:14px;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.cd-n{font:800 30px/1 var(--hfont);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff}
-.cd-c:last-child .cd-n{animation:tick .35s cubic-bezier(.2,.9,.3,1.3)}
-.cd-l{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--accs)}
-.cd-f{font-size:13px;color:var(--on-dark);font-weight:600}
 .chat{flex-direction:row;align-items:center;gap:12px;background:var(--verde);color:#fff}
 .chat-ic{width:46px;height:46px;border-radius:14px;background:#fff;color:var(--verde);display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);flex:none;animation:pop .5s .2s backwards}
 .kic{width:40px;height:40px;border-radius:12px;background:var(--accs);color:var(--acc);display:flex;align-items:center;justify-content:center;border:2px solid var(--ink);flex:none}
 @keyframes tick{from{transform:translateY(-6px);opacity:.2}}
-@media (prefers-reduced-motion:reduce){.cd-c:last-child .cd-n,.chat-ic{animation:none}}
+@media (prefers-reduced-motion:reduce){.cd-r span:last-child b,.chat-ic{animation:none}}
 
 /* Juegos */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}

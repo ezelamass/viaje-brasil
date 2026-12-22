@@ -148,7 +148,7 @@ Cuentas, PIN y contraseñas; notificaciones; chat; fotos; votación de excursion
 ## 9. Previa, fotos e ícono (después de la PR #1)
 
 - **Previa.** Mientras "hoy" en Brasil sea anterior a `trip.start_date`, la app muestra una sola pantalla, sin "¿Quién sos?" ni pestañas:
-  - cuenta regresiva a la medianoche del 3 de enero, hora de Brasil;
+  - portada (`components/Portada.tsx`): foto de Floripa a sangre (Wolfgang Unger, Unsplash, uso libre) con la cuenta regresiva encima, hasta que despega el vuelo (`trip.departs_at`) o, si falta, hasta la medianoche del 3 de enero en Brasil. El número grande es la unidad más grande que queda;
   - tarjeta para unirse al chat del Airbnb (`trip.chat_url`);
   - datos clave (`viaje.info`, solo lectura);
   - itinerario por día.
@@ -242,7 +242,7 @@ Tarjeta debajo del cotizador en Hoje. Busca en los dos idiomas a la vez (sin til
 
 ## 18. Vista previa y modo prueba
 
-Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app** (debajo de la cuenta regresiva) muestra las cinco pantallas como si fuera el primer día (`?hoy=2027-01-03&vista=1`), solo para mirar:
+Antes del viaje la app muestra solo la previa. El botón **Previsualizar la app** (en la portada) muestra las cinco pantallas como si fuera el primer día (`?hoy=2027-01-03&vista=1`), solo para mirar:
 
 - La barra amarilla es lo único que se toca: ‹ › pasa de pantalla y ✕ vuelve a la previa. Adentro se puede deslizar, pero ningún botón, link ni campo responde; al tocar aparece «Por ahora es solo para mirar».
 - No pregunta quién sos. Desaparece sola el 3 de enero.
