@@ -1,14 +1,19 @@
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useRate } from "../data/hooks";
 import { Num } from "./ui";
 import { ars, parseAmount, rateLabel } from "../lib/money";
 
 const dec = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+/** Reales de referencia, para tener una idea sin escribir. */
+const REFERENCIAS = [10, 50, 100, 250];
+
 /** Banner del inicio: monto en reales → pesos, con 1 REAL = X ARS. */
 export default function Cotizador() {
   const { arsPerBrl, live } = useRate();
   const [raw, setRaw] = useState("100");
+  const [abre, setAbre] = useState(false);
   const cents = parseAmount(raw) ?? 0;
   const time = live ? new Date(live.updatedAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false }) : null;
   return (
@@ -29,13 +34,31 @@ export default function Cotizador() {
           <div style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>pesos</div>
         </div>
       </div>
-      <div style={{ fontSize: 12, opacity: 0.8 }}>
-        {live
-          ? live.fuente === "ARQ"
-            ? `Pagando con Pix en ARQ · ${time}`
-            : `Dólar cripto $ ${dec(live.usdArs)} ÷ ${dec(live.brlPerUsd)} · ${time}`
-          : "Última cotización guardada"}
+      <div className="row between" style={{ gap: 10 }}>
+        <span style={{ fontSize: 12, opacity: 0.8 }}>
+          {live
+            ? live.fuente === "ARQ"
+              ? `Pagando con Pix en ARQ · ${time}`
+              : `Dólar cripto $ ${dec(live.usdArs)} ÷ ${dec(live.brlPerUsd)} · ${time}`
+            : "Última cotización guardada"}
+        </span>
+        {arsPerBrl ? (
+          <button type="button" className="cot-ref" aria-expanded={abre} aria-controls="cot-refs" onClick={() => setAbre((v) => !v)}>
+            Referencias
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
+      {abre && arsPerBrl ? (
+        <ul id="cot-refs" className="cot-refs">
+          {REFERENCIAS.map((r) => (
+            <li key={r}>
+              <span>R$ {r}</span>
+              <b>{ars(Math.round(r * 100 * arsPerBrl))}</b>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   );
 }

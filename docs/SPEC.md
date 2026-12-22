@@ -19,7 +19,7 @@ Cinco pestañas, sin login:
 
 | Pestaña | Qué hace |
 | --- | --- |
-| **Hoy** | Cotizador (R$ → $), el plan del día, el saldo propio y quién cocina hoy. |
+| **Hoy** | Cotizador (R$ → $, con referencias de R$ 10, 50, 100 y 250 desplegables), el plan del día, el saldo propio y quién cocina hoy. |
 | **Plan** | Días 1–8 más "Ideas". Cada día tiene sus planes y su valija. Los días se pueden mover de fecha. |
 | **Gastos** | Lista de gastos, lo que pagaste, lo que te toca y el saldo en pesos. El 11/1 cierran y aparece quién le pasa a quién (§24). |
 | **Comida** | Menú (almuerzo y cena por día, con equipo y plato) y la lista de compras. |
