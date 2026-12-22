@@ -8,12 +8,12 @@ import { useAtras } from "../lib/atras";
 
 const ICONS: Record<string, LucideIcon> = { moon: Moon, nosmoke: CigaretteOff, users: Users, camera: Camera, car: Car, waves: Waves, luggage: Luggage, key: KeyRound, shower: ShowerHead, flame: Flame, shirt: Shirt };
 
-/** Todo lo de la casa sin entrar a Airbnb: fotos por ambiente, reglas, camas y qué hay. */
+/** Todo lo de la casa sin entrar a Airbnb: qué hay, fotos por ambiente, reglas y camas. */
 export default function Casa({ back }: { back: () => void }) {
   useAtras(back);
   const casa = useCasa();
   const fotos = useCasaFotos();
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<{ list: CasaFoto[]; i: number } | null>(null);
   const list = useMemo(() => fotos.data ?? [], [fotos.data]);
   const rooms = useMemo(() => {
     const m = new Map<string, CasaFoto[]>();
@@ -23,7 +23,7 @@ export default function Casa({ back }: { back: () => void }) {
   // Portada: la primera foto de cada uno de los primeros ambientes (muelle, pileta, parrilla, jardín, living).
   const tapa = useMemo(() => rooms.slice(0, 5).map(([, f]) => f[0]), [rooms]);
   const c = casa.data;
-  const ver = (id: number) => setOpen(list.findIndex((f) => f.id === id));
+  const ver = (id: number) => setOpen({ list, i: list.findIndex((f) => f.id === id) });
 
   return (
     <>
@@ -47,6 +47,28 @@ export default function Casa({ back }: { back: () => void }) {
               <p>{c.intro}</p>
               <p className="mut">{c.anfitriona}</p>
             </section>
+            <section className="col" style={{ gap: 10 }}>
+              <h2 className="hd sec">Qué hay</h2>
+              <div className="casa-serv">
+                {c.servicios.map(([t, xs]) => (
+                  <div key={t} className="card" style={{ gap: 10 }}>
+                    <b>{t}</b>
+                    <ul>
+                      {xs.map((x) => <li key={x}><Check size={15} strokeWidth={3} aria-hidden="true" />{x}</li>)}
+                    </ul>
+                  </div>
+                ))}
+                <div className="card" style={{ gap: 10 }}>
+                  <b>Además</b>
+                  <ul>
+                    {c.no.map((x) => <li key={x}><X size={15} strokeWidth={3} aria-hidden="true" />No hay: {x.toLowerCase()}</li>)}
+                    {c.extra.map((x) => <li key={x}><Info size={15} strokeWidth={2.5} aria-hidden="true" />{x}</li>)}
+                  </ul>
+                </div>
+              </div>
+            </section>
+            {!fotos.data && (fotos.isError ? <ErrorState retry={() => void fotos.refetch()} /> : <Skeleton blocks={[160]} />)}
+            {rooms.length > 0 && <Ambientes rooms={rooms} ver={(l, i) => setOpen({ list: l, i })} />}
             <Datos titulo="Las reglas" items={c.claves} alerta />
             <Datos titulo="Bueno saberlo" items={c.sirve} />
             <section className="col" style={{ gap: 10 }}>
@@ -61,40 +83,11 @@ export default function Casa({ back }: { back: () => void }) {
                 <p className="mut casa-full" style={{ margin: 0, fontSize: 13.5 }}>{c.camasNota}</p>
               </div>
             </section>
+            <p className="mut" style={{ margin: "0 2px", fontSize: 13 }}>Sacado de la publicación de Airbnb. La dirección y el código de las llaves no van acá.</p>
           </>
         )}
-        {c && !fotos.data && (fotos.isError ? <ErrorState retry={() => void fotos.refetch()} /> : <Skeleton blocks={[160]} />)}
-        {rooms.length > 0 && (
-          <section className="col" style={{ gap: 14 }}>
-            <h2 className="hd sec">Fotos por ambiente</h2>
-            {rooms.map(([r, f]) => <Ambiente key={r} nombre={r} fotos={f} ver={ver} />)}
-          </section>
-        )}
-        {c && (
-          <section className="col" style={{ gap: 10 }}>
-            <h2 className="hd sec">Qué hay</h2>
-            <div className="casa-serv">
-              {c.servicios.map(([t, xs]) => (
-                <div key={t} className="card" style={{ gap: 10 }}>
-                  <b>{t}</b>
-                  <ul>
-                    {xs.map((x) => <li key={x}><Check size={15} strokeWidth={3} aria-hidden="true" />{x}</li>)}
-                  </ul>
-                </div>
-              ))}
-              <div className="card" style={{ gap: 10 }}>
-                <b>Además</b>
-                <ul>
-                  {c.no.map((x) => <li key={x}><X size={15} strokeWidth={3} aria-hidden="true" />No hay: {x.toLowerCase()}</li>)}
-                  {c.extra.map((x) => <li key={x}><Info size={15} strokeWidth={2.5} aria-hidden="true" />{x}</li>)}
-                </ul>
-              </div>
-            </div>
-            <p className="mut" style={{ margin: "0 2px", fontSize: 13 }}>Sacado de la publicación de Airbnb. La dirección y el código de las llaves no van acá.</p>
-          </section>
-        )}
       </main>
-      {open != null && list[open] && <VisorCasa list={list} i={open} go={setOpen} close={() => setOpen(null)} />}
+      {open && <VisorCasa {...open} go={(i) => setOpen({ ...open, i })} close={() => setOpen(null)} />}
     </>
   );
 }
@@ -142,7 +135,26 @@ function Tapa({ fotos, total, ver }: { fotos: CasaFoto[]; total: number; ver: (i
   );
 }
 
-function Ambiente({ nombre, fotos, ver }: { nombre: string; fotos: CasaFoto[]; ver: (id: number) => void }) {
+/** Un ambiente a la vez: el filtro elige cuál, y el visor pasa solo por las fotos de ese. */
+function Ambientes({ rooms, ver }: { rooms: [string, CasaFoto[]][]; ver: (l: CasaFoto[], i: number) => void }) {
+  const [elegido, setElegido] = useState(rooms[0][0]);
+  const [nombre, fotos] = rooms.find(([r]) => r === elegido) ?? rooms[0];
+  return (
+    <section className="col" style={{ gap: 10 }}>
+      <h2 className="hd sec">Fotos por ambiente</h2>
+      <div className="casa-filtros" role="group" aria-label="Ambiente">
+        {rooms.map(([r, f]) => (
+          <button key={r} type="button" className="pill" aria-pressed={r === nombre} onClick={(e) => { setElegido(r); e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); }}>
+            {r} · {f.length}
+          </button>
+        ))}
+      </div>
+      <Ambiente key={nombre} nombre={nombre} fotos={fotos} ver={(i) => ver(fotos, i)} />
+    </section>
+  );
+}
+
+function Ambiente({ nombre, fotos, ver }: { nombre: string; fotos: CasaFoto[]; ver: (i: number) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [cerca, setCerca] = useState(false);
   useEffect(() => {
@@ -154,15 +166,12 @@ function Ambiente({ nombre, fotos, ver }: { nombre: string; fotos: CasaFoto[]; v
   }, [cerca]);
   const t = useCasaThumbs(fotos.map((f) => f.id), cerca).data;
   return (
-    <div className="col" style={{ gap: 8 }} ref={ref}>
-      <span className="label">{nombre} · {fotos.length}</span>
-      <div className="casa-fila">
-        {fotos.map((f, i) => (
-          <button key={f.id} type="button" style={{ aspectRatio: `${f.w}/${f.h}` }} onClick={() => ver(f.id)} aria-label={`${nombre}, foto ${i + 1}`}>
-            {t?.[f.id] && <img src={t[f.id]} alt="" />}
-          </button>
-        ))}
-      </div>
+    <div className="casa-fila" ref={ref}>
+      {fotos.map((f, i) => (
+        <button key={f.id} type="button" style={{ aspectRatio: `${f.w}/${f.h}` }} onClick={() => ver(i)} aria-label={`${nombre}, foto ${i + 1}`}>
+          {t?.[f.id] && <img src={t[f.id]} alt="" />}
+        </button>
+      ))}
     </div>
   );
 }

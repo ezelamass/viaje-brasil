@@ -218,6 +218,9 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .casa-dato.al .kic{background:var(--amar);color:var(--ink)}
 .casa-camas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
 .casa-full{grid-column:1/-1}
+.casa-filtros{display:flex;gap:8px;overflow-x:auto;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
+.casa-filtros::-webkit-scrollbar{display:none}
+.casa-filtros .pill{height:44px;padding:0 14px;flex:none;font-size:14px;cursor:pointer}
 .casa-fila{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
 .casa-fila::-webkit-scrollbar{display:none}
 .casa-fila>button{height:190px;flex:none;scroll-snap-align:center}
@@ -250,6 +253,7 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
   .casa-datos{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
   .casa-camas{grid-template-columns:repeat(4,minmax(0,1fr));padding:20px}
   .casa-serv{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+  .casa-filtros{flex-wrap:wrap;overflow:visible;margin:0;padding:0}
   .casa-fila{flex-wrap:wrap;overflow:visible;margin:0;padding:0;gap:10px}
   .casa-fila>button{height:220px}
   .casa-visor>img{max-height:82%}
