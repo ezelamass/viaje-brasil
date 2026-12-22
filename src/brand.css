@@ -129,15 +129,18 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .dic-falso{display:flex;gap:10px;align-items:flex-start;background:var(--amar);border:2px solid var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.4;animation:crece var(--m-medio) var(--ease-pop) backwards}
 .dic-falso svg{width:20px;height:20px;flex:none;margin-top:1px}
 
-/* ---------- Modo prueba ---------- */
+/* ---------- Modo prueba y vista previa ---------- */
 .ver-app{height:46px;align-self:flex-start;padding:0 16px;font-size:15px}
 .prueba{flex:none;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 6px 4px 12px;background:var(--amar);color:var(--ink);border-bottom:2px solid var(--ink);position:relative;z-index:5;font-size:13px;font-weight:800}
-.prueba-k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;margin-right:auto}
+.prueba-k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border:1.5px solid var(--ink);border-radius:6px;margin-right:auto;white-space:nowrap}
 .prueba-d{min-width:104px;text-align:center}
 .prueba button{width:38px;height:38px;border:0;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer}
 .prueba button:active{transform:scale(.88)}
 .prueba button:disabled{opacity:.3}
 .prueba-x{margin-left:4px}
+/* En la vista previa se puede deslizar la pantalla, pero nada de adentro recibe el toque. */
+.vista{flex:1;min-height:0;display:flex;flex-direction:column}
+.vista .hdr,.vista .nav,.vista .body>*{pointer-events:none}
 .prueba+.hdr,.prueba+* .hdr{padding-top:14px}
 
 /* ---------- ¿Quién sos? ---------- */

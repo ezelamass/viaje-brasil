@@ -11,7 +11,7 @@ import Equipos from "./screens/Equipos";
 import Previa from "./screens/Previa";
 import Bienvenida, { Splash, seenWelcome } from "./screens/Bienvenida";
 import { reduced } from "./lib/motion";
-import { BarraPrueba, enPrueba } from "./components/Prueba";
+import { BarraPrueba, BarraVista, SoloMirar, enPrueba, enVista } from "./components/Prueba";
 import { useCierreAutomatico, useTrip } from "./data/hooks";
 import { todayISO } from "./lib/days";
 import { isPrevia } from "./lib/previa";
@@ -32,7 +32,7 @@ export default function App() {
   const [welcomed, setWelcomed] = useState(seenWelcome);
   return (
     <div className="app">
-      {welcomed && enPrueba() && <BarraPrueba />}
+      {welcomed && enPrueba() && (enVista() ? <BarraVista /> : <BarraPrueba />)}
       {!welcomed ? <Bienvenida done={() => setWelcomed(true)} /> : <Main />}
       {splash !== "off" && <Splash leaving={splash === "out"} />}
     </div>
@@ -83,15 +83,16 @@ function Main() {
         {toast && <Toast key={toast.id} toast={toast} hide={hideToast} />}
       </>
     );
-  if (!me) return <Quien />;
+  if (!me && !enVista()) return <Quien />;
   const Screen = { hoy: Hoy, plan: Plan, gastos: Gastos, comida: Comida, equipos: Equipos }[tab];
-  return (
+  const todo = (
     <>
       <Screen key={tab} />
       {toast && <Toast key={toast.id} toast={toast} hide={hideToast} />}
       <Nav tab={tab} go={go} />
     </>
   );
+  return enVista() ? <SoloMirar>{todo}</SoloMirar> : todo;
 }
 
 /** Tocar un aviso lleva a su pestaña: por la URL si la app estaba cerrada, por mensaje si estaba abierta. */

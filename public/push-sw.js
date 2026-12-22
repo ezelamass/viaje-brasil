@@ -23,7 +23,7 @@ self.addEventListener("notificationclick", (e) => {
   e.waitUntil(
     (async () => {
       const abiertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      // «Ver app» (?hoy=) es una simulación: ahí el aviso no tiene sentido.
+      // La vista previa (?hoy=) es una simulación: ahí el aviso no tiene sentido.
       const c = abiertas.find((x) => !new URL(x.url).searchParams.has("hoy"));
       if (!c) return self.clients.openWindow(`/?ir=${ir}`);
       c.postMessage({ ir });
