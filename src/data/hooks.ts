@@ -369,10 +369,12 @@ export function useCompleteReto() {
     onSuccess: (_d, v) => {
       qc.setQueryData<RetoRow[]>(K.retos, (l) => [{ id: v.id, day: v.day, member: v.member, partner: v.partner, slug: v.slug, thumb: v.thumb, created_at: new Date().toISOString(), deleted_at: null }, ...(l ?? []).filter((x) => x.id !== v.id)]);
       qc.setQueryData([RETO_FOTO, v.id], v.photo);
+      qc.setQueryData(imagen("historias", "photo", v.id).queryKey, v.photo);
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: K.retos });
       void qc.invalidateQueries({ queryKey: K.wins });
+      void qc.invalidateQueries({ queryKey: K.historias }); // la base la sube y la baja sola (db/viaje-retos-historia.sql)
     },
   });
 }
@@ -389,10 +391,12 @@ export function useUndoReto() {
     },
     onMutate: (v) => {
       qc.setQueryData<RetoRow[]>(K.retos, (l) => (l ?? []).filter((x) => x.id !== v.id));
+      qc.setQueryData<Historia[]>(K.historias, (l) => (l ?? []).filter((x) => x.id !== v.id));
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: K.retos });
       void qc.invalidateQueries({ queryKey: K.wins });
+      void qc.invalidateQueries({ queryKey: K.historias }); // la base la sube y la baja sola (db/viaje-retos-historia.sql)
     },
   });
 }

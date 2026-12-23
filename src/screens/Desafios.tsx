@@ -188,7 +188,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
       await done.mutateAsync({ ...ids, day, member: me, partner, slug, photo: shot.photo, thumb: shot.thumb });
       setShot(null);
       celebrate();
-      showToast(`Desafío cumplido: +${RETO_POINTS} para vos y ${nameOf(partner)}`, () => undo.mutate(ids));
+      showToast(`Desafío cumplido: +${RETO_POINTS} para vos y ${nameOf(partner)}. Ya está en tu historia`, () => undo.mutate(ids));
     } catch (e) {
       setErr(errorText(e));
     }
@@ -214,7 +214,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
         <Sheet label="Publicar desafío" onClose={() => setShot(null)}>
           <img src={shot.photo} alt="Tu foto" className="preview" />
           <p style={{ margin: 0, fontSize: 14 }}>
-            Suma <b>+{RETO_POINTS}</b> para vos y para <b>{nameOf(partner)}</b>. La ve todo el grupo.
+            Suma <b>+{RETO_POINTS}</b> para vos y para <b>{nameOf(partner)}</b>. También sale como historia tuya y le avisa a todo el grupo.
           </p>
           {err && <div className="err">{err}</div>}
           <div className="row" style={{ gap: 8 }}>
