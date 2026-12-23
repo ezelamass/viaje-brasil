@@ -210,7 +210,7 @@ Cada día del viaje el grupo se arma en 6 duplas de equipos distintos y cada dup
 - `viaje.retos` guarda la foto (comprimida en el celular, lado largo 1080 px) y una miniatura de 240 px. Los puntos van a `wins` con `game = 'Desafío del día'`, así no hay un segundo marcador. Un índice único por (día, dupla) impide que los dos suban la misma foto y sumen el doble.
 - La foto grande se baja recién al abrirla y **no** se guarda en localStorage (no entra); la miniatura sí.
 - "Deshacer" 5 s: baja lógica de la foto y de los puntos de los dos.
-- **Sale como historia**: al publicarla, la base crea la historia de quien la subió («Desafío del día con Luli») y dispara el aviso «Eze subió una historia» (`db/viaje-retos-historia.sql`). Comparten id: reintentar no duplica y «Deshacer» saca las dos. Borrar solo la historia no toca el desafío ni los puntos.
+- **Sale como historia**: al publicarla, la base suma los puntos de los dos y crea la historia de quien la subió, todo junto («Desafío del día») y dispara el aviso «Eze subió una historia» (`db/viaje-retos-historia.sql`). Comparten id: reintentar no duplica y «Deshacer» saca las dos. El texto no nombra a la dupla, para no arruinarle la ruleta a quien no desbloqueó; la foto sí se ve, porque la idea es compartirla. Si la historia falla, el desafío se guarda igual. Borrar solo la historia no toca el desafío ni los puntos.
 
 ## 14. Clima y mar
 

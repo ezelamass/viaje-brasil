@@ -156,21 +156,31 @@ function Done({ row, me }: { row: RetoRow; me: string }) {
 function Upload({ me, partner, day, slug }: { me: string; partner: string; day: string; slug: string }) {
   const input = useRef<HTMLInputElement>(null);
   const cam = useRef<HTMLInputElement>(null);
-  // Los ids se fijan con la foto, no con cada toque de «Publicar»: si la foto se guardó y los
-  // puntos no (señal mala), reintentar reusa la misma fila y completa los puntos en vez de chocar.
-  const [shot, setShot] = useState<{ photo: string; thumb: string; id: string; partnerWin: string } | null>(null);
+  // El id se fija con la foto, no con cada toque de «Publicar»: si se guardó y se cortó la respuesta,
+  // reintentar reusa la misma fila en vez de chocar.
+  const [shot, setShot] = useState<{ photo: string; thumb: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const done = useCompleteReto();
   const undo = useUndoReto();
   const { showToast } = useApp();
+  // Publicaciones que dieron error: pudieron guardarse igual (se cortó la respuesta) y ya estar como
+  // historia. Si la persona cambia de foto o se arrepiente, se dan de baja.
+  const fallidos = useRef<{ id: string }[]>([]);
+  const abierta = useRef(false);
+  const cerrar = () => {
+    abierta.current = false;
+    // Si todavía está subiendo, sigue: al terminar sale el aviso con «Deshacer», o se da de baja si falla.
+    if (!done.isPending) for (const x of fallidos.current.splice(0)) undo.mutate(x);
+    setShot(null);
+  };
 
   const pick = async (f: File | undefined) => {
     if (!f) return;
     setBusy(true);
     setErr(null);
     try {
-      setShot({ ...(await compress(f)), id: uid(), partnerWin: uid() });
+      setShot({ ...(await compress(f)), id: uid() });
     } catch {
       setErr("No se pudo leer la foto. Probá con otra.");
     } finally {
@@ -182,14 +192,22 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
 
   const publish = async () => {
     if (!shot) return;
-    const ids = { id: shot.id, partnerWin: shot.partnerWin };
+    abierta.current = true;
+    const ids = { id: shot.id };
     setErr(null);
     try {
+      for (const x of [...fallidos.current]) if (x.id !== ids.id) {
+        await undo.mutateAsync(x);
+        fallidos.current = fallidos.current.filter((y) => y !== x);
+      }
       await done.mutateAsync({ ...ids, day, member: me, partner, slug, photo: shot.photo, thumb: shot.thumb });
+      fallidos.current = [];
       setShot(null);
       celebrate();
       showToast(`Desafío cumplido: +${RETO_POINTS} para vos y ${nameOf(partner)}. Ya está en tu historia`, () => undo.mutate(ids));
     } catch (e) {
+      if (!fallidos.current.some((x) => x.id === ids.id)) fallidos.current.push(ids);
+      if (!abierta.current) for (const x of fallidos.current.splice(0)) undo.mutate(x);
       setErr(errorText(e));
     }
   };
@@ -211,14 +229,14 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
       <div className="mut" style={{ fontSize: 12.5, textAlign: "center", marginTop: -2 }}>Se sube acá mismo y el desafío queda cumplido al publicarla.</div>
       {err && !shot && <div className="err">{err}</div>}
       {shot && (
-        <Sheet label="Publicar desafío" onClose={() => setShot(null)}>
+        <Sheet label="Publicar desafío" onClose={cerrar}>
           <img src={shot.photo} alt="Tu foto" className="preview" />
           <p style={{ margin: 0, fontSize: 14 }}>
             Suma <b>+{RETO_POINTS}</b> para vos y para <b>{nameOf(partner)}</b>. También sale como historia tuya y le avisa a todo el grupo.
           </p>
           {err && <div className="err">{err}</div>}
           <div className="row" style={{ gap: 8 }}>
-            <button className="btn btn-gh" style={{ flex: 1 }} onClick={() => input.current?.click()} type="button">
+            <button className="btn btn-gh" style={{ flex: 1 }} onClick={() => input.current?.click()} disabled={done.isPending} type="button">
               Otra
             </button>
             <button className="btn" style={{ flex: 2 }} onClick={publish} disabled={done.isPending} type="button">
