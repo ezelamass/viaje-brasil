@@ -11,7 +11,7 @@ import type { Premio } from "../lib/premios";
 import { cuentas, enPesos } from "../lib/balances";
 import { todayISO } from "../lib/days";
 import { MEMBER_IDS } from "./roster";
-import { RETO_GAME, RETO_POINTS, type RetoRow } from "../lib/retos";
+import { type RetoRow } from "../lib/retos";
 
 export const K = {
   trip: ["trip"],
@@ -344,7 +344,7 @@ export function usePrecargaCasa(ids: (number | undefined)[]) {
   }, [k, qc]);
 }
 
-export type RetoInput = { id: string; partnerWin: string; day: string; member: string; partner: string; slug: string; photo: string; thumb: string };
+export type RetoInput = { id: string; day: string; member: string; partner: string; slug: string; photo: string; thumb: string };
 
 /**
  * Cumple el desafío de la dupla: la foto, y los puntos a los dos en la tabla individual.
@@ -359,40 +359,34 @@ export function useCompleteReto() {
       if (!navigator.onLine) throw new TypeError("Failed to fetch: offline");
       const { error } = await db.from("retos").upsert({ id: v.id, day: v.day, member: v.member, partner: v.partner, slug: v.slug, photo: v.photo, thumb: v.thumb }, { onConflict: "id", ignoreDuplicates: true });
       if (error) throw new Error(error.code === "23505" ? "reto_cumplido" : error.message);
-      const wins = [
-        { id: v.id, game: RETO_GAME, member: v.member, points: RETO_POINTS, created_by: v.member },
-        { id: v.partnerWin, game: RETO_GAME, member: v.partner, points: RETO_POINTS, created_by: v.member },
-      ];
-      const w = await db.from("wins").upsert(wins, { onConflict: "id", ignoreDuplicates: true });
-      if (w.error) throw new Error(w.error.message);
     },
     onSuccess: (_d, v) => {
       qc.setQueryData<RetoRow[]>(K.retos, (l) => [{ id: v.id, day: v.day, member: v.member, partner: v.partner, slug: v.slug, thumb: v.thumb, created_at: new Date().toISOString(), deleted_at: null }, ...(l ?? []).filter((x) => x.id !== v.id)]);
       qc.setQueryData([RETO_FOTO, v.id], v.photo);
+      qc.setQueryData(imagen("historias", "photo", v.id).queryKey, v.photo);
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: K.retos });
       void qc.invalidateQueries({ queryKey: K.wins });
+      void qc.invalidateQueries({ queryKey: K.historias }); // la base suma los puntos y sube la historia sola (db/viaje-retos-historia.sql)
     },
   });
 }
 
-/** "Deshacer": baja lógica de la foto y de los puntos de los dos. */
+/** "Deshacer": baja lógica de la foto. La base saca también los puntos de los dos y la historia. */
 export function useUndoReto() {
   const qc = useQueryClient();
   return useMutation({
     networkMode: "always",
-    mutationFn: async (v: { id: string; partnerWin: string }) => {
-      const at = new Date().toISOString();
-      await unwrap(db.from("retos").update({ deleted_at: at }).eq("id", v.id));
-      await unwrap(db.from("wins").update({ deleted_at: at }).in("id", [v.id, v.partnerWin]));
-    },
+    mutationFn: (v: { id: string }) => unwrap(db.from("retos").update({ deleted_at: new Date().toISOString() }).eq("id", v.id)),
     onMutate: (v) => {
       qc.setQueryData<RetoRow[]>(K.retos, (l) => (l ?? []).filter((x) => x.id !== v.id));
+      qc.setQueryData<Historia[]>(K.historias, (l) => (l ?? []).filter((x) => x.id !== v.id));
     },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: K.retos });
       void qc.invalidateQueries({ queryKey: K.wins });
+      void qc.invalidateQueries({ queryKey: K.historias }); // la base suma los puntos y sube la historia sola (db/viaje-retos-historia.sql)
     },
   });
 }
