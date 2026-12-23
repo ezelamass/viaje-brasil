@@ -274,6 +274,21 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .cd-r span:last-child b{animation:tick .35s cubic-bezier(.2,.9,.3,1.3)}
 .cd-fin{font:800 44px/1 var(--hfont);letter-spacing:-.04em}
 
+/* ---------- Encabezado de Hoy: Floripa de fondo ---------- */
+.hdr.cab{flex-direction:column;align-items:stretch;gap:12px;padding-bottom:14px;isolation:isolate;overflow:hidden}
+.cab-f{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:50% 72%;z-index:-2}
+.cab::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,27,61,.58),rgba(6,27,61,.3) 55%,rgba(6,27,61,.5))}
+.cab .kick{color:#fff}.cab .kick,.cab .ttl{text-shadow:0 1px 8px rgba(6,27,61,.75)}
+.cab-t{display:inline-flex;align-items:center;gap:4px;margin:-8px 0;padding:8px 0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer}
+.cab-p{display:flex;align-items:center;gap:8px}
+.cab-p .pill{position:relative;height:34px;padding:0 11px;font-size:14px;background:#fff;white-space:nowrap;box-shadow:none}
+.cab-p .pill svg{width:18px;height:18px}
+.cab-p button.pill::after{content:"";position:absolute;inset:-6px -4px}
+.cab-p .cab-c{border-color:#fff}
+.cab-p .cab-c.t-azul{background:var(--azul);color:#fff}.cab-p .cab-c.t-verde{background:var(--verde);color:#fff}.cab-p .cab-c.t-amar{background:var(--amar);color:var(--ink);border-color:var(--ink)}
+.cab-p .cab-casa{margin-left:auto;background:var(--amar)}
+@media (max-width:350px){.cab .ttl{font-size:24px}.cab-p{gap:5px}.cab-p .pill{padding:0 6px;gap:3px;font-size:12.5px}}
+
 /* ---------- Compu: solo lo de antes del viaje (el viaje es de celular) ---------- */
 @media (min-width:900px){
   .app:has(>.previa),.app:has(>.bv){max-width:none}

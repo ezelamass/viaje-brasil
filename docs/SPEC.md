@@ -236,7 +236,7 @@ Toda la app pasa a verde (`#00843D`, actuar), amarillo (`#FFDF00`, festejar/resa
 
 ## 17. Diccionario español ⇄ portugués
 
-Tarjeta debajo del cotizador en Hoje. Un selector elige el sentido: español → portugués o portugués → español. Si la palabra solo está en el otro idioma, la muestra igual. Busca sin tildes, exactas primero, después por prefijo y uso, y avisa los falsos amigos más comunes (`data/falsos.ts`, curados a mano).
+Tarjeta debajo del cotizador en Hoy. Un selector elige el sentido: español → portugués o portugués → español. Si la palabra solo está en el otro idioma, la muestra igual. Busca sin tildes, exactas primero, después por prefijo y uso, y avisa los falsos amigos más comunes (`data/falsos.ts`, curados a mano).
 
 - Datos: WikDict (Wiktionary), CC BY-SA 3.0, con la atribución en la tarjeta. ~25 mil entradas ES→PT y ~19 mil PT→ES; se regeneran con `scripts/dicionario.py`.
 - Se carga recién al tocar la tarjeta (chunk de 1,2 MB, 400 KB gzip) y entra en el precache del service worker: anda sin señal.
@@ -274,7 +274,7 @@ Dos cosas esperan, y la base también las exige:
 
 ## 21. Historias, planes con fotos y carrusel de la previa
 
-- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira arriba de Hoy, y de la previa recién cuando a la cuenta regresiva le quedan 24 h (aparece sola; la base rechaza las de antes, `db/viaje-historias-desde.sql`). Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
+- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira siempre visible en Hoy, debajo del encabezado con foto (`components/Cabecera.tsx`: día del viaje, clima, gorro del equipo que cocina y la casa); hasta que abren, dice cuándo. En la portada aparece recién cuando a la cuenta regresiva le quedan 24 h (aparece sola; la base rechaza las de antes, `db/viaje-historias-desde.sql`). Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
 - **Qué viste** queda en cada celular (`viaje.historias.vistas`).
 - **Planes en la previa** (`components/Planes.tsx`): agregar, historial con quién y cuándo, y detalle al expandir. Los del itinerario original no tienen autor y no entran al historial. Hasta 4 fotos por plan (`viaje.plan_fotos`), también en Plan durante el viaje.
 - **Quién sos en la previa**: mirar no pide nada; se pregunta al cargar algo y sigue donde estaba.
