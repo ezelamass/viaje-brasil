@@ -7,7 +7,7 @@ import type { Historia } from "../data/types";
 import { useAtras } from "../lib/atras";
 import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
-import { hace, todayISO } from "../lib/days";
+import { fechaHora, hace, todayISO } from "../lib/days";
 import { historiasDesde, isPrevia, startMs } from "../lib/previa";
 import { estiloDe, arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Estilo, type Pos, type Tam } from "../lib/historias";
 import { haptic } from "../lib/motion";
@@ -48,7 +48,11 @@ type Nueva = { de?: Historia };
 
 /** Tira de historias (24 h). En la previa todavía no se sabe quién sos: `pedir` lo pregunta antes de subir. */
 export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nueva | null; pedir?: (de?: Historia) => void; listo?: () => void }) {
-  const { me } = useApp();
+  const { me, showToast } = useApp();
+  const abiertas = useHistoriasAbiertas();
+  const viaje = useTrip().data;
+  // La tira está siempre; antes de tiempo dice cuándo abre (la base rechaza las historias de antes).
+  const abre = viaje && fechaHora(new Date(historiasDesde(viaje.departs_at ? Date.parse(viaje.departs_at) : startMs(viaje.start_date))).toISOString()).toLowerCase().replace(", ", " a las ");
   const rows = useHistorias().data;
   const [vistas, setVistas] = useState(leerVistas);
   const [ver, setVer] = useState<{ gs: Grupo[]; g: number } | null>(null);
@@ -59,7 +63,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
   // La primera de cada uno ya bajada: abrir es instantáneo.
   usePrecarga("historias", otros.filter((g) => g.nuevas).slice(0, 4).map((g) => g.items[arranque(g.items, vistas)]).filter((h) => h.con_foto).map((h) => h.id));
 
-  const crear = () => (me ? setNueva({}) : pedir?.());
+  const crear = () => (!abiertas ? showToast(abre ? `Las historias abren el ${abre}` : "Las historias todavía no abrieron") : me ? setNueva({}) : pedir?.());
   const marcar = (id: string) =>
     setVistas((s) => {
       if (s.has(id)) return s;
@@ -87,7 +91,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
           <span className="hist-n">{nameOf(g.member)}</span>
         </div>
       ))}
-      {rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
+      {!abiertas ? abre && <span className="hist-0">Acá van a aparecer las historias de todos. Abren el {abre}.</span> : rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
       {ver && <Ver gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
       {nueva && me && (
         <Componer

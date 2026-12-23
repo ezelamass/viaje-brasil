@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentBlock, long, range, short, todayISO } from "./days";
+import { currentBlock, long, range, short, todayISO, fechaHora } from "./days";
 
 const DAYS = range("2027-01-03", "2027-01-10").map((day, i) => ({ block: i + 1, day }));
 
@@ -22,4 +22,9 @@ describe("fechas del viaje", () => {
     expect(currentBlock(DAYS, "2026-12-21")).toBe(1);
     expect(currentBlock(DAYS, "2027-02-01")).toBe(8);
   });
+});
+
+describe("fechaHora", () => {
+  // La hora es la argentina, esté donde esté el celular: el vuelo sale de Buenos Aires.
+  it("escribe el vuelo en hora argentina", () => expect(fechaHora("2027-01-03T08:29:00Z")).toBe("Dom 3, 5:29"));
 });

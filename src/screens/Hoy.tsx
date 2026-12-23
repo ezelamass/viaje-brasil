@@ -4,11 +4,13 @@ import { ClimaCard } from "../components/Clima";
 import Desafios, { RetoCard } from "./Desafios";
 import Wrapped from "./Wrapped";
 import { wrappedOpen } from "../lib/wrapped";
-import Historias, { useHistoriasAbiertas } from "../components/Historias";
+import Historias from "../components/Historias";
+import Cabecera from "../components/Cabecera";
+import Casa from "./Casa";
 import Instalar from "../components/Instalar";
 import Cotizador from "../components/Cotizador";
 import Dicionario from "../components/Dicionario";
-import { BrandTile, Header, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
+import { BrandTile, KindIcon, Num, OfflineBadge, Skeleton, TeamChip } from "../components/ui";
 import { storeRate, useCuentas, useDays, useFolders, useMeals, usePlans, useRate, useTrip, useVoteStatus } from "../data/hooks";
 import { team } from "../data/roster";
 import { addDays, cap, currentBlock, long, short, todayISO } from "../lib/days";
@@ -19,7 +21,7 @@ import { useApp } from "../state";
 import type { Meal } from "../data/types";
 
 export default function Hoy() {
-  const { me, go, online, salir } = useApp();
+  const { me, go, online } = useApp();
   const trip = useTrip();
   const days = useDays();
   const plans = usePlans();
@@ -29,7 +31,7 @@ export default function Hoy() {
   const folder = useFolders().data?.[me ?? ""];
   const { live } = useRate();
   const today = todayISO();
-  const [view, setView] = useState<"main" | "retos" | "wrapped">("main");
+  const [view, setView] = useState<"main" | "retos" | "wrapped" | "casa">("main");
 
   // Deja la cotización en la base para quien abra sin señal.
   useEffect(() => {
@@ -41,8 +43,6 @@ export default function Hoy() {
   const day = dayOfBlock(d, block);
   const inTrip = d.some((x) => x.day === today);
   const previa = isPrevia(today, trip.data?.start_date);
-  const historias = useHistoriasAbiertas();
-  const kicker = inTrip && day ? `${long(today)} · Día ${block}` : long(today);
   const { falta, grande } = lectura(countdown(trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date), Date.now()));
 
   const todays = sortPlans((plans.data ?? []).filter((p) => p.block === block));
@@ -55,23 +55,17 @@ export default function Hoy() {
   const loading = !days.data && days.isPending;
   const showWrapped = wrappedOpen(today, trip.data?.end_date);
 
+  const title = previa ? `${falta} ${grande.n} ${grande.u}` : inTrip ? `Día ${block} de ${d.length}` : d.length ? "Fin del viaje" : "Floripa";
+
+  if (view === "casa") return <Casa back={() => setView("main")} />;
   if (view === "retos") return <Desafios back={() => setView("main")} />;
 
   return (
     <>
-      <Header kicker={kicker} title="Hoje" mark />
+      <Cabecera kicker={long(today)} title={title} hoy={inTrip ? today : null} previa={previa} casa={() => setView("casa")} />
       <main className="body stg">
         {!online && <OfflineBadge at={days.dataUpdatedAt} />}
-        {historias && <Historias />}
-        {previa && (
-          <button className="card" style={{ flexDirection: "row", alignItems: "center", background: "var(--amar)" }} onClick={salir}>
-            <span style={{ flex: 1, textAlign: "left" }}>
-              <span className="hd" style={{ fontSize: 18, display: "block" }}>{falta} {grande.n} {grande.u}</span>
-              <span style={{ fontSize: 13 }}>Volver a la portada: la casa y los datos del viaje</span>
-            </span>
-            <ChevronRight size={20} aria-hidden="true" />
-          </button>
-        )}
+        <Historias />
         <Cotizador />
         <Dicionario />
         {loading ? (

@@ -26,7 +26,7 @@ export default defineConfig({
       workbox: {
         importScripts: ["push-sw.js"],
         // Los mp3 son las frases del diccionario: se escuchan sin señal.
-        globPatterns: ["**/*.{js,css,html,mp3}"],
+        globPatterns: ["**/*.{js,css,html,mp3}", "**/floripa-cel-*.webp"],
         // La app abre sin señal: el shell queda precacheado y los datos
         // salen de la caché persistida de TanStack Query, no del SW.
         navigateFallback: "/index.html",

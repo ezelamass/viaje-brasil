@@ -79,3 +79,13 @@ export function currentBlock(days: TripDay[], today: string): number {
   // Un hueco en el medio no debería existir; caer en el siguiente.
   return (sorted.find((d) => d.day > today) ?? sorted[0]).block;
 }
+
+/** Un momento en hora argentina, corto: "Dom 3, 5:29". */
+export function fechaHora(iso: string): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", weekday: "short", day: "numeric", hour: "numeric", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(new Date(iso))
+      .map((x) => [x.type, x.value]),
+  );
+  return `${cap(p.weekday.replace(".", ""))} ${p.day}, ${Number(p.hour)}:${p.minute}`;
+}
