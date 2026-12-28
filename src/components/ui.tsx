@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, RefreshCw, TriangleAlert, WifiOff, Waves, Mountain, Ship, Music, Dices, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, HeartPulse, Users, RefreshCw, TriangleAlert, WifiOff, Waves, Mountain, Ship, Music, Dices, type LucideIcon } from "lucide-react";
 import { usePhotos } from "../data/hooks";
 import { initials, teamCls, teamOf, nameOf, team } from "../data/roster";
 import type { Kind, TeamId } from "../data/types";
@@ -9,18 +9,39 @@ import { BRANDS, type Brand } from "../data/brands";
 import { useApp } from "../state";
 import { useAtras } from "../lib/atras";
 
-/** Tu cara: tocarla es cambiar de persona. */
+/** Tu cara: abre el menú con la información de emergencia y el cambio de persona. */
 export function Yo() {
-  const { me, setMe } = useApp();
+  const { me, setMe, setSos } = useApp();
+  const [menu, setMenu] = useState(false);
   if (!me) return null;
+  const ir = (f: () => void) => () => {
+    setMenu(false);
+    f();
+  };
   return (
-    <button
-      className={`av ${teamCls(teamOf(me))}`}
-      onClick={() => setMe(null)}
-      aria-label={`Sos ${nameOf(me)}, equipo ${team(teamOf(me))?.name}. Tocá para cambiar`}
-    >
-      <Face id={me} />
-    </button>
+    <>
+      <button className={`av ${teamCls(teamOf(me))}`} onClick={() => setMenu(true)} aria-haspopup="dialog" aria-label={`Sos ${nameOf(me)}, equipo ${team(teamOf(me))?.name}. Abrir menú`}>
+        <Face id={me} />
+      </button>
+      {menu && (
+        <Sheet label="Menú" onClose={() => setMenu(false)}>
+          <h2 className="hd" style={{ margin: 0, fontSize: 22 }}>{nameOf(me)}</h2>
+          <button type="button" className="card em-ll" onClick={ir(() => setSos(true))}>
+            <span className="kic em-rojo" aria-hidden="true"><HeartPulse size={22} /></span>
+            <span style={{ flex: 1 }}>
+              <b>Información de emergencia</b>
+              <span className="mut">A quién llamar y los datos de todos</span>
+            </span>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+          <button type="button" className="card em-ll" onClick={ir(() => setMe(null))}>
+            <span className="kic" aria-hidden="true"><Users size={22} /></span>
+            <b style={{ flex: 1 }}>Cambiar de persona</b>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </Sheet>
+      )}
+    </>
   );
 }
 

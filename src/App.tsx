@@ -8,6 +8,7 @@ import Plan from "./screens/Plan";
 import Gastos from "./screens/Gastos";
 import Comida from "./screens/Comida";
 import Equipos from "./screens/Equipos";
+import Emergencia from "./screens/Emergencia";
 import Previa from "./screens/Previa";
 import Bienvenida, { Splash, seenWelcome } from "./screens/Bienvenida";
 import { reduced } from "./lib/motion";
@@ -71,7 +72,7 @@ function useSplash(ready: boolean) {
 }
 
 function Main() {
-  const { me, setMe, tab, go, toast, hideToast, dentro, entrar, salir } = useApp();
+  const { me, setMe, tab, go, toast, hideToast, dentro, entrar, salir, sos, setSos } = useApp();
   const trip = useTrip();
   useSincronizarAvisos(me);
   useCierreAutomatico();
@@ -84,7 +85,7 @@ function Main() {
   if (previa && !dentro)
     return (
       <>
-        <Previa />
+        {sos ? <Emergencia back={() => setSos(false)} /> : <Previa />}
         {aviso}
       </>
     );
@@ -105,9 +106,15 @@ function Main() {
         <Quien back={previa ? volver : undefined} />
       ) : (
         <>
-          <Screen key={tab} />
+          {sos ? <Emergencia back={() => setSos(false)} /> : <Screen key={tab} />}
           {aviso}
-          <Nav tab={tab} go={go} />
+          <Nav
+            tab={tab}
+            go={(t) => {
+              setSos(false);
+              go(t);
+            }}
+          />
         </>
       )}
     </>
