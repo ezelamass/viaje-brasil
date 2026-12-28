@@ -21,6 +21,9 @@ type Ctx = {
   dentro: boolean;
   entrar: () => void;
   salir: () => void;
+  /** ¿Está abierta la información de emergencia? */
+  sos: boolean;
+  setSos: (v: boolean) => void;
 };
 
 const AppCtx = createContext<Ctx | null>(null);
@@ -33,6 +36,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const [dentro, setDentro] = useState(false);
+  const [sos, setSos] = useState(false);
   const timer = useRef<number>();
 
   useEffect(() => {
@@ -74,7 +78,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AppCtx.Provider value={{ me, setMe, tab, go, intent, clearIntent: () => setIntent(null), toast, showToast, hideToast, online, dentro, entrar, salir }}>
+    <AppCtx.Provider value={{ me, setMe, tab, go, intent, clearIntent: () => setIntent(null), toast, showToast, hideToast, online, dentro, entrar, salir, sos, setSos }}>
       {children}
     </AppCtx.Provider>
   );
