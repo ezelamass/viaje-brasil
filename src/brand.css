@@ -305,6 +305,9 @@ a.card:active .ic,button.card:active .ic{transform:rotate(-8deg) scale(.94);tran
 .em-p dt{font-size:12.5px;color:var(--mut)}.em-p dd{margin:0;font-weight:700;font-size:16px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .em-c{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:2px solid var(--sand2)}
 .em-i{width:46px;height:46px;flex:none;border-radius:13px;border:2px solid var(--ink);background:var(--amar);color:var(--ink);display:flex;align-items:center;justify-content:center}
+.em-campo{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:700}
+.em-fam{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.em-fam .field[aria-invalid="true"]{border-color:#C62828}
 .em-falta{margin:12px 0 4px;font-weight:700;font-size:14px}
 
 /* ---------- Compu: solo lo de antes del viaje (el viaje es de celular) ---------- */

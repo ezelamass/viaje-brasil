@@ -375,4 +375,5 @@ Tocar la cara del encabezado abre un menú: **Información de emergencia** y **C
 - **A quién llamar** (sin clave): SAMU 192, bomberos 193, policía 190, UPA Norte, guardia del consulado y cómo usar la obra social en Brasil.
 - **Datos de cada uno** (con clave): DNI, obra social, socio y familiares. Viven en `viaje.emergencia`, sin permiso de lectura para nadie; solo responde `viaje.emergencias(clave)`. La app no tiene login: sin la clave, cualquiera con el link leería los DNI.
 - La clave se pone una vez por celular. Los datos quedan guardados ahí (`lib/emergencia.ts`) para verlos sin señal; si la clave cambia, se borran al abrir con señal.
-- Los datos y la clave **no están en el repo**. Se cargan a mano. SQL en `db/viaje-emergencia.sql`. Después del viaje conviene borrar las dos tablas.
+- **Cada uno carga los suyos** (`components/MisDatos.tsx`): la persona elegida en el celular ve qué le falta, lo completa o lo corrige. Se manda solo lo que cambió, por `viaje.guardar_emergencia(clave, …)` (`db/viaje-emergencia-carga.sql`), y la ficha anterior queda en `viaje.emergencia_antes`. Los teléfonos se pasan a formato internacional para llamar desde Brasil.
+- Los datos y la clave **no están en el repo**. SQL en `db/viaje-emergencia.sql`. Después del viaje conviene borrar las tres tablas.
