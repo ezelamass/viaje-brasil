@@ -8,7 +8,7 @@ vi.mock("../data/supabase", () => ({
     return r.data;
   },
 }));
-import { leer, pedir, telLindo } from "./emergencia";
+import { guardar, leer, normalTel, pedir, queFalta, telLindo, type Ficha } from "./emergencia";
 
 const mem = new Map<string, string>();
 beforeEach(() => {
@@ -34,5 +34,23 @@ describe("información de emergencia", () => {
   it("un teléfono raro no se rompe", () => {
     expect(telLindo("+5491100001111")).toBe("+54 9 11 0000-1111");
     expect(telLindo("192")).toBe("192");
+  });
+  it("al guardar manda solo lo que cambió, con la clave de este celular", async () => {
+    rpc.mockResolvedValueOnce({ data: [], error: null });
+    await pedir("abcd");
+    rpc.mockResolvedValueOnce({ data: [{ member: "x" }], error: null });
+    await guardar("x", { dni: "1" });
+    expect(rpc).toHaveBeenLastCalledWith("guardar_emergencia", { p_clave: "abcd", p_member: "x", p_datos: { dni: "1" } });
+    expect(leer()?.fichas).toHaveLength(1);
+  });
+  it("entiende los teléfonos como los escribe la gente", () => {
+    for (const t of ["11 0000-1111", "011 15 0000 1111", "15 0000 1111", "+54 9 11 0000-1111", "0054 9 11 00001111", "5491100001111"]) expect(normalTel(t)).toBe("+5491100001111");
+    expect(normalTel("0223 15 000-1111")).toBe("+5492230001111");
+    expect(normalTel("+55 48 90000-1111")).toBe("+5548900001111");
+    for (const t of ["", "1234", "0000-1111", "hola"]) expect(normalTel(t)).toBeNull();
+  });
+  it("dice qué falta", () => {
+    expect(queFalta(undefined)).toHaveLength(4);
+    expect(queFalta({ dni: "1", cobertura: "a", socio: "1", contactos: [] } as unknown as Ficha)).toEqual(["un familiar"]);
   });
 });

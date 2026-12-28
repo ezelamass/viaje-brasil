@@ -1,9 +1,11 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ambulance, ChevronDown, Flame, Hospital, Landmark, MapPin, MessageCircle, Phone, ShieldCheck, Siren, type LucideIcon } from "lucide-react";
+import MisDatos from "../components/MisDatos";
 import { Face, Header } from "../components/ui";
 import { MEMBERS, nameOf } from "../data/roster";
-import { claveMal, leer, pedir, soloDigitos, telLindo, type Ficha } from "../lib/emergencia";
+import { claveMal, leer, pedir, queFalta, soloDigitos, telLindo, type Ficha } from "../lib/emergencia";
 import { useAtras } from "../lib/atras";
+import { useApp } from "../state";
 
 // Consulado: ficha oficial de Cancillería, mirada el 28/12/2026.
 const LLAMAR: { icon: LucideIcon; tel: string; nombre: string; que: string }[] = [
@@ -15,12 +17,19 @@ const LLAMAR: { icon: LucideIcon; tel: string; nombre: string; que: string }[] =
 /** Qué hacer si le pasa algo a alguien, y los datos de cada uno. */
 export default function Emergencia({ back }: { back: () => void }) {
   useAtras(back);
+  const { me } = useApp();
+  const [editar, setEditar] = useState(false);
+  const guardado = useRef(false);
   const [fichas, setFichas] = useState<Ficha[] | null>(() => leer()?.fichas ?? null);
   useEffect(() => {
     // Lo guardado se ve al instante; con señal se actualiza por detrás.
     const g = leer();
-    if (g) pedir(g.clave).then(setFichas, (e) => claveMal(e) && setFichas(null));
+    // Si mientras tanto guardó sus datos, esta respuesta ya es vieja.
+    if (g) pedir(g.clave).then((f) => !guardado.current && setFichas(f), (e) => claveMal(e) && setFichas(null));
   }, []);
+  const mia = fichas?.find((f) => f.member === me);
+  const mefalta = queFalta(mia);
+  const lista = new Intl.ListFormat("es");
   const faltan = fichas ? MEMBERS.filter((m) => !fichas.some((f) => f.member === m.id)) : [];
   return (
     <>
@@ -56,16 +65,34 @@ export default function Emergencia({ back }: { back: () => void }) {
           <Clave abrir={setFichas} />
         ) : (
           <>
+            {me && (
+              <div className="card" style={mefalta.length ? { background: "var(--amar)" } : undefined}>
+                <b>{mefalta.length ? `Te falta cargar: ${lista.format(mefalta)}` : "Tus datos están completos"}</b>
+                <button type="button" className={`btn ${mefalta.length ? "btn-dark" : "btn-gh"}`} onClick={() => setEditar(true)}>{mefalta.length ? "Completar mis datos" : "Revisar mis datos"}</button>
+              </div>
+            )}
             {MEMBERS.flatMap((m) => fichas.filter((f) => f.member === m.id)).map((f) => <Persona key={f.member} f={f} />)}
             {faltan.length > 0 && (
               <div className="card">
-                <b>Faltan los datos de {new Intl.ListFormat("es").format(faltan.map((m) => m.name))}</b>
-                <span className="mut" style={{ fontSize: 14 }}>Pásenselos a Eze: DNI, obra social, número de socio y el teléfono de alguien de la familia.</span>
+                <b>Faltan los datos de {lista.format(faltan.map((m) => m.name))}</b>
+                <span className="mut" style={{ fontSize: 14 }}>Cada uno los carga desde acá, con su cara elegida en la app.</span>
               </div>
             )}
           </>
         )}
       </main>
+      {editar && me && (
+        <MisDatos
+          me={me}
+          f={mia}
+          onClose={() => setEditar(false)}
+          onSaved={(f) => {
+            guardado.current = true;
+            setFichas(f);
+          }}
+          onClave={() => setFichas(null)}
+        />
+      )}
     </>
   );
 }
