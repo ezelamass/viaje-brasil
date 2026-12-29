@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowUpFromLine, Camera, Download, Plus, Reply, Send, Trash2, X } from "lucide-react";
-import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria } from "../data/hooks";
+import { ArrowUpFromLine, Camera, Download, Eye, MessageCircle, Plus, Reply, Send, Trash2, X } from "lucide-react";
+import { anotarVista, errorText, useBorrarHistoria, useComentarios, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria, useVistasDe } from "../data/hooks";
 import { nameOf } from "../data/roster";
 import type { Historia } from "../data/types";
 import { useAtras } from "../lib/atras";
 import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
+import { anotarFalla } from "../lib/fallas";
 import { hace } from "../lib/days";
 import { estiloDe, arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Estilo, type Pos, type Tam } from "../lib/historias";
 import { haptic } from "../lib/motion";
@@ -14,6 +15,7 @@ import { compress } from "../lib/photo";
 import { useApp } from "../state";
 import { Escribir, TextoFijo, TextoMovible, type TextoRef } from "./TextoFoto";
 import { Face, MemberChip, uid } from "./ui";
+import ChatHistoria from "./ChatHistoria";
 import CamaraDoble, { hayCamara } from "./CamaraDoble";
 import { Capa } from "./Visor";
 
@@ -24,16 +26,29 @@ type Nueva = { de?: Historia };
 
 /** Tira de historias (24 h). En la previa todavía no se sabe quién sos: `pedir` lo pregunta antes de subir. */
 export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nueva | null; pedir?: (de?: Historia) => void; listo?: () => void }) {
-  const { me } = useApp();
-  const rows = useHistorias().data;
+  const { me, intent, clearIntent } = useApp();
+  const lista = useHistorias();
+  const rows = lista.data;
   const [vistas, setVistas] = useState(leerVistas);
-  const [ver, setVer] = useState<{ gs: Grupo[]; g: number } | null>(null);
+  const [ver, setVer] = useState<{ gs: Grupo[]; g: number; chat?: string } | null>(null);
   const [nueva, setNueva] = useState<Nueva | null>(inicio);
   const all = useMemo(() => grupos(rows ?? [], vistas), [rows, vistas]);
   const mia = all.find((g) => g.member === me);
   const otros = all.filter((g) => g !== mia);
   // La primera de cada uno ya bajada: abrir es instantáneo.
   usePrecarga("historias", otros.filter((g) => g.nuevas).slice(0, 4).map((g) => g.items[arranque(g.items, vistas)]).filter((h) => h.con_foto).map((h) => h.id));
+
+  // Llega desde el aviso «X comentó tu historia»: abre esa historia con el chat.
+  const pide = intent?.startsWith("chat:") ? intent.slice(5) : null;
+  const [desde] = useState(Date.now);
+  const alDia = lista.dataUpdatedAt > desde || lista.isError;
+  useEffect(() => {
+    if (!pide || !me) return;
+    const g = all.find((x) => x.items.some((h) => h.id === pide));
+    if (!g && !alDia) return; // la lista guardada puede ser vieja: esperar la nueva
+    clearIntent();
+    if (g) setVer({ gs: [g], g: 0, chat: pide });
+  }, [pide, me, all, alDia, clearIntent]);
 
   const crear = () => (me ? setNueva({}) : pedir?.());
   const marcar = (id: string) =>
@@ -64,7 +79,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
         </div>
       ))}
       {rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
-      {ver && <Ver gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
+      {ver && <Ver key={ver.chat ?? "ver"} chat={ver.chat} gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
       {nueva && me && (
         <Componer
           me={me}
@@ -79,19 +94,27 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
   );
 }
 
-function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: (de?: Historia) => void; close: () => void }) {
+function Ver({ chat: pideChat, gs, g0, vistas, marcar, pedir, close }: { chat?: string; gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: (de?: Historia) => void; close: () => void }) {
   const { me, showToast } = useApp();
   // La lista queda quieta mientras se mira: si se reordenara al marcar vistas, saltaría de persona.
   const [quieto] = useState(gs);
-  const [pos, setPos] = useState(() => ({ g: g0, i: arranque(gs[g0].items, vistas) }));
+  const [pos, setPos] = useState(() => ({ g: g0, i: pideChat ? gs[g0].items.findIndex((x) => x.id === pideChat) : arranque(gs[g0].items, vistas) }));
   const [quieta, setQuieta] = useState(false);
   const [responder, setResponder] = useState(false);
+  const [chat, setChat] = useState<false | "leer" | "escribir">(false);
+  // Después de montar la historia, no junto: «atrás» cierra las capas en el orden en que se abrieron.
+  useEffect(() => {
+    if (pideChat) setChat("leer");
+  }, [pideChat]);
   const del = useBorrarHistoria();
   useAtras(close);
   const grupo = quieto[pos.g];
   const h = grupo.items[pos.i];
   const img = useImagen("historias", "photo", h.con_foto ? h.id : null);
   const orig = useHistoriaOriginal(h.reply_to);
+  const comentarios = useComentarios(h.id).data ?? [];
+  const mia = h.member === me;
+  const vieron = useVistasDe(mia ? h.id : null).data ?? [];
   const q = h.con_foto ? img : orig;
   const cargo = q.data !== undefined;
   const lista = cargo || q.isError;
@@ -124,6 +147,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
   // Vista es que se vio: si no cargó, sigue figurando como nueva.
   useEffect(() => {
     if (cargo) marcar(h.id);
+    if (cargo && me && !mia) anotarVista(h.id, me);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [h.id, cargo]);
   // El reloj arranca cuando la foto está en pantalla, no mientras baja.
@@ -139,7 +163,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [h.id, lista]);
-  const parada = quieta || responder;
+  const parada = quieta || responder || !!chat;
   useEffect(() => {
     const on = () => (parada || document.hidden ? anim.current?.pause() : anim.current?.play());
     on();
@@ -147,7 +171,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
     return () => document.removeEventListener("visibilitychange", on);
   }, [parada, h.id, lista]);
   useEffect(() => {
-    if (responder) return;
+    if (responder || chat) return;
     const on = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") irRef.current(1);
       if (e.key === "ArrowLeft") irRef.current(-1);
@@ -155,7 +179,7 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [responder, close]);
+  }, [responder, chat, close]);
 
   const foto = h.con_foto ? img.data : orig.data?.photo;
   const guardar = async () => {
@@ -229,13 +253,25 @@ function Ver({ gs, g0, vistas, marcar, pedir, close }: { gs: Grupo[]; g0: number
             </div>
           </div>
           <div className="hv-pie">
-            <button className="btn hv-re" type="button" onClick={() => (me ? setResponder(true) : pedir?.(h))}>
-              <Reply aria-hidden="true" />
-              Resubir
+            {(comentarios.length > 0 || (mia && vieron.length > 0)) && (
+              <button type="button" className="hv-hay" onClick={() => (me ? setChat("leer") : pedir?.(h))} aria-label={`Ver ${comentarios.length} comentarios${mia ? ` y quién la vio (${vieron.length})` : ""}`}>
+                {comentarios.slice(-2).map((c) => (
+                  <span key={c.id} className="hv-c"><MemberChip id={c.member} size="xs" /><span><b>{nameOf(c.member)}</b> {c.texto}</span></span>
+                ))}
+                {mia && vieron.length > 0 && (
+                  <span className="hv-vio"><Eye size={16} aria-hidden="true" /><span className="hv-caras">{vieron.slice(-6).map((v) => <MemberChip key={v.member} id={v.member} size="xs" />)}</span>{vieron.length === 1 ? "La vio 1" : `La vieron ${vieron.length}`}</span>
+                )}
+              </button>
+            )}
+            <button className="hv-com" type="button" onClick={() => (me ? flushSync(() => setChat("escribir")) : pedir?.(h))}>
+              <MessageCircle size={20} aria-hidden="true" />
+              Comentar
             </button>
+            <button className="btn btn-gh hv-b" type="button" onClick={() => (me ? setResponder(true) : pedir?.(h))} aria-label="Resubir en tu historia"><Reply aria-hidden="true" /></button>
             {foto && <button className="btn btn-gh hv-b" type="button" onClick={() => void guardar()} aria-label="Bajar la foto"><Download aria-hidden="true" /></button>}
-            {h.member === me && <button className="btn btn-gh hv-b" type="button" onClick={() => void borrar()} aria-label="Borrar tu historia"><Trash2 aria-hidden="true" /></button>}
+            {mia && <button className="btn btn-gh hv-b" type="button" onClick={() => void borrar()} aria-label="Borrar tu historia"><Trash2 aria-hidden="true" /></button>}
           </div>
+          {chat && me && <ChatHistoria key={h.id} h={h} me={me} pantalla={caja} escribir={chat === "escribir"} close={() => setChat(false)} />}
         </div>
       </div>
       {responder && me && <Componer me={me} de={h} close={() => setResponder(false)} publicada={close} />}
@@ -298,7 +334,9 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
     setErr(null);
     try {
       poner((await compress(f, 1440)).photo);
-    } catch {
+      setCamara(false);
+    } catch (e) {
+      anotarFalla("historia leer foto", e, `${f.type} ${Math.round(f.size / 1024)}KB`);
       setErr("No se pudo leer la foto. Probá con otra.");
     }
     setBusy(false);
@@ -321,6 +359,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
       close();
       publicada?.();
     } catch (e) {
+      anotarFalla("historia subir", e, `${Math.round((photo?.length ?? 0) / 1024)}KB`);
       if (vivo.current) setErr(errorText(e));
       else showToast("No se publicó tu historia. Probá de nuevo.");
     }
@@ -388,8 +427,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
             <CamaraDoble
               close={() => setCamara(false)}
               onNativa={() => {
-                nativa.current?.click();
-                setCamara(false);
+                nativa.current?.click(); // la cámara se cierra al llegar la foto: cerrarla ahora toca el historial y iPhone cancela
               }}
               onFoto={(f, aviso) => {
                 poner(f.photo);

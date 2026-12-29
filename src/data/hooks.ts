@@ -4,7 +4,7 @@
 import { useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { db, unwrap } from "./supabase";
-import type { Casa, CasaFoto, Historia, PlanFoto, Expense, Info, Meal, Pago, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
+import type { Casa, CasaFoto, Comentario, Historia, PlanFoto, Expense, Info, Meal, Pago, Plan, Point, ShopItem, Trip, TripDay, VoteResult, VoteStatus, Win } from "./types";
 import { fetchRate } from "../lib/rate";
 import { fetchClima } from "../lib/clima";
 import type { Premio } from "../lib/premios";
@@ -43,8 +43,10 @@ export const RETO_FOTO = "retoFoto";
 const CASA_THUMBS = "casaThumbs";
 const CASA_FOTO = "casaFoto";
 const IMG = "img";
+const CHAT = "historiaChat";
+const VISTAS = "historiaVistas";
 /** Consultas que no se persisten: localStorage tiene ~5 MB para todo. */
-export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG];
+export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG, CHAT, VISTAS];
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -300,6 +302,55 @@ export function useBorrarHistoria() {
       void qc.invalidateQueries({ queryKey: K.historias }); // sin esperar: ver useListMutation
     },
   });
+}
+
+export const useComentarios = (historia: string, cada = 15_000) =>
+  useQuery({
+    queryKey: [CHAT, historia],
+    queryFn: () => unwrap<Comentario[]>(db.from("historia_comentarios").select("id,historia,member,texto,created_at").eq("historia", historia).is("deleted_at", null).order("created_at")),
+    refetchInterval: cada,
+  });
+export function useComentar() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (v: Omit<Comentario, "created_at">) => unwrap(db.from("historia_comentarios").upsert(v, { onConflict: "id", ignoreDuplicates: true })),
+    onSuccess: (_d, v) => {
+      qc.setQueryData<Comentario[]>([CHAT, v.historia], (l) => [...(l ?? []).filter((x) => x.id !== v.id), { ...v, created_at: new Date().toISOString() }]);
+    },
+    onSettled: (_d, _e, v) => {
+      void qc.invalidateQueries({ queryKey: [CHAT, v.historia] });
+    },
+  });
+}
+export function useBorrarComentario() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: (v: { id: string; historia: string; restore?: boolean }) => unwrap(db.from("historia_comentarios").update({ deleted_at: v.restore ? null : new Date().toISOString() }).eq("id", v.id)),
+    onSuccess: (_d, v) => {
+      if (!v.restore) qc.setQueryData<Comentario[]>([CHAT, v.historia], (l) => (l ?? []).filter((x) => x.id !== v.id));
+    },
+    onSettled: (_d, _e, v) => {
+      void qc.invalidateQueries({ queryKey: [CHAT, v.historia] });
+    },
+  });
+}
+
+/** Quién vio una historia, en orden. Solo se pide para las propias. */
+export const useVistasDe = (historia: string | null) =>
+  useQuery({
+    queryKey: [VISTAS, historia],
+    enabled: !!historia,
+    queryFn: () => unwrap<{ member: string; at: string }[]>(db.from("historia_vistas").select("member,at").eq("historia", historia!).order("at")),
+  });
+const yaVistas = new Set<string>();
+/** Anota que la viste. Si falla, se reintenta la próxima vez que la abras. */
+export function anotarVista(historia: string, member: string) {
+  const k = `${historia}/${member}`;
+  if (yaVistas.has(k)) return;
+  yaVistas.add(k);
+  unwrap(db.from("historia_vistas").upsert({ historia, member }, { onConflict: "historia,member", ignoreDuplicates: true })).catch(() => yaVistas.delete(k));
 }
 
 // ---------- La casa (previa) ----------

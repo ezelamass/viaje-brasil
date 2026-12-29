@@ -79,6 +79,10 @@ function Main() {
   useAbrirAviso(go, entrar);
   const antes = useRef(me);
   if (me) antes.current = me;
+  // Para volver a la misma pestaña si se recarga por una versión nueva (lib/actualizar.ts).
+  useEffect(() => {
+    document.documentElement.dataset.tab = me && (dentro || !isPrevia(todayISO(), trip.data?.start_date)) ? tab : "";
+  }, [me, dentro, tab, trip.data?.start_date]);
   const aviso = toast && <Toast key={toast.id} toast={toast} hide={hideToast} />;
   // Antes del 3 de enero se abre en la portada; desde ahí se entra a la app, que ya se usa entera menos los gastos.
   const previa = isPrevia(todayISO(), trip.data?.start_date);
@@ -122,12 +126,14 @@ function Main() {
 }
 
 /** Tocar un aviso lleva a su pestaña: por la URL si la app estaba cerrada, por mensaje si estaba abierta. */
-function useAbrirAviso(go: (t: Tab) => void, entrar: () => void) {
+function useAbrirAviso(go: (t: Tab, intent?: string) => void, entrar: () => void) {
   useEffect(() => {
     const ir = (v: unknown) => {
-      const t = NAV.find((x) => x.id === v);
+      // "gastos", o "hoy:chat:<historia>" para abrir algo puntual.
+      const [id, ...resto] = String(v ?? "").split(":");
+      const t = NAV.find((x) => x.id === id);
       if (!t) return;
-      go(t.id);
+      go(t.id, resto.join(":") || undefined);
       entrar();
     };
     const u = new URL(window.location.href);
