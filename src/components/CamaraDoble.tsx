@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, SwitchCamera, X } from "lucide-react";
 import { armar, captura, type Foto } from "../lib/dosfotos";
 import { useAtras } from "../lib/atras";
+import { anotarFalla } from "../lib/fallas";
 import { haptic } from "../lib/motion";
 import { Capa } from "./Visor";
 
@@ -71,6 +72,7 @@ export default function CamaraDoble({ onFoto, onNativa, close }: { onFoto: (f: F
       (e) => {
         if (t !== turno.current) return;
         soltar();
+        anotarFalla("camara abrir", e);
         setSinPermiso(e instanceof Error && e.name === "NotAllowedError");
         setPaso("error");
       },
@@ -116,8 +118,9 @@ export default function CamaraDoble({ onFoto, onNativa, close }: { onFoto: (f: F
       if (t !== turno.current) return;
       selfie = captura(chico.current, lado !== "user");
       haptic();
-    } catch {
+    } catch (e) {
       if (t !== turno.current) return;
+      anotarFalla("camara segunda", e);
     }
     turno.current++; // si la segunda llega tarde, se apaga sola
     soltar();

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { anotarFalla } from "../lib/fallas";
 import CamaraDoble, { hayCamara } from "../components/CamaraDoble";
 import { ArrowUpFromLine, Camera, Check, ChevronRight, Lock, LockOpen, Plus, X } from "lucide-react";
 import { Face, Header, MemberChip, Sheet, uid } from "../components/ui";
@@ -183,7 +184,9 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
     setErr(null);
     try {
       setShot({ ...(await compress(f)), id: uid() });
-    } catch {
+      setCamara(false);
+    } catch (e) {
+      anotarFalla("desafio leer foto", e, `${f.type} ${Math.round(f.size / 1024)}KB`);
       setErr("No se pudo leer la foto. Probá con otra.");
     } finally {
       setBusy(false);
@@ -208,6 +211,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
       celebrate();
       showToast(`Desafío cumplido: +${RETO_POINTS} para vos y ${nameOf(partner)}. Ya está en tu historia`, () => undo.mutate(ids));
     } catch (e) {
+      anotarFalla("desafio subir", e, `${Math.round(shot.photo.length / 1024)}KB`);
       if (!fallidos.current.some((x) => x.id === ids.id)) fallidos.current.push(ids);
       if (!abierta.current) for (const x of fallidos.current.splice(0)) undo.mutate(x);
       setErr(errorText(e));
@@ -235,7 +239,6 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
           close={() => setCamara(false)}
           onNativa={() => {
             cam.current?.click();
-            setCamara(false);
           }}
           onFoto={(f, aviso) => {
             setShot({ ...f, id: uid() });
