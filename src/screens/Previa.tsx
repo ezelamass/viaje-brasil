@@ -11,7 +11,7 @@ import Casa from "./Casa";
 import Quien from "./Quien";
 import Portada from "../components/Portada";
 import Funciones from "../components/Funciones";
-import Historias, { useHistoriasAbiertas } from "../components/Historias";
+import Historias from "../components/Historias";
 import Planes from "../components/Planes";
 import { PlanMini } from "../components/PlanFotos";
 import { Pills } from "./Plan";
@@ -45,7 +45,6 @@ export default function Previa() {
   const info = useInfo();
   // Cuenta hasta que despega el vuelo; si no está cargado, hasta la medianoche del primer día.
   const target = trip.data?.departs_at ? Date.parse(trip.data.departs_at) : startMs(trip.data?.start_date);
-  const historias = useHistoriasAbiertas();
 
   const d = days.data ?? [];
   const list = plans.data ?? [];
@@ -67,7 +66,7 @@ export default function Previa() {
     <>
       <main className="body stg previa con-hero">
         <Portada target={target} flight={!!trip.data?.departs_at} />
-        {historias && <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />}
+        <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />
         {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
         <div className="pv-a">

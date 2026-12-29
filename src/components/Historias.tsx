@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpFromLine, Camera, Download, Plus, Reply, Send, Trash2, X } from "lucide-react";
-import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria, useTrip } from "../data/hooks";
+import { errorText, useBorrarHistoria, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria } from "../data/hooks";
 import { nameOf } from "../data/roster";
 import type { Historia } from "../data/types";
 import { useAtras } from "../lib/atras";
 import { useVivo } from "../lib/vivo";
 import { bajar } from "../lib/bajar";
-import { fechaHora, hace, todayISO } from "../lib/days";
-import { historiasDesde, isPrevia, startMs } from "../lib/previa";
+import { hace } from "../lib/days";
 import { estiloDe, arranque, grupos, guardarVistas, leerVistas, mover, type Grupo, type Estilo, type Pos, type Tam } from "../lib/historias";
 import { haptic } from "../lib/motion";
 import { compress } from "../lib/photo";
@@ -18,41 +17,13 @@ import { Face, MemberChip, uid } from "./ui";
 import { Capa } from "./Visor";
 
 const DURA = 6000;
-/** ¿Ya pasó ese momento? Cambia solo, sin recargar. */
-function useYa(ms: number | null) {
-  const [, tic] = useState(0);
-  useEffect(() => {
-    const falta = ms == null ? 0 : ms - Date.now();
-    if (falta <= 0) return;
-    // De a una hora como mucho: el celular dormido atrasa los relojes largos.
-    const t = setInterval(() => tic((n) => n + 1), Math.min(falta + 50, 3_600_000));
-    const v = () => !document.hidden && tic((n) => n + 1);
-    document.addEventListener("visibilitychange", v);
-    return () => {
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", v);
-    };
-  });
-  return ms != null && Date.now() >= ms;
-}
-
-/** Las historias aparecen solas 24 h antes del vuelo (la base rechaza las de antes) y quedan. */
-export function useHistoriasAbiertas() {
-  const t = useTrip().data;
-  const ya = useYa(t ? historiasDesde(t.departs_at ? Date.parse(t.departs_at) : startMs(t.start_date)) : null);
-  return ya || !isPrevia(todayISO(), t?.start_date);
-}
 
 /** Historia por publicar; `de` es la que se responde. */
 type Nueva = { de?: Historia };
 
 /** Tira de historias (24 h). En la previa todavía no se sabe quién sos: `pedir` lo pregunta antes de subir. */
 export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nueva | null; pedir?: (de?: Historia) => void; listo?: () => void }) {
-  const { me, showToast } = useApp();
-  const abiertas = useHistoriasAbiertas();
-  const viaje = useTrip().data;
-  // La tira está siempre; antes de tiempo dice cuándo abre (la base rechaza las historias de antes).
-  const abre = viaje && fechaHora(new Date(historiasDesde(viaje.departs_at ? Date.parse(viaje.departs_at) : startMs(viaje.start_date))).toISOString()).toLowerCase().replace(", ", " a las ");
+  const { me } = useApp();
   const rows = useHistorias().data;
   const [vistas, setVistas] = useState(leerVistas);
   const [ver, setVer] = useState<{ gs: Grupo[]; g: number } | null>(null);
@@ -63,7 +34,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
   // La primera de cada uno ya bajada: abrir es instantáneo.
   usePrecarga("historias", otros.filter((g) => g.nuevas).slice(0, 4).map((g) => g.items[arranque(g.items, vistas)]).filter((h) => h.con_foto).map((h) => h.id));
 
-  const crear = () => (!abiertas ? showToast(abre ? `Las historias abren el ${abre}` : "Las historias todavía no abrieron") : me ? setNueva({}) : pedir?.());
+  const crear = () => (me ? setNueva({}) : pedir?.());
   const marcar = (id: string) =>
     setVistas((s) => {
       if (s.has(id)) return s;
@@ -91,7 +62,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
           <span className="hist-n">{nameOf(g.member)}</span>
         </div>
       ))}
-      {!abiertas ? abre && <span className="hist-0">Acá van a aparecer las historias de todos. Abren el {abre}.</span> : rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
+      {rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
       {ver && <Ver gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
       {nueva && me && (
         <Componer
