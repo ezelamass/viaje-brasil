@@ -14,6 +14,7 @@ import { compress } from "../lib/photo";
 import { useApp } from "../state";
 import { Escribir, TextoFijo, TextoMovible, type TextoRef } from "./TextoFoto";
 import { Face, MemberChip, uid } from "./ui";
+import CamaraDoble, { hayCamara } from "./CamaraDoble";
 import { Capa } from "./Visor";
 
 const DURA = 6000;
@@ -276,6 +277,8 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
   const pantalla = useRef<HTMLDivElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
   const textoRef = useRef<TextoRef>(null);
+  const [camara, setCamara] = useState(false);
+  const nativa = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const subir = useSubirHistoria();
@@ -284,15 +287,17 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
   const suya = useImagen("historias", "photo", de?.con_foto ? de.id : null);
   const orig = !de || (de.con_foto && suya.data === undefined) ? undefined : { member: de.member, caption: de.caption, photo: suya.data ?? null };
 
+  const poner = (nueva: string) => {
+    if (nueva !== photo) setTam(null); // la misma foto no vuelve a disparar onLoad
+    setPhoto(nueva);
+  };
   const elegir = async (input: HTMLInputElement) => {
     const f = input.files?.[0];
     if (!f) return;
     setBusy(true);
     setErr(null);
     try {
-      const nueva = (await compress(f, 1440)).photo;
-      if (nueva !== photo) setTam(null); // la misma foto no vuelve a disparar onLoad
-      setPhoto(nueva);
+      poner((await compress(f, 1440)).photo);
     } catch {
       setErr("No se pudo leer la foto. Probá con otra.");
     }
@@ -361,11 +366,11 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
             {err && <div className="err" role="alert">{err}</div>}
             <div className={photo || de ? "hc-cambia" : "row"} style={{ gap: 8 }} role="group" aria-label={photo ? "Cambiar la foto" : "Elegir la foto"}>
               {photo && <span className="hc-cl">Cambiar la foto</span>}
-              <label className={`btn ${photo || de ? "btn-gh" : "hv-re"} ${busy ? "is-busy" : ""}`}>
+              <button type="button" className={`btn ${photo || de ? "btn-gh" : "hv-re"} ${busy ? "is-busy" : ""}`} onClick={() => (hayCamara() ? setCamara(true) : nativa.current?.click())}>
                 <Camera aria-hidden="true" />
                 {busy && !photo && !de ? "Preparando…" : photo ? "Sacar otra" : "Sacar foto"}
-                <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => void elegir(e.currentTarget)} />
-              </label>
+              </button>
+              <input ref={nativa} type="file" accept="image/*" capture="environment" hidden onChange={(e) => void elegir(e.currentTarget)} />
               <label className={`btn btn-gh ${busy ? "is-busy" : ""}`} style={photo || de ? undefined : { flex: 1 }}>
                 <ArrowUpFromLine aria-hidden="true" />
                 {photo ? "Subir otra" : de ? "Subir foto" : "Subir"}
@@ -379,6 +384,20 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
               </button>
             )}
           </form>
+          {camara && (
+            <CamaraDoble
+              close={() => setCamara(false)}
+              onNativa={() => {
+                nativa.current?.click();
+                setCamara(false);
+              }}
+              onFoto={(f, aviso) => {
+                poner(f.photo);
+                setErr(aviso ?? null);
+                setCamara(false);
+              }}
+            />
+          )}
           {escribe && <Escribir ref={campo} texto={text} onTexto={setText} estilo={estilo} onEstilo={(e) => { setLetra(e.letra); if (e.fondo !== fondo) setConFondo(e.fondo); }} pantalla={pantalla} listo={() => setEscribe(false)} />}
         </div>
       </div>

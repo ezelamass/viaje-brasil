@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import CamaraDoble, { hayCamara } from "../components/CamaraDoble";
 import { ArrowUpFromLine, Camera, Check, ChevronRight, Lock, LockOpen, Plus, X } from "lucide-react";
 import { Face, Header, MemberChip, Sheet, uid } from "../components/ui";
 import { errorText, useCompleteReto, useDays, useRetoFoto, useRetos, useUndoReto } from "../data/hooks";
@@ -160,6 +161,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
   // reintentar reusa la misma fila en vez de chocar.
   const [shot, setShot] = useState<{ photo: string; thumb: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [camara, setCamara] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const done = useCompleteReto();
   const undo = useUndoReto();
@@ -215,11 +217,11 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
   return (
     <>
       <div className="row" style={{ gap: 8 }}>
-        <label className={`btn ${busy ? "is-busy" : ""}`} style={{ height: 50, cursor: "pointer", flex: 3 }}>
+        <button type="button" className={`btn ${busy ? "is-busy" : ""}`} style={{ height: 50, flex: 3 }} onClick={() => (hayCamara() ? setCamara(true) : cam.current?.click())}>
           <Camera aria-hidden="true" />
           {busy ? "Preparando…" : "Sacar foto"}
-          <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
-        </label>
+        </button>
+        <input ref={cam} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e.target.files?.[0])} />
         <label className="btn btn-gh" style={{ height: 50, cursor: "pointer", flex: 2, padding: "0 12px" }} aria-label="Subir una foto del celular">
           <ArrowUpFromLine aria-hidden="true" />
           Subir
@@ -228,6 +230,20 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
       </div>
       <div className="mut" style={{ fontSize: 12.5, textAlign: "center", marginTop: -2 }}>Se sube acá mismo y el desafío queda cumplido al publicarla.</div>
       {err && !shot && <div className="err">{err}</div>}
+      {camara && (
+        <CamaraDoble
+          close={() => setCamara(false)}
+          onNativa={() => {
+            cam.current?.click();
+            setCamara(false);
+          }}
+          onFoto={(f, aviso) => {
+            setShot({ ...f, id: uid() });
+            setErr(aviso ?? null);
+            setCamara(false);
+          }}
+        />
+      )}
       {shot && (
         <Sheet label="Publicar desafío" onClose={cerrar}>
           <img src={shot.photo} alt="Tu foto" className="preview" />
