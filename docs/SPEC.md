@@ -246,10 +246,9 @@ Tarjeta debajo del cotizador en Hoy. Un selector elige el sentido: español → 
 
 Antes del 3 de enero la app abre en la portada. **Entrar a la app** (pregunta quién sos la primera vez) lleva a las cinco pestañas, con la fecha real y guardando de verdad: planes, comidas, compras, equipos y juegos se usan desde ya. Tocar un aviso también entra. Se vuelve a la portada con la tarjeta amarilla de Hoy o con el «atrás» del celular.
 
-Dos cosas esperan, y la base también las exige:
+Una sola cosa espera, y la base también la exige:
 
 - **Gastos**: desde el primer día del viaje, 00:00 de Brasil (`db/viaje-gastos-desde.sql`).
-- **Historias**: 24 h antes del vuelo (`db/viaje-historias-desde.sql`).
 
 **Modo prueba** (sin botón, solo con la URL `?hoy=2027-01-05`): la app se usa entera en la fecha elegida, con ‹ › para mover el día (hasta el día después, para ver el Wrapped). No guarda nada (§19).
 
@@ -274,7 +273,7 @@ Dos cosas esperan, y la base también las exige:
 
 ## 21. Historias, planes con fotos y carrusel de la previa
 
-- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira siempre visible en Hoy, debajo del encabezado con foto (`components/Cabecera.tsx`: día del viaje, clima, gorro del equipo que cocina y la casa); hasta que abren, dice cuándo. En la portada aparece recién cuando a la cuenta regresiva le quedan 24 h (aparece sola; la base rechaza las de antes, `db/viaje-historias-desde.sql`). Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
+- **Historias** (`components/Historias.tsx`, `lib/historias.ts`, tabla `viaje.historias`): tira siempre visible en Hoy, debajo del encabezado con foto (`components/Cabecera.tsx`: día del viaje, clima, gorro del equipo que cocina y la casa), y en la portada. Abiertas desde el 29/12/2026. Duran 24 h (después no se muestran, pero no se borran). Tocar pasa, mantener frena, deslizar al costado cambia de persona, hacia abajo cierra. Se bajan al celular (en iPhone, por «Compartir → Guardar imagen») y se responden con foto nueva o solo compartiendo la original (`reply_to`).
 - **Qué viste** queda en cada celular (`viaje.historias.vistas`).
 - **Planes en la previa** (`components/Planes.tsx`): agregar, historial con quién y cuándo, y detalle al expandir. Los del itinerario original no tienen autor y no entran al historial. Hasta 4 fotos por plan (`viaje.plan_fotos`), también en Plan durante el viaje.
 - **Quién sos en la previa**: mirar no pide nada; se pregunta al cargar algo y sigue donde estaba.

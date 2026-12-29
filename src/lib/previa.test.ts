@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdown, historiasDesde, isPrevia, lectura, startMs } from "./previa";
+import { countdown, isPrevia, lectura, startMs } from "./previa";
 
 describe("previa", () => {
   // El corte es el día de Brasil: el 2 de enero a la noche todavía es previa, el 3 ya no.
@@ -22,11 +22,6 @@ describe("previa", () => {
     const target = startMs("2027-01-03");
     expect(countdown(target, target - (2 * 86400 + 3 * 3600 + 4 * 60 + 5) * 1000)).toEqual({ d: 2, h: 3, m: 4, s: 5, done: false });
     expect(countdown(target, target + 1000)).toEqual({ d: 0, h: 0, m: 0, s: 0, done: true });
-  });
-
-  it("las historias se habilitan cuando quedan 24 horas justas", () => {
-    const target = startMs("2027-01-03");
-    expect(countdown(target, historiasDesde(target))).toMatchObject({ d: 1, h: 0, m: 0, s: 0 });
   });
 
   it("el número grande es la unidad más grande que queda", () => {
