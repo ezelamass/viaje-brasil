@@ -307,6 +307,8 @@ Los nombres de los botones salen de la ayuda de Apple («Convertir un sitio web 
 | El que debe marca que pagó | Al que cobra |
 | El que cobra marca que le llegó | Al que pagó |
 
+**Android** (revisado el 29/12/2026): un aviso con la misma etiqueta que otro sin leer lo reemplazaba en silencio; va con `renotify`. Una suscripción dada de baja por Google (404/410) queda marcada en `push_subs.muerta_at` y el celular pide otra al abrir o volver a la app (`db/viaje-avisos-muertas.sql`).
+
 - Camino: alta en la tabla → disparador → `pg_net` → función `viaje-push` → servidor de avisos del celular. Si algo falla, el alta se guarda igual. Editar o reintentar no avisa dos veces.
 - Los celulares anotados (`viaje.push_subs`) no se pueden leer con la clave pública. Solo se aceptan direcciones de los servidores de avisos conocidos, y hasta 5 celulares por persona. El que se desinstala se borra solo con el primer aviso que rebota.
 - La función no usa `service_role`. Las claves propias del viaje están como secrets: `VIAJE_VAPID_PUBLIC`, `VIAJE_VAPID_PRIVATE` y `VIAJE_PUSH_TOKEN` (esta última también en `viaje.push_config`). Nada de lo de avisos de Chess se usa ni se toca.

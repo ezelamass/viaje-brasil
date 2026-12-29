@@ -63,7 +63,7 @@ export function Avisos({ pedir }: { pedir?: () => void }) {
   const prender = () => {
     if (!me) return pedir?.();
     void hacer(async () => {
-      if (!(await prenderAvisos(me))) return;
+      if (!(await prenderAvisos(me))) return setErr("Falta el permiso. Tocá de nuevo y elegí «Permitir».");
       haptic([15, 40, 25]);
       showToast("Avisos prendidos");
     });
@@ -80,7 +80,7 @@ export function Avisos({ pedir }: { pedir?: () => void }) {
     return (
       <div className="avi">
         <BellOff size={20} aria-hidden="true" />
-        <span><b>Avisos bloqueados</b><small>Se habilitan en los ajustes del celular, en las notificaciones de {os() === "ios" || instalada() ? "Floripa" : "tu navegador"}.</small></span>
+        <span><b>Avisos bloqueados</b><small>{os() === "android" ? "Ajustes del celular → Aplicaciones → " + (instalada() ? "Floripa" : "tu navegador") + " → Notificaciones → Permitir." : `Se habilitan en los ajustes del celular, en las notificaciones de ${os() === "ios" || instalada() ? "Floripa" : "tu navegador"}.`}</small></span>
       </div>
     );
   return (

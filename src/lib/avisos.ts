@@ -36,9 +36,16 @@ const sw = () =>
 
 async function anotar(me: string) {
   const reg = await sw();
-  const s = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUBLICA) }));
-  const { endpoint, keys } = s.toJSON();
-  await unwrap(db.rpc("push_alta", { p_member: me, p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth }));
+  const nueva = () => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytes(PUBLICA) });
+  const alta = (s: PushSubscription) => {
+    const { endpoint, keys } = s.toJSON();
+    return unwrap<boolean>(db.rpc("push_alta", { p_member: me, p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth }));
+  };
+  const vieja = await reg.pushManager.getSubscription();
+  if ((await alta(vieja ?? (await nueva()))) !== false) return;
+  // Esa suscripción ya rebotó: Android la sigue dando por buena, pero no llega nada. Se tira y se pide otra.
+  await (await reg.pushManager.getSubscription())?.unsubscribe();
+  if ((await alta(await nueva())) === false) throw new Error("sub_muerta");
 }
 
 /** Hay que llamarla directo desde un toque: iPhone no muestra el permiso si no. Devuelve si quedaron prendidos. */
@@ -70,6 +77,15 @@ export async function apagarAvisos() {
 /** Al abrir, o si cambia quién sos, vuelve a anotar el celular: el navegador puede renovar la suscripción sin avisar. */
 export function useSincronizarAvisos(me: string | null) {
   useEffect(() => {
-    if (me && !prueba() && estado() === "prendido") anotar(me).catch(() => {});
+    let ultima = 0;
+    // También al volver a la app: en el celular queda abierta días y no vuelve a cargar.
+    const sincronizar = () => {
+      if (!me || document.hidden || prueba() || estado() !== "prendido" || Date.now() - ultima < 30 * 60_000) return;
+      ultima = Date.now();
+      anotar(me).catch(() => (ultima = 0)); // sin señal: se reintenta la próxima vez
+    };
+    sincronizar();
+    document.addEventListener("visibilitychange", sincronizar);
+    return () => document.removeEventListener("visibilitychange", sincronizar);
   }, [me]);
 }

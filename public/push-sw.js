@@ -10,6 +10,9 @@ self.addEventListener("push", (e) => {
     self.registration.showNotification(d.title || "Floripa", {
       body: d.body || "Hay algo nuevo",
       tag: d.tag,
+      // En Android, un aviso con la misma etiqueta que otro sin leer lo reemplaza en silencio: así vuelve a sonar.
+      // Sin etiqueta no puede ir en true: el navegador lo rechaza y no muestra nada.
+      renotify: !!d.tag,
       icon: "/icon-192.png",
       badge: "/badge.png",
       data: { ir: d.ir || "hoy" },
@@ -27,7 +30,7 @@ self.addEventListener("notificationclick", (e) => {
       const c = abiertas.find((x) => !new URL(x.url).searchParams.has("hoy"));
       if (!c) return self.clients.openWindow(`/?ir=${ir}`);
       c.postMessage({ ir });
-      return c.focus();
+      return c.focus().catch(() => self.clients.openWindow(`/?ir=${ir}`));
     })(),
   );
 });
