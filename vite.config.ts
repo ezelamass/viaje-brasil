@@ -24,7 +24,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        importScripts: ["push-sw.js"],
+        importScripts: ["push-sw.js?v=2"], // subir el número al cambiarlo: el celular lo baja seguro,
         // Los mp3 son las frases del diccionario: se escuchan sin señal.
         globPatterns: ["**/*.{js,css,html,mp3}", "**/floripa-cel-*.webp"],
         // La app abre sin señal: el shell queda precacheado y los datos
