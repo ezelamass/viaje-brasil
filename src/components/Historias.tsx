@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUpFromLine, Camera, Download, Eye, MessageCircle, Plus, Reply, Send, Trash2, X } from "lucide-react";
 import { anotarVista, errorText, useBorrarHistoria, useComentarios, useHistoriaOriginal, useHistorias, useImagen, usePrecarga, useSubirHistoria, useVistasDe } from "../data/hooks";
@@ -25,12 +25,12 @@ const DURA = 6000;
 type Nueva = { de?: Historia };
 
 /** Tira de historias (24 h). En la previa todavía no se sabe quién sos: `pedir` lo pregunta antes de subir. */
-export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nueva | null; pedir?: (de?: Historia) => void; listo?: () => void }) {
+export default function Historias({ inicio = null, chat = null, pedir, chatear, listo }: { inicio?: Nueva | null; chat?: string | null; pedir?: (de?: Historia) => void; chatear?: (id: string) => void; listo?: () => void }) {
   const { me, intent, clearIntent } = useApp();
   const lista = useHistorias();
   const rows = lista.data;
   const [vistas, setVistas] = useState(leerVistas);
-  const [ver, setVer] = useState<{ gs: Grupo[]; g: number; chat?: string } | null>(null);
+  const [ver, setVer] = useState<{ gs: Grupo[]; g: number; chat?: string; vez?: number } | null>(null);
   const [nueva, setNueva] = useState<Nueva | null>(inicio);
   const all = useMemo(() => grupos(rows ?? [], vistas), [rows, vistas]);
   const mia = all.find((g) => g.member === me);
@@ -39,7 +39,8 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
   usePrecarga("historias", otros.filter((g) => g.nuevas).slice(0, 4).map((g) => g.items[arranque(g.items, vistas)]).filter((h) => h.con_foto).map((h) => h.id));
 
   // Llega desde el aviso «X comentó tu historia»: abre esa historia con el chat.
-  const pide = intent?.startsWith("chat:") ? intent.slice(5) : null;
+  // `chat`: quería comentar desde la portada y antes hubo que preguntarle quién es.
+  const pide = intent?.startsWith("chat:") ? intent.slice(5) : chat;
   const [desde] = useState(Date.now);
   const alDia = lista.dataUpdatedAt > desde || lista.isError;
   useEffect(() => {
@@ -47,7 +48,10 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
     const g = all.find((x) => x.items.some((h) => h.id === pide));
     if (!g && !alDia) return; // la lista guardada puede ser vieja: esperar la nueva
     clearIntent();
-    if (g) setVer({ gs: [g], g: 0, chat: pide });
+    if (chat) listo?.();
+    // `vez`: un segundo aviso de la misma historia la abre de nuevo.
+    if (g) setVer({ gs: [g], g: 0, chat: pide, vez: Date.now() });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pide, me, all, alDia, clearIntent]);
 
   const crear = () => (me ? setNueva({}) : pedir?.());
@@ -79,7 +83,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
         </div>
       ))}
       {rows && !rows.length && <span className="hist-0">Sacá una foto y aparece acá por 24 horas.</span>}
-      {ver && <Ver key={ver.chat ?? "ver"} chat={ver.chat} gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
+      {ver && <Ver key={ver.vez ?? 0} chatear={chatear} chat={ver.chat} gs={ver.gs} g0={ver.g} vistas={vistas} marcar={marcar} pedir={pedir} close={() => setVer(null)} />}
       {nueva && me && (
         <Componer
           me={me}
@@ -94,7 +98,7 @@ export default function Historias({ inicio = null, pedir, listo }: { inicio?: Nu
   );
 }
 
-function Ver({ chat: pideChat, gs, g0, vistas, marcar, pedir, close }: { chat?: string; gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: (de?: Historia) => void; close: () => void }) {
+function Ver({ chat: pideChat, gs, g0, vistas, marcar, pedir, chatear, close }: { chatear?: (id: string) => void; chat?: string; gs: Grupo[]; g0: number; vistas: ReadonlySet<string>; marcar: (id: string) => void; pedir?: (de?: Historia) => void; close: () => void }) {
   const { me, showToast } = useApp();
   // La lista queda quieta mientras se mira: si se reordenara al marcar vistas, saltaría de persona.
   const [quieto] = useState(gs);
@@ -121,6 +125,16 @@ function Ver({ chat: pideChat, gs, g0, vistas, marcar, pedir, close }: { chat?: 
   const bar = useRef<HTMLElement>(null);
   const anim = useRef<Animation | null>(null);
   const caja = useRef<HTMLDivElement>(null);
+  // El pie crece con los comentarios: el texto de la foto se corre para arriba en vez de quedar tapado.
+  const pie = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!pie.current) return;
+    const medir = () => caja.current?.style.setProperty("--pie-h", `${pie.current?.offsetHeight ?? 0}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(pie.current);
+    return () => ro.disconnect();
+  }, []);
   const toque = useRef<{ x: number; y: number; t: number } | null>(null);
   const [tam, setTam] = useState<{ id: string; t: Tam } | null>(null);
   const lugar = h.caption_x == null || h.caption_y == null ? null : { x: h.caption_x, y: h.caption_y };
@@ -252,9 +266,9 @@ function Ver({ chat: pideChat, gs, g0, vistas, marcar, pedir, close }: { chat?: 
               <button className="hv-ic" type="button" onClick={close} aria-label="Cerrar"><X aria-hidden="true" /></button>
             </div>
           </div>
-          <div className="hv-pie">
+          <div className="hv-pie" ref={pie}>
             {(comentarios.length > 0 || (mia && vieron.length > 0)) && (
-              <button type="button" className="hv-hay" onClick={() => (me ? setChat("leer") : pedir?.(h))} aria-label={`Ver ${comentarios.length} comentarios${mia ? ` y quién la vio (${vieron.length})` : ""}`}>
+              <button type="button" className="hv-hay" onClick={() => (me ? setChat("leer") : chatear?.(h.id))} aria-label={`Ver ${comentarios.length} comentarios${mia ? ` y quién la vio (${vieron.length})` : ""}`}>
                 {comentarios.slice(-2).map((c) => (
                   <span key={c.id} className="hv-c"><MemberChip id={c.member} size="xs" /><span><b>{nameOf(c.member)}</b> {c.texto}</span></span>
                 ))}
@@ -263,7 +277,7 @@ function Ver({ chat: pideChat, gs, g0, vistas, marcar, pedir, close }: { chat?: 
                 )}
               </button>
             )}
-            <button className="hv-com" type="button" onClick={() => (me ? flushSync(() => setChat("escribir")) : pedir?.(h))}>
+            <button className="hv-com" type="button" onClick={() => (me ? flushSync(() => setChat("escribir")) : chatear?.(h.id))}>
               <MessageCircle size={20} aria-hidden="true" />
               Comentar
             </button>
@@ -337,6 +351,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
       setCamara(false);
     } catch (e) {
       anotarFalla("historia leer foto", e, `${f.type} ${Math.round(f.size / 1024)}KB`);
+      setCamara(false); // si no, el error queda tapado
       setErr("No se pudo leer la foto. Probá con otra.");
     }
     setBusy(false);
@@ -405,7 +420,7 @@ function Componer({ me, de, close, publicada }: { me: string; de?: Historia; clo
             {err && <div className="err" role="alert">{err}</div>}
             <div className={photo || de ? "hc-cambia" : "row"} style={{ gap: 8 }} role="group" aria-label={photo ? "Cambiar la foto" : "Elegir la foto"}>
               {photo && <span className="hc-cl">Cambiar la foto</span>}
-              <button type="button" className={`btn ${photo || de ? "btn-gh" : "hv-re"} ${busy ? "is-busy" : ""}`} onClick={() => (hayCamara() ? setCamara(true) : nativa.current?.click())}>
+              <button type="button" className={`btn ${photo || de ? "btn-gh" : "hv-re"} ${busy ? "is-busy" : ""}`} disabled={busy} onClick={() => (hayCamara() ? setCamara(true) : nativa.current?.click())}>
                 <Camera aria-hidden="true" />
                 {busy && !photo && !de ? "Preparando…" : photo ? "Sacar otra" : "Sacar foto"}
               </button>

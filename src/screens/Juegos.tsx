@@ -38,6 +38,7 @@ export default function Juegos({ back, onVote }: { back: () => void; onVote: () 
     return (
       <>
         <Atras close={() => setGame(null)} />
+        <span data-ocupada hidden />
         {game === "impostor" && <Impostor {...props} />}
         {game === "adivina" && <Adivina {...props} />}
         {game === "bomba" && <Bomba {...props} />}

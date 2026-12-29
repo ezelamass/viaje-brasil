@@ -33,7 +33,7 @@ export default function MisDatos({ me, f, onClose, onSaved, onClave }: { me: str
     const contactos = llenos.map((c) => ({ nombre: c.nombre.trim(), tel: normalTel(c.tel) ?? "" }));
     if (contactos.some((c) => !c.nombre || !c.tel)) {
       setMalos(true);
-      setErr("Revisá los familiares: hace falta el nombre y el teléfono con código de área.");
+      setErr("Revisá los familiares: hace falta el nombre y el celular con código de área.");
       return;
     }
     const cambios: Partial<Datos> = {};
@@ -75,6 +75,7 @@ export default function MisDatos({ me, f, onClose, onSaved, onClave }: { me: str
         <textarea className="field" value={v.salud} maxLength={300} rows={2} placeholder="Alergias, medicación, grupo sanguíneo" onChange={(e) => setV({ ...v, salud: e.target.value })} />
       </label>
       <span style={{ fontWeight: 700 }}>A quién avisar</span>
+      <span className="mut" style={{ fontSize: 13.5, marginTop: -8 }}>Mejor un celular. Si es un fijo, escribilo con +54 adelante.</span>
       {cs.map((c, i) => {
         const tel = normalTel(c.tel);
         const mal = malos && !!(c.nombre.trim() || c.tel.trim());
@@ -84,7 +85,7 @@ export default function MisDatos({ me, f, onClose, onSaved, onClave }: { me: str
             {(cs.length > 1 || c.nombre || c.tel) && (
               <button type="button" className="em-i" onClick={() => setCs(cs.length > 1 ? cs.filter((_, j) => j !== i) : [vacio])} aria-label={`Sacar a ${c.nombre || "este familiar"}`}><X aria-hidden="true" /></button>
             )}
-            <input className="field" style={{ gridColumn: "1/-1" }} type="tel" value={c.tel} maxLength={30} placeholder="11 1234-5678" aria-label="Teléfono" aria-invalid={mal && !tel} autoComplete="off" onChange={(e) => con(i, { tel: e.target.value })} />
+            <input className="field" style={{ gridColumn: "1/-1" }} type="tel" value={c.tel} maxLength={30} placeholder="Celular: 11 1234-5678" aria-label="Celular" aria-invalid={mal && !tel} autoComplete="off" onChange={(e) => con(i, { tel: e.target.value })} />
             {tel && tel !== c.tel.trim() && <span className="mut" style={{ gridColumn: "1/-1", fontSize: 13 }}>Se va a llamar al {telLindo(tel)}</span>}
           </div>
         );

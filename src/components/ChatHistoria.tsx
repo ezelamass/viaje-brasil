@@ -6,11 +6,12 @@ import { nameOf } from "../data/roster";
 import type { Historia } from "../data/types";
 import { useAtras } from "../lib/atras";
 import { hace } from "../lib/days";
+import { poner, sacar as listoEnvio, useEnvios, type Envio } from "../lib/envios";
 import { anotarFalla } from "../lib/fallas";
 import { haptic } from "../lib/motion";
+import { useVivo } from "../lib/vivo";
+import { useApp } from "../state";
 import { usePantallaQuieta } from "../lib/teclado";
-
-type Envio = { id: string; texto: string; fallo: boolean };
 
 /** Mini chat de una historia, encima de la foto. Si es tuya, arriba dice quién la vio. */
 export default function ChatHistoria({ h, me, pantalla, escribir, close }: { h: Historia; me: string; pantalla: RefObject<HTMLElement>; escribir: boolean; close: () => void }) {
@@ -23,11 +24,13 @@ export default function ChatHistoria({ h, me, pantalla, escribir, close }: { h: 
   const comentar = useComentar();
   const borrar = useBorrarComentario();
   const [texto, setTexto] = useState("");
-  const [envios, setEnvios] = useState<Envio[]>([]);
+  const envios = useEnvios();
+  const { showToast } = useApp();
+  const vivo = useVivo();
   const [borrado, setBorrado] = useState<string | null>(null);
   const [err, setErr] = useState("");
   const rows = q.data ?? [];
-  const enCamino = envios.filter((e) => !rows.some((r) => r.id === e.id));
+  const enCamino = envios.filter((e) => e.historia === h.id && !rows.some((r) => r.id === e.id));
   const n = rows.length + enCamino.length;
 
   useEffect(() => {
@@ -44,12 +47,13 @@ export default function ChatHistoria({ h, me, pantalla, escribir, close }: { h: 
   }, [borrado]);
 
   const mandar = (e: Envio) => {
-    setEnvios((l) => [...l.filter((x) => x.id !== e.id), { ...e, fallo: false }]);
+    poner({ ...e, fallo: false });
     comentar.mutateAsync({ id: e.id, historia: h.id, member: me, texto: e.texto }).then(
-      () => setEnvios((l) => l.filter((x) => x.id !== e.id)),
+      () => listoEnvio(e.id),
       (x) => {
         anotarFalla("comentario", x);
-        setEnvios((l) => l.map((y) => (y.id === e.id ? { ...y, fallo: true } : y)));
+        poner({ ...e, fallo: true });
+        if (!vivo.current) showToast(`No se mandó tu comentario a ${nameOf(h.member)}. Quedó en el chat para reintentar.`);
       },
     );
   };
@@ -59,7 +63,7 @@ export default function ChatHistoria({ h, me, pantalla, escribir, close }: { h: 
     if (!t) return;
     setTexto("");
     haptic();
-    mandar({ id: uid(), texto: t, fallo: false });
+    mandar({ id: uid(), historia: h.id, texto: t, fallo: false });
   };
   const sacar = (id: string, restore?: boolean) => {
     setErr("");

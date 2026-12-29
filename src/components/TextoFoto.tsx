@@ -30,6 +30,9 @@ function useLugar(ref: RefObject<HTMLElement>, pos: Pos | null, foto: Tam | null
     const ro = new ResizeObserver(ubicar);
     ro.observe(el.offsetParent as HTMLElement);
     ro.observe(el);
+    // El pie crece cuando llegan los comentarios.
+    const pie = el.offsetParent?.parentElement?.querySelector(".hv-pie,.hc-pie");
+    if (pie) ro.observe(pie);
     return () => ro.disconnect();
   }, [ref, pos, foto, texto]);
   return px ? { left: px.x, top: px.y } : undefined;

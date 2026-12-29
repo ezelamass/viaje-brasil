@@ -22,7 +22,7 @@ import { useAtras } from "../lib/atras";
 import type { Historia, Plan } from "../data/types";
 
 /** Qué estaba por hacer cuando se le preguntó quién es, para seguir justo ahí. */
-type Pide = { t: "plan"; plan?: string } | { t: "historia"; de?: Historia } | { t: "avisos" } | { t: "cambio"; era: string };
+type Pide = { t: "plan"; plan?: string } | { t: "historia"; de?: Historia } | { t: "chat"; id: string } | { t: "avisos" } | { t: "cambio"; era: string };
 
 // Ícono de cada dato clave: se elige por nombre desde la base (viaje.info.icon).
 const ICONS: Record<string, LucideIcon> = { plane: Plane, home: BedDouble, clock: Clock, luggage: Luggage, wallet: Wallet, car: Car, sun: Sun, food: Utensils, map: MapPin, info: InfoIcon };
@@ -66,7 +66,7 @@ export default function Previa() {
     <>
       <main className="body stg previa con-hero">
         <Portada target={target} flight={!!trip.data?.departs_at} />
-        <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} listo={listo} />
+        <Historias inicio={pide?.t === "historia" ? pide : null} pedir={(de) => setPide({ t: "historia", de })} chatear={(id) => setPide({ t: "chat", id })} chat={pide?.t === "chat" ? pide.id : null} listo={listo} />
         {/* En compu son dos columnas; en el celu las dos se disuelven en una sola tira (ver .pv). */}
         <div className="pv">
         <div className="pv-a">

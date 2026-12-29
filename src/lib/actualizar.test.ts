@@ -16,6 +16,14 @@ describe("actualizarse sin borrar nada", () => {
     document.querySelector("input")!.focus();
     expect(ocupada()).toBe(true);
   });
+  it("espera en una partida y con un campo suelto a medio escribir", () => {
+    document.body.innerHTML = "<span data-ocupada hidden></span>";
+    expect(ocupada()).toBe(true);
+    document.body.innerHTML = '<input data-borrador value="  " />';
+    expect(ocupada()).toBe(false);
+    document.querySelector("input")!.value = "arroz";
+    expect(ocupada()).toBe(true);
+  });
   it("espera mientras se elige una foto y mientras se prepara; si se arrepiente, no", () => {
     cuidarArchivos();
     document.body.innerHTML = '<input type="file" />';

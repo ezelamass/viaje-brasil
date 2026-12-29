@@ -21,7 +21,7 @@ import { useApp } from "../state";
 import type { Meal } from "../data/types";
 
 export default function Hoy() {
-  const { me, go, online } = useApp();
+  const { me, go, online, intent } = useApp();
   const trip = useTrip();
   const days = useDays();
   const plans = usePlans();
@@ -32,6 +32,11 @@ export default function Hoy() {
   const { live } = useRate();
   const today = todayISO();
   const [view, setView] = useState<"main" | "retos" | "wrapped" | "casa">("main");
+
+  // Un aviso de comentario abre el chat en las historias, que están en la vista principal.
+  useEffect(() => {
+    if (intent?.startsWith("chat:")) setView("main");
+  }, [intent]);
 
   // Deja la cotización en la base para quien abra sin señal.
   useEffect(() => {

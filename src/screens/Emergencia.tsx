@@ -140,7 +140,8 @@ function Persona({ f }: { f: Ficha }) {
             <b>{c.nombre}</b>
             <span className="mut">{telLindo(c.tel)}</span>
           </span>
-          <a className="em-i" href={`https://wa.me/${soloDigitos(c.tel)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${c.nombre}`}><MessageCircle aria-hidden="true" /></a>
+          {/* +54 sin el 9 es un fijo: no tiene WhatsApp */}
+          {!/^\+54[^9]/.test(c.tel) && <a className="em-i" href={`https://wa.me/${soloDigitos(c.tel)}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp a ${c.nombre}`}><MessageCircle aria-hidden="true" /></a>}
           <a className="em-i" href={`tel:${c.tel}`} aria-label={`Llamar a ${c.nombre}`}><Phone aria-hidden="true" /></a>
         </div>
       ))}
@@ -170,7 +171,7 @@ function Clave({ abrir }: { abrir: (f: Ficha[]) => void }) {
     >
       <label htmlFor="em-clave" style={{ fontWeight: 700 }}>Clave del grupo</label>
       <span className="mut" style={{ fontSize: 14 }}>Hay DNI y teléfonos de familiares. Se pone una sola vez y después se ve también sin señal.</span>
-      <input id="em-clave" className="field" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={!!err} aria-describedby="em-err" />
+      <input data-borrador id="em-clave" className="field" value={v} onChange={(e) => setV(e.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={!!err} aria-describedby="em-err" />
       <span id="em-err" role="alert" style={{ fontSize: 14, fontWeight: 700, color: "var(--acc)" }}>{err}</span>
       <button className="btn" disabled={va || !v.trim()}>{va ? "Abriendo…" : "Ver los datos"}</button>
     </form>
