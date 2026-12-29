@@ -130,7 +130,7 @@ button.pill:active,button.pill[aria-pressed="true"]{transform:translate(2px,2px)
 .thumb{width:56px;height:56px;border-radius:12px;border:2px solid var(--ink);object-fit:cover;flex:none;animation:crece var(--m-medio,280ms) var(--ease-pop) backwards}
 .thumb.s{width:44px;height:44px;border-radius:10px}
 .thumb-btn{background:none;border:0;padding:0;cursor:pointer;display:flex}
-label.btn.is-busy{opacity:.7;pointer-events:none}
+.btn.is-busy{opacity:.7;pointer-events:none}
 .preview{max-width:100%;max-height:52vh;align-self:center;border-radius:16px;border:2px solid var(--ink)}
 .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .gal button{aspect-ratio:1;padding:0;border:2px solid var(--ink);border-radius:12px;overflow:hidden;cursor:pointer;background:var(--sand2)}

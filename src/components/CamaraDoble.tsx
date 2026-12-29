@@ -28,6 +28,7 @@ export default function CamaraDoble({ onFoto, onNativa, close }: { onFoto: (f: F
   const [fija, setFija] = useState<string | null>(null);
   const [cuenta, setCuenta] = useState(0);
   const [sinPermiso, setSinPermiso] = useState(false);
+  const [sinMemoria, setSinMemoria] = useState(false);
   const grande = useRef<HTMLVideoElement>(null);
   const chico = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -96,13 +97,27 @@ export default function CamaraDoble({ onFoto, onNativa, close }: { onFoto: (f: F
   }, [soltar]);
 
   const dos = doble && hayDos;
+  const entregar = (una: HTMLCanvasElement, otraFoto: HTMLCanvasElement | null, aviso?: string) => {
+    let f: Foto;
+    try {
+      f = armar(una, otraFoto);
+    } catch (e) {
+      anotarFalla("camara armar", e);
+      turno.current++;
+      soltar();
+      setFija(null);
+      setSinMemoria(true);
+      return setPaso("error");
+    }
+    onFoto(f, aviso);
+  };
   const sacar = async () => {
     if (paso !== "lista" || !grande.current || !chico.current) return;
     const t = turno.current;
     const una = captura(grande.current, lado === "user");
     const id = stream.current?.getVideoTracks()[0]?.getSettings().deviceId;
     haptic();
-    if (!dos) return onFoto(armar(una, null));
+    if (!dos) return entregar(una, null);
     setFija(una.toDataURL("image/jpeg", 0.7));
     setPaso("segunda");
     let selfie: HTMLCanvasElement | null = null;
@@ -124,7 +139,7 @@ export default function CamaraDoble({ onFoto, onNativa, close }: { onFoto: (f: F
     }
     turno.current++; // si la segunda llega tarde, se apaga sola
     soltar();
-    onFoto(armar(una, selfie), selfie ? undefined : "No se pudo usar la otra cámara: quedó una sola foto.");
+    entregar(una, selfie, selfie ? undefined : "No se pudo usar la otra cámara: quedó una sola foto.");
   };
 
   return (
@@ -148,8 +163,8 @@ export default function CamaraDoble({ onFoto, onNativa, close }: { onFoto: (f: F
             {paso === "abriendo" && <span className="hv-carga" role="status" aria-label="Abriendo la cámara" />}
             {paso === "error" && (
               <div className="cam-err" role="alert">
-                <b>{sinPermiso ? "Falta el permiso de la cámara" : "No se pudo abrir la cámara"}</b>
-                <span>{sinPermiso ? "Habilitalo en los ajustes del navegador para sacar las dos fotos." : "Fijate que no la esté usando otra app."}</span>
+                <b>{sinMemoria ? "No se pudo guardar la foto" : sinPermiso ? "Falta el permiso de la cámara" : "No se pudo abrir la cámara"}</b>
+                <span>{sinMemoria ? "El celular se quedó sin memoria. Cerrá otras apps y probá de nuevo." : sinPermiso ? "Habilitalo en los ajustes del navegador para sacar las dos fotos." : "Fijate que no la esté usando otra app."}</span>
                 <button type="button" className="btn hv-re" onClick={onNativa}><Camera aria-hidden="true" />Usar la cámara del celular</button>
               </div>
             )}

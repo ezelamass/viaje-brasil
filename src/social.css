@@ -39,7 +39,7 @@
 .hv-ic:active{transform:scale(.85)}
 /* El texto: blanco y sin caja. Mismo tamaño y ancho al escribir, al ubicar y al ver: corta los renglones igual. */
 .letra-0{font:700 25px/1.3 Inter,sans-serif}.letra-1{font:400 28px/1.3 Anton,Impact,sans-serif}.letra-2{font:italic 700 27px/1.3 "Playfair Display",Georgia,serif}.letra-3{font:700 23px/1.3 "Courier Prime",Courier,monospace}.letra-4{font:700 34px/1.1 Caveat,cursive}
-.hv-t{position:absolute;left:24px;right:24px;bottom:calc(112px + env(safe-area-inset-bottom));margin:0 auto;padding:0;border:0;background:none;width:fit-content;max-width:calc(100% - 48px);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.35);text-align:center;overflow-wrap:anywhere;pointer-events:none;animation:crece var(--m-medio) 120ms var(--ease-pop) backwards}
+.hv-t{position:absolute;left:24px;right:24px;bottom:max(calc(112px + env(safe-area-inset-bottom)),calc(var(--pie-h,0px) + 4px));margin:0 auto;padding:0;border:0;background:none;width:fit-content;max-width:calc(100% - 48px);color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.35);text-align:center;overflow-wrap:anywhere;pointer-events:none;animation:crece var(--m-medio) 120ms var(--ease-pop) backwards}
 .tx{display:grid}.tx>*{grid-area:1/1;min-width:0;padding:0 2px;position:relative}
 .tx-f{color:transparent;text-shadow:none;pointer-events:none}.tx-f>span{background:#000;border-radius:.1em;box-shadow:0 0 0 .24em #000;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .hv-t.libre{right:auto;bottom:auto;margin:0;width:max-content;max-width:calc(100% - 48px);translate:-50% -50%}

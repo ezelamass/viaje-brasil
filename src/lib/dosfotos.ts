@@ -54,7 +54,10 @@ function pegar(grande: HTMLCanvasElement, chica: HTMLCanvasElement | null, W: nu
     g.drawImage(chica, l.x, l.y, l.w, l.h);
     g.restore();
   }
-  return c.toDataURL("image/jpeg", calidad);
+  const url = c.toDataURL("image/jpeg", calidad);
+  // Sin memoria, el celular devuelve una imagen vacía en vez de avisar.
+  if (!url.startsWith("data:image/jpeg;base64,") || url.length < 200) throw new Error("canvas_vacio");
+  return url;
 }
 
 export type Foto = { photo: string; thumb: string };

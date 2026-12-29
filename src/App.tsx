@@ -76,7 +76,7 @@ function Main() {
   const trip = useTrip();
   useSincronizarAvisos(me);
   useCierreAutomatico();
-  useAbrirAviso(go, entrar);
+  useAbrirAviso(go, entrar, setSos);
   const antes = useRef(me);
   if (me) antes.current = me;
   // Para volver a la misma pestaña si se recarga por una versión nueva (lib/actualizar.ts).
@@ -126,13 +126,14 @@ function Main() {
 }
 
 /** Tocar un aviso lleva a su pestaña: por la URL si la app estaba cerrada, por mensaje si estaba abierta. */
-function useAbrirAviso(go: (t: Tab, intent?: string) => void, entrar: () => void) {
+function useAbrirAviso(go: (t: Tab, intent?: string) => void, entrar: () => void, setSos: (v: boolean) => void) {
   useEffect(() => {
     const ir = (v: unknown) => {
       // "gastos", o "hoy:chat:<historia>" para abrir algo puntual.
       const [id, ...resto] = String(v ?? "").split(":");
       const t = NAV.find((x) => x.id === id);
       if (!t) return;
+      setSos(false);
       go(t.id, resto.join(":") || undefined);
       entrar();
     };
@@ -145,7 +146,7 @@ function useAbrirAviso(go: (t: Tab, intent?: string) => void, entrar: () => void
     const on = (e: MessageEvent) => ir(e.data?.ir);
     navigator.serviceWorker?.addEventListener("message", on);
     return () => navigator.serviceWorker?.removeEventListener("message", on);
-  }, [go, entrar]);
+  }, [go, entrar, setSos]);
 }
 
 /** Barra de abajo. Un solo indicador que se desliza a la pestaña elegida (en vez de aparecer en cada una). */

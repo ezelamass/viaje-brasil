@@ -47,10 +47,23 @@ describe("información de emergencia", () => {
     for (const t of ["11 0000-1111", "011 15 0000 1111", "15 0000 1111", "+54 9 11 0000-1111", "0054 9 11 00001111", "5491100001111"]) expect(normalTel(t)).toBe("+5491100001111");
     expect(normalTel("0223 15 000-1111")).toBe("+5492230001111");
     expect(normalTel("+55 48 90000-1111")).toBe("+5548900001111");
+    // +54 con el 15 local, y un fijo.
+    expect(normalTel("+54 11 15 0000-1111")).toBe("+5491100001111");
+    expect(normalTel("+54 9 011 0000-1111")).toBe("+5491100001111");
+    expect(normalTel("+54 11 4000-1111")).toBe("+541140001111");
+    expect(telLindo("+541140001111")).toBe("+54 11 4000-1111");
+    expect(normalTel("+54 11 0000")).toBeNull();
     for (const t of ["", "1234", "0000-1111", "hola"]) expect(normalTel(t)).toBeNull();
   });
   it("dice qué falta", () => {
     expect(queFalta(undefined)).toHaveLength(4);
     expect(queFalta({ dni: "1", cobertura: "a", socio: "1", contactos: [] } as unknown as Ficha)).toEqual(["un familiar"]);
+  });
+  it("sin lugar en el celular, igual se puede guardar", async () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("quota"); }, removeItem: () => {} });
+    rpc.mockResolvedValue({ data: [], error: null });
+    await pedir("abcd");
+    await guardar("x", { dni: "1" });
+    expect(rpc).toHaveBeenLastCalledWith("guardar_emergencia", expect.objectContaining({ p_clave: "abcd" }));
   });
 });

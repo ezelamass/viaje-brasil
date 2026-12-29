@@ -4,8 +4,8 @@ import { registerSW } from "virtual:pwa-register";
 
 let eligiendo = 0; // hasta cuándo se espera una foto de la galería o la cámara: ahí no hay nada abierto que lo delate
 
-/** ¿Recargar ahora haría perder algo? */
-export const ocupada = (d: Document = document) => Date.now() < eligiendo || !!d.querySelector('[role="dialog"],input:focus,textarea:focus,[contenteditable]:focus');
+/** ¿Recargar ahora haría perder algo? `data-ocupada`: una partida. `data-borrador`: un campo suelto con algo escrito. */
+export const ocupada = (d: Document = document) => Date.now() < eligiendo || !!d.querySelector('[role="dialog"],[data-ocupada],input:focus,textarea:focus,[contenteditable]:focus') || [...d.querySelectorAll<HTMLInputElement>("[data-borrador]")].some((i) => i.value.trim());
 
 export function cuidarArchivos(d: Document = document) {
   const de = (e: Event) => e.target instanceof HTMLInputElement && e.target.type === "file";
@@ -22,8 +22,11 @@ export function mantenerAlDia(subiendo: () => boolean) {
     if (document.hidden || ocupada() || subiendo()) return;
     window.clearInterval(reloj);
     const tab = document.documentElement.dataset.tab;
-    // Vuelve a la pestaña donde estaba; desde la portada, a la portada. Un ?ir= sin atender (un aviso) se respeta.
-    window.location.replace(tab ? `/?ir=${tab}` : window.location.href);
+    // Vuelve a la pestaña donde estaba; desde la portada, a la portada. El resto de la URL queda: sin el `?hoy=` del
+    // modo prueba, lo que se cargara después iría a la base de verdad.
+    const u = new URL(window.location.href);
+    if (tab) u.searchParams.set("ir", tab);
+    window.location.replace(u);
   };
   registerSW({
     immediate: true,

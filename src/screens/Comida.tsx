@@ -184,7 +184,7 @@ function Compras() {
           add();
         }}
       >
-        <input className="field" value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="Agregar… (Arroz, 2 kg)" aria-label="Agregar a la lista" style={{ flex: 1 }} enterKeyHint="done" />
+        <input data-borrador className="field" value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="Agregar… (Arroz, 2 kg)" aria-label="Agregar a la lista" style={{ flex: 1 }} enterKeyHint="done" />
         <button className="btn" type="submit" style={{ width: 52, height: 52, padding: 0 }} aria-label="Agregar">
           <Plus aria-hidden="true" />
         </button>

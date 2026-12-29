@@ -187,6 +187,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
       setCamara(false);
     } catch (e) {
       anotarFalla("desafio leer foto", e, `${f.type} ${Math.round(f.size / 1024)}KB`);
+      setCamara(false); // si no, el error queda tapado
       setErr("No se pudo leer la foto. Probá con otra.");
     } finally {
       setBusy(false);
@@ -221,7 +222,7 @@ function Upload({ me, partner, day, slug }: { me: string; partner: string; day: 
   return (
     <>
       <div className="row" style={{ gap: 8 }}>
-        <button type="button" className={`btn ${busy ? "is-busy" : ""}`} style={{ height: 50, flex: 3 }} onClick={() => (hayCamara() ? setCamara(true) : cam.current?.click())}>
+        <button type="button" className={`btn ${busy ? "is-busy" : ""}`} style={{ height: 50, flex: 3 }} disabled={busy} onClick={() => (hayCamara() ? setCamara(true) : cam.current?.click())}>
           <Camera aria-hidden="true" />
           {busy ? "Preparando…" : "Sacar foto"}
         </button>
