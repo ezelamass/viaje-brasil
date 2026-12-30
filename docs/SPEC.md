@@ -382,3 +382,26 @@ Tocar la cara del encabezado abre un menú: **Información de emergencia** y **C
 - La clave se pone una vez por celular. Los datos quedan guardados ahí (`lib/emergencia.ts`) para verlos sin señal; si la clave cambia, se borran al abrir con señal.
 - **Cada uno carga los suyos** (`components/MisDatos.tsx`): la persona elegida en el celular ve qué le falta, lo completa o lo corrige. Se manda solo lo que cambió, por `viaje.guardar_emergencia(clave, …)` (`db/viaje-emergencia-carga.sql`), y la ficha anterior queda en `viaje.emergencia_antes`. Los teléfonos se pasan a formato internacional para llamar desde Brasil.
 - Los datos y la clave **no están en el repo**. SQL en `db/viaje-emergencia.sql`. Después del viaje conviene borrar las tres tablas.
+
+## Juegos y Código secreto
+
+**Idea que ordena todo**: el juego pasa en la mesa; el celular reemplaza al tablero, no a la charla. Cada dato va en uno de tres lugares:
+
+| Lugar | Qué va | En Código secreto |
+| --- | --- | --- |
+| La mesa | Hablar, discutir, decidir | La pista en voz alta, el equipo que se pone de acuerdo |
+| El celu de todos | Lo público, igual para los 12 | Tablero, pista, turno, cuántas faltan |
+| Solo el tuyo | Lo secreto | El mapa del líder |
+
+Todo juego sigue los mismos pasos: armar, entrar, repartir, jugar, cerrar (los puntos se anotan solos). Diseño aprobado por Eze el 30/12/2026: Juegos A, armado C, equipos A, líder A, jugadores B, dibujos A, final A.
+
+**Reglas**: 25 palabras (9 del que empieza, 8, 7 del pueblo, 1 prohibida) o 20 dibujos (8, 7, 4, 1). Pista: una palabra que no esté en la mesa y un número; se arriesga hasta ese número más uno, y al menos una. Pueblo o carta ajena: pasa el turno. Prohibida: gana el otro. +3 a cada uno del equipo que gana, en la tabla individual.
+
+**Contra las trampas** (`db/viaje-codigo.sql`):
+- La app no lee ninguna tabla `cs_*`: todo pasa por funciones `viaje.cs_*`. El mapa lo sortea la base, así que tampoco lo conoce el celular que arma la partida.
+- `cs_ver` (lo que ven todos) no trae el mapa hasta que termina. `cs_mapa` se lo da al primer celular que lo pide con la cara del líder y queda atado a él (hash de una clave propia del celular). Otro celular recibe «ya tiene dueño» y al líder le llega un aviso.
+- El grupo ve quién abrió el mapa y a qué hora. En el celular del líder está tapado: se ve mientras se aprieta, o abierto hasta que cambia el turno, se bloquea la pantalla o pasan 45 s.
+- Sin login no se puede impedir que alguien elija la cara del líder y lo abra primero, ni que mire de costado. En el primer caso el líder no puede abrirlo y se arma otra.
+- Dar vuelta una carta manda la versión del tablero que se estaba viendo: si otro se adelantó, no se abre una segunda.
+
+**Piezas**: `screens/Codigo.tsx` (pantallas), `lib/codigo.ts` (equipos, cartas, textos), `data/codigo.ts` (palabras y temáticas), `data/dibujos.ts` + `public/dibujos` (Fluent Emoji, MIT; `scripts/dibujos.mjs`). Se consulta cada 2 s con el juego abierto y cada 15 s desde Juegos. Una partida sin movimiento 3 horas deja de aparecer.

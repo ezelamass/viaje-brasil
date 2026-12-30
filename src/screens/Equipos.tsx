@@ -22,6 +22,7 @@ const revealLabel = (iso: string | null | undefined) => {
 export default function Equipos() {
   const { me, intent, clearIntent, online } = useApp();
   const [view, setView] = useState<"main" | "juegos">("main");
+  const [directo, setDirecto] = useState(0);
   const [open, setOpen] = useState<Open>(null);
   const points = usePoints();
   const trip = useTrip();
@@ -33,6 +34,11 @@ export default function Equipos() {
 
   useEffect(() => {
     if (intent?.startsWith("vote:")) setOpen({ t: "vote", meal: intent.slice(5) });
+    // Desde el aviso «armó un Código secreto»: derecho a la partida, aunque ya estuviera en Juegos.
+    if (intent === "codigo") {
+      setView("juegos");
+      setDirecto((n) => n + 1);
+    }
     if (intent) clearIntent();
   }, [intent, clearIntent]);
 
@@ -42,7 +48,7 @@ export default function Equipos() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRevealed]);
 
-  if (view === "juegos") return <Juegos back={() => setView("main")} onVote={() => { setView("main"); setOpen({ t: "vote" }); }} />;
+  if (view === "juegos") return <Juegos key={directo} directo={directo > 0} back={() => { setView("main"); setDirecto(0); }} onVote={() => { setView("main"); setDirecto(0); setOpen({ t: "vote" }); }} />;
 
   const totals = teamTotals(points.data ?? []);
   const myTeam = me ? teamOf(me) : undefined;

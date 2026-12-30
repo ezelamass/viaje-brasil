@@ -12,6 +12,7 @@ import { cuentas, enPesos } from "../lib/balances";
 import { todayISO } from "../lib/days";
 import { MEMBER_IDS } from "./roster";
 import { type RetoRow } from "../lib/retos";
+import { celu, masNueva, type Color, type Partida } from "../lib/codigo";
 
 export const K = {
   trip: ["trip"],
@@ -45,8 +46,9 @@ const CASA_FOTO = "casaFoto";
 const IMG = "img";
 const CHAT = "historiaChat";
 const VISTAS = "historiaVistas";
+const CODIGO = "codigo";
 /** Consultas que no se persisten: localStorage tiene ~5 MB para todo. */
-export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG, CHAT, VISTAS];
+export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG, CHAT, VISTAS, CODIGO];
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -587,6 +589,37 @@ export const useDeleteWins = () =>
     ({ ids }) => unwrap(db.from("wins").update({ deleted_at: new Date().toISOString() }).in("id", ids)),
     (list, v) => list.filter((x) => !v.ids.includes(x.id)),
   );
+
+// ---------- Código secreto ----------
+
+/** La partida en curso, o la recién terminada. Nunca trae el mapa. `cada`: rápido solo con el juego abierto. */
+export const useCodigo = (cada = 15_000) => {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: [CODIGO],
+    queryFn: async () => masNueva(await unwrap<Partida | null>(db.rpc("cs_ver", {}, { get: true })), qc.getQueryData<Partida | null>([CODIGO])),
+    refetchInterval: cada,
+    staleTime: 1000,
+  });
+};
+/** Toda jugada pasa por una función de la base, que contesta cómo quedó la partida. */
+export function useJugar() {
+  const qc = useQueryClient();
+  return useMutation({
+    networkMode: "always",
+    mutationFn: ({ f, ...a }: { f: "crear" | "presente" | "empezar" | "pista" | "senalar" | "abrir" | "pasar" | "terminar" } & Record<string, unknown>) => unwrap<Partida | null>(db.rpc(`cs_${f}`, a)),
+    // La consulta que ya salió trae lo de antes de esta jugada: no se la espera.
+    onMutate: () => qc.cancelQueries({ queryKey: [CODIGO] }),
+    onSuccess: async (p) => {
+      await qc.cancelQueries({ queryKey: [CODIGO] });
+      qc.setQueryData<Partida | null>([CODIGO], (v) => masNueva(p, v));
+      if (p?.estado === "fin") void qc.invalidateQueries({ queryKey: K.wins });
+    },
+    onError: () => void qc.invalidateQueries({ queryKey: [CODIGO] }),
+  });
+}
+/** El mapa, solo si este celular es el del líder. No se guarda: se pide cada vez que hace falta. */
+export const pedirMapa = (id: string, me: string) => unwrap<{ ok: boolean; mapa?: Color[] }>(db.rpc("cs_mapa", { p_id: id, p_member: me, p_token: celu() }));
 
 // ---------- Premios ----------
 

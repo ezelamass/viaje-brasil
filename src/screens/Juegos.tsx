@@ -1,16 +1,19 @@
 // Minijuegos para jugar en persona: el celular solo reparte, toma el tiempo o hace de presentador.
 // Al final de cada partida se anotan los ganadores y suman a la tabla individual de todo el viaje.
 import { useEffect, useRef, useState } from "react";
-import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, HelpCircle, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, WifiOff, X } from "lucide-react";
+import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, Gift, HelpCircle, Play, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, Users, WifiOff, X } from "lucide-react";
 import Premios from "../components/Premios";
+import Dibujo from "../components/Dibujo";
+import Codigo, { Mapita } from "./Codigo";
+import { ladoDe } from "../lib/codigo";
 import { Atras, Header, MemberChip, Num, Sheet, uid } from "../components/ui";
 import { useAtras } from "../lib/atras";
-import { haptic } from "../lib/motion";
+import { haptic, reduced } from "../lib/motion";
 import { celebrate } from "../lib/confetti";
-import { errorText, useAddWins, useDeleteWins, useWins } from "../data/hooks";
+import { errorText, useAddWins, useCodigo, useDeleteWins, useWins } from "../data/hooks";
 import { JUEGOS, SIN_REGLAS } from "../data/juegos";
 import { ADIVINA_WORDS, BOMBA_PROMPTS, IMPOSTOR_CATS, TRIVIA } from "../data/minijuegos";
-import { MEMBER_IDS, nameOf } from "../data/roster";
+import { MEMBER_IDS, nameOf, team } from "../data/roster";
 import { dealImpostor, leaders, maxImpostors, mmss, pick, randInt, shuffle, standings, type ImpostorRound } from "../lib/games";
 import { useApp } from "../state";
 
@@ -24,15 +27,25 @@ const MINI: { id: Game; name: string; icon: typeof Drama; hint: string }[] = [
   { id: "trivia", name: "Trivia Brasil", icon: HelpCircle, hint: "El celu pregunta, gana el más rápido" },
 ];
 
-export const GAME_NAMES = [...MINI.map((m) => m.name), "Beer pong", "Mímica", "Cata de tragos", "Carrera con vaso", "Esculturas de arena", "Vóley / fútbol-tenis", "Misión secreta", "Rally fotográfico", "Strike"];
+export const GAME_NAMES = ["Código secreto", ...MINI.map((m) => m.name), "Beer pong", "Mímica", "Cata de tragos", "Carrera con vaso", "Esculturas de arena", "Vóley / fútbol-tenis", "Misión secreta", "Rally fotográfico", "Strike"];
 
-export default function Juegos({ back, onVote }: { back: () => void; onVote: () => void }) {
+const FICHA: Record<Game, { dibujo: string; color: string; claro: boolean; como: string }> = {
+  impostor: { dibujo: "performing-arts", color: "var(--azul)", claro: true, como: "1 celu que pasa" },
+  adivina: { dibujo: "thinking-face", color: "var(--amar)", claro: false, como: "1 celu en la frente" },
+  bomba: { dibujo: "bomb", color: "#FF7A59", claro: false, como: "1 celu que pasa" },
+  trivia: { dibujo: "light-bulb", color: "var(--verde)", claro: true, como: "1 celu presenta" },
+};
+
+export default function Juegos({ back, onVote, directo }: { back: () => void; onVote: () => void; directo?: boolean }) {
   useAtras(back);
-  const [game, setGame] = useState<Game | null>(null);
+  const [game, setGame] = useState<Game | "codigo" | null>(directo ? "codigo" : null);
   const [reg, setReg] = useState<Reg>(null);
+  const [premios, setPremios] = useState(false);
+  const { me } = useApp();
+  const codigo = useCodigo().data;
   const open = (r: NonNullable<Reg>) => setReg(r);
 
-  if (game) {
+  if (game && game !== "codigo") {
     const name = MINI.find((m) => m.id === game)!.name;
     const props = { back: () => setGame(null), register: (winners: string[], points: number) => open({ game: name, winners, points }) };
     return (
@@ -48,55 +61,76 @@ export default function Juegos({ back, onVote }: { back: () => void; onVote: () 
     );
   }
 
+  const enCurso = codigo && (codigo.estado === "sala" || codigo.estado === "jugando") ? codigo : null;
+  const lado = enCurso && ladoDe(enCurso, me);
   return (
     <>
       <Header kicker="En persona, el celu ayuda" title="Juegos" back={back} />
       <main className="body stg">
-        <Tabla />
-        <button className="btn btn-dark" style={{ height: 48, fontSize: 15 }} onClick={() => open({ game: "", winners: [], points: 3 })}>
-          <Plus aria-hidden="true" />
-          Anotar ganador
-        </button>
-        <Premios />
-        <h2 className="hd sec">Jugar con el celu</h2>
-        <div className="grid2">
-          {MINI.map((m) => (
-            <button key={m.id} className="card mini" onClick={() => setGame(m.id)}>
-              <span className="kic" aria-hidden="true">
-                <m.icon size={20} />
-              </span>
-              <span className="hd" style={{ fontSize: 17 }}>{m.name}</span>
-              <span className="mut" style={{ fontSize: 12.5, lineHeight: 1.35 }}>{m.hint}</span>
+        <section className="card jg-hero" aria-label="Código secreto">
+          <Mapita vivo />
+          <span className="pill">{enCurso ? <><i className="jg-vivo" aria-hidden="true" />En curso</> : "Nuevo"}</span>
+          <h2 className="hd">Código secreto</h2>
+          <span className="jg-dato"><Users size={17} aria-hidden="true" />{enCurso ? (lado ? `Jugás en el ${team(enCurso.colores[lado])!.name}` : "Podés mirar") : "4 a 12"}</span>
+          <span className="jg-dato"><Smartphone size={17} aria-hidden="true" />Cada uno con su celu</span>
+          <button type="button" className="btn btn-y" onClick={() => setGame("codigo")}><Play aria-hidden="true" />{enCurso ? "Entrar a la partida" : "Jugar"}</button>
+        </section>
+        <div className="jg-grid">
+          {MINI.map((m, i) => (
+            <button key={m.id} type="button" className={`card jg-t ${FICHA[m.id].claro ? "claro" : ""}`} style={{ background: FICHA[m.id].color, ["--i" as string]: i }} onClick={() => setGame(m.id)}>
+              <Dibujo n={FICHA[m.id].dibujo} size={100} className="jg-d" />
+              <span className="hd">{m.name}</span>
+              <span>{FICHA[m.id].como}</span>
             </button>
           ))}
         </div>
-        <h2 className="hd sec">Reglas del grupo</h2>
-        <div className="card" style={{ padding: "0 14px", gap: 0 }}>
-          {JUEGOS.map((j) => (
-            <details className="acc" key={j.title}>
-              <summary>
-                <span>{j.title}</span>
-                <ChevronDown aria-hidden="true" />
-              </summary>
-              <div className="rules">
-                {j.body}
-                {j.vote && (
-                  <button className="btn" style={{ height: 44, fontSize: 14, marginTop: 6 }} onClick={onVote}>
-                    <Star aria-hidden="true" />
-                    Votar plato
-                  </button>
-                )}
-              </div>
-            </details>
-          ))}
-          {SIN_REGLAS.map((t) => (
-            <div key={t} style={{ minHeight: 54, display: "flex", alignItems: "center", fontWeight: 700 }}>{t}</div>
-          ))}
+        <Tabla />
+        <details className="card jg-playa">
+          <summary>
+            <Dibujo n="beach-with-umbrella" size={40} />
+            <span><b className="hd">En la playa, sin celu</b><span className="mut">{JUEGOS.length + SIN_REGLAS.length} juegos del grupo</span></span>
+            <ChevronDown aria-hidden="true" />
+          </summary>
+          <div>
+            {JUEGOS.map((j) => (
+              <details className="acc" key={j.title}>
+                <summary>
+                  <span>{j.title}</span>
+                  <ChevronDown aria-hidden="true" />
+                </summary>
+                <div className="rules">
+                  {j.body}
+                  {j.vote && (
+                    <button className="btn" style={{ height: 44, fontSize: 14, marginTop: 6 }} onClick={onVote}>
+                      <Star aria-hidden="true" />
+                      Votar plato
+                    </button>
+                  )}
+                </div>
+              </details>
+            ))}
+            {SIN_REGLAS.map((t) => (
+              <div key={t} style={{ minHeight: 54, display: "flex", alignItems: "center", fontWeight: 700 }}>{t}</div>
+            ))}
+          </div>
+        </details>
+        <div className="row" style={{ gap: 12 }}>
+          <button type="button" className="btn btn-dark" style={{ flex: 1 }} onClick={() => open({ game: "", winners: [], points: 3 })}><Plus aria-hidden="true" />Anotar</button>
+          <button type="button" className="btn btn-gh" style={{ flex: 1 }} aria-expanded={premios} onClick={() => setPremios(!premios)}><Gift aria-hidden="true" />Premios</button>
         </div>
+        {premios && <VerPremios />}
       </main>
+      {game === "codigo" && <Codigo back={() => setGame(null)} />}
       {reg && <RegisterSheet init={reg} onClose={() => setReg(null)} />}
     </>
   );
+}
+
+/** Se despliega al final de la pantalla: hay que llevar la vista hasta ahí. */
+function VerPremios() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }), []);
+  return <div ref={ref}><Premios /></div>;
 }
 
 // ---------- Tabla individual ----------
@@ -124,7 +158,7 @@ export function TablaMini({ onOpen }: { onOpen: () => void }) {
           <span className="pill dark">{top[0].points} pts</span>
         </div>
       ) : (
-        <span className="mut">Nadie sumó todavía. Impostor, Adiviná, Bomba, Trivia y más.</span>
+        <span className="mut">Nadie sumó todavía. Código secreto, Impostor, Bomba y más.</span>
       )}
     </button>
   );
@@ -136,29 +170,45 @@ function Tabla() {
   const del = useDeleteWins();
   const [all, setAll] = useState(false);
   const rows = standings(wins.data ?? [], MEMBER_IDS);
-  const shown = all ? rows : rows.slice(0, 5);
+  const shown = all ? rows : rows.slice(0, 3);
   const recent = (wins.data ?? []).slice(0, 6);
+  // Con puntos, los tres primeros van al podio; empatados o en cero, la lista dice la verdad mejor que un podio.
+  const podio = rows.filter((r) => r.points > 0).slice(0, 3);
+  const hayPodio = podio.map((r) => r.rank).join() === "1,2,3" && rows.filter((r) => r.rank === 3).length === 1;
+  const lista = all || !hayPodio ? shown : [];
   return (
-    <section className="card" style={{ gap: 10 }} aria-label="Tabla individual">
+    <section className="card" style={{ gap: 12 }} aria-label="Tabla individual">
       <div className="row between">
-        <span className="hd" style={{ fontSize: 20 }}>Tabla individual</span>
-        <Trophy size={26} className="sway" style={{ color: "var(--acc)" }} aria-hidden="true" />
+        <span className="hd" style={{ fontSize: 18 }}>Tabla individual</span>
+        <button className="pill" style={{ height: 36 }} onClick={() => setAll(!all)} aria-expanded={all}>
+          {all ? "Ver menos" : "Ver los 12"}
+        </button>
       </div>
-      <ol className="tbl">
-        {shown.map((r) => (
-          <li key={r.member} className={`${r.member === me ? "me" : ""} ${r.rank === 1 && r.points > 0 ? "lider" : ""}`}>
-            <span className="hd rk">{!r.points ? "–" : r.rank === 1 ? <Crown size={18} style={{ color: "#C99A00" }} aria-label="Primero" /> : r.rank}</span>
-            <MemberChip id={r.member} />
-            <span style={{ flex: 1, fontWeight: 700 }}>{nameOf(r.member)}</span>
-            <span className="mut" style={{ fontSize: 12 }}>{r.wins ? `${r.wins} ${r.wins === 1 ? "victoria" : "victorias"}` : ""}</span>
-            <span className="hd" style={{ fontSize: 20, minWidth: 34, textAlign: "right" }}><Num value={r.points} /></span>
-          </li>
-        ))}
-      </ol>
-      <button className="pill" style={{ alignSelf: "center", height: 34 }} onClick={() => setAll(!all)} aria-expanded={all}>
-        {all ? "Ver menos" : "Ver los 12"}
-      </button>
-      {recent.length > 0 && (
+      {hayPodio && !all && (
+        <ol className="jg-podio">
+          {[podio[1], podio[0], podio[2]].map((r) => (
+            <li key={r.member} className={`p${r.rank}`} aria-label={`${r.rank}.º ${nameOf(r.member)}, ${r.points} puntos`}>
+              {r.rank === 1 && <Crown size={22} strokeWidth={2.4} aria-hidden="true" />}
+              <MemberChip id={r.member} size="" />
+              <span><b className="hd"><Num value={r.points} /></b>{nameOf(r.member)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {lista.length > 0 && (
+        <ol className="tbl">
+          {lista.map((r) => (
+            <li key={r.member} className={`${r.member === me ? "me" : ""} ${r.rank === 1 && r.points > 0 ? "lider" : ""}`}>
+              <span className="hd rk">{!r.points ? "–" : r.rank === 1 ? <Crown size={18} style={{ color: "#C99A00" }} aria-label="Primero" /> : r.rank}</span>
+              <MemberChip id={r.member} />
+              <span style={{ flex: 1, fontWeight: 700 }}>{nameOf(r.member)}</span>
+              <span className="mut" style={{ fontSize: 12 }}>{r.wins ? `${r.wins} ${r.wins === 1 ? "victoria" : "victorias"}` : ""}</span>
+              <span className="hd" style={{ fontSize: 20, minWidth: 34, textAlign: "right" }}><Num value={r.points} /></span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {all && recent.length > 0 && (
         <div className="col" style={{ gap: 4 }}>
           <span className="label">Últimas</span>
           {recent.map((w) => (

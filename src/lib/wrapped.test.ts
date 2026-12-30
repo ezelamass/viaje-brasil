@@ -5,13 +5,17 @@ import type { RetoRow } from "./retos";
 
 const members = ["a", "b", "c", "d"];
 const exp = (o: Partial<Expense>): Expense => ({ id: Math.random().toString(), kind: "expense", title: "x", amount_cents: 0, currency: "BRL", ars_per_brl: null, amount_brl_cents: 0, payer: "a", split: members, spent_on: "2027-01-04", created_by: "a", created_at: "", deleted_at: null, ...o });
-const win = (member: string, points: number, game = "Impostor"): Win => ({ id: Math.random().toString(), game, member, points, created_by: "a", created_at: "", deleted_at: null });
+const win = (member: string, points: number, game = "Impostor", cuando = Math.random().toString()): Win => ({ id: Math.random().toString(), game, member, points, created_by: "a", created_at: cuando, deleted_at: null });
 const reto = (member: string, partner: string): RetoRow => ({ id: Math.random().toString(), day: "2027-01-04", member, partner, slug: "x", thumb: "t", created_at: "", deleted_at: null });
 const pt = (team_id: Point["team_id"], amount: number): Point => ({ id: Math.random().toString(), team_id, amount, reason: "", created_by: "a", created_at: "", deleted_at: null });
 
 const empty = { me: "a", members, days: 8, expenses: [], plans: [], wins: [], retos: [], points: [], votes: [] };
 
 describe("wrapped", () => {
+  it("lo más jugado cuenta partidas, no ganadores", () => {
+    const w = wrapped({ ...empty, wins: [...members.map((m) => win(m, 3, "Código secreto", "x")), win("a", 1, "Trivia"), win("b", 1, "Trivia")] });
+    expect(w.games.favorite).toBe("Trivia");
+  });
   it("no cuenta transferencias ni gastos borrados como consumo", () => {
     const w = wrapped({ ...empty, expenses: [exp({ amount_brl_cents: 40000, title: "Súper", payer: "b" }), exp({ kind: "transfer", amount_brl_cents: 99999 }), exp({ amount_brl_cents: 5000, deleted_at: "x" }), exp({ amount_brl_cents: 2000, split: ["b"] })] });
     expect(w.spent.total).toBe(42000);
