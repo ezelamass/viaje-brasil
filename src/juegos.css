@@ -27,6 +27,14 @@
 .jg-playa>summary>span{flex:1;min-width:0}.jg-playa>summary b{display:block;font-size:16px}.jg-playa>summary .mut{font-size:13.5px}
 .jg-playa>summary>svg{transition:transform var(--m-corto) var(--ease)}.jg-playa[open]>summary>svg{transform:rotate(180deg)}
 
+/* Video de cómo se juega */
+.tuto-b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;border:0;background:none;color:var(--ink);font:700 14.5px Inter,sans-serif;cursor:pointer;flex:none;position:relative}.tuto-b svg{width:22px;height:22px}.tuto-b span{font-weight:600;opacity:.75;font-size:13px}.tuto-b.claro{color:#fff;margin:8px 0 -10px}
+.tuto{position:absolute;inset:0;z-index:70;background:#061B3D;display:grid;place-items:center;animation:hv-entra var(--m-medio) var(--ease) backwards}
+.tuto video{width:100%;height:100%;object-fit:contain;display:block;grid-area:1/1;min-height:0}
+.tuto .tuto-x{position:absolute;right:14px;top:calc(12px + env(safe-area-inset-top));background:rgba(6,27,61,.75)}
+.tuto-fin{position:absolute;left:18px;right:18px;width:auto;bottom:calc(90px + env(safe-area-inset-bottom));animation:rise var(--m-largo) var(--ease) backwards}
+.tuto-no{color:#fff;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px;text-align:center}
+
 /* El mapa en chiquito */
 .cs-mapita{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;background:var(--bg);border:2px solid var(--ink);border-radius:14px;padding:9px;box-shadow:4px 4px 0 var(--ink);width:158px}
 .cs-mapita i{aspect-ratio:3/4;border:1.5px solid var(--ink);border-radius:4px;background:#fff;position:relative;overflow:hidden}
@@ -178,5 +186,5 @@
   .cs-podio{gap:14px 8px}.cs-podio .cs-cara{width:64px!important;height:64px!important}.cs-mas3{right:calc(50% - 46px)}.cs-carta.chica{width:92px;height:108px}
   .cs-dar,.cs-conf{padding:10px;gap:8px}.cs-dar .btn,.cs-conf .btn{height:48px}
 }
-@media (max-width:350px){.cs-c{font-size:13px}.cs-c .larga{font-size:11.5px}.cs-tres .card{font-size:12.5px}.cs .btn{font-size:14.5px}.cs .ttl{font-size:18px}.cs-podio{grid-template-columns:repeat(3,1fr)}.cs-solo{font-size:13px}.cs-nom{font-size:12px;padding:1px 4px}.cs-marca>div{font-size:12.5px;padding:5px 7px;gap:6px}}
+@media (max-width:350px){.jg-hero .cs-mapita{width:104px;gap:3px;padding:6px}.jg-hero h2{font-size:25px;width:165px}.cs-c{font-size:13px}.cs-c .larga{font-size:11.5px}.cs-tres .card{font-size:12.5px}.cs .btn{font-size:14.5px}.cs .ttl{font-size:18px}.cs-podio{grid-template-columns:repeat(3,1fr)}.cs-solo{font-size:13px}.cs-nom{font-size:12px;padding:1px 4px}.cs-marca>div{font-size:12.5px;padding:5px 7px;gap:6px}}
 @media (prefers-reduced-motion:reduce){.cs *,.jg-hero *,.jg-d,.jg-podio *,.jg-vivo{animation:none!important}}

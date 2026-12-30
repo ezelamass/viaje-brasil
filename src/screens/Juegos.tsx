@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bomb, Check, ChevronDown, ChevronRight, Crown, Drama, Eye, EyeOff, Gift, HelpCircle, Play, Plus, RotateCcw, Smartphone, Star, Timer, Trophy, Users, WifiOff, X } from "lucide-react";
 import Premios from "../components/Premios";
 import Dibujo from "../components/Dibujo";
+import Tutorial from "../components/Tutorial";
 import Codigo, { Mapita } from "./Codigo";
 import { ladoDe } from "../lib/codigo";
 import { Atras, Header, MemberChip, Num, Sheet, uid } from "../components/ui";
@@ -74,6 +75,7 @@ export default function Juegos({ back, onVote, directo }: { back: () => void; on
           <span className="jg-dato"><Users size={17} aria-hidden="true" />{enCurso ? (lado ? `Jugás en el ${team(enCurso.colores[lado])!.name}` : "Podés mirar") : "4 a 12"}</span>
           <span className="jg-dato"><Smartphone size={17} aria-hidden="true" />Cada uno con su celu</span>
           <button type="button" className="btn btn-y" onClick={() => setGame("codigo")}><Play aria-hidden="true" />{enCurso ? "Entrar a la partida" : "Jugar"}</button>
+          <Tutorial className="claro" />
         </section>
         <div className="jg-grid">
           {MINI.map((m, i) => (

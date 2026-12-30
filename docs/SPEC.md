@@ -405,3 +405,5 @@ Todo juego sigue los mismos pasos: armar, entrar, repartir, jugar, cerrar (los p
 - Dar vuelta una carta manda la versión del tablero que se estaba viendo: si otro se adelantó, no se abre una segunda.
 
 **Piezas**: `screens/Codigo.tsx` (pantallas), `lib/codigo.ts` (equipos, cartas, textos), `data/codigo.ts` (palabras y temáticas), `data/dibujos.ts` + `public/dibujos` (Fluent Emoji, MIT; `scripts/dibujos.mjs`). Se consulta cada 2 s con el juego abierto y cada 15 s desde Juegos. Una partida sin movimiento 3 horas deja de aparecer.
+
+**Video «Ver cómo se juega»**: `public/tutorial/codigo-secreto.mp4` (66 s, vertical, con voz y subtítulos), desde la tarjeta de Juegos y desde el armado (`components/Tutorial.tsx`). No se precarga ni se guarda para usar sin señal. Usa animales en vez de las caras del grupo porque el repo es público. Para rehacerlo, en `scripts/tutorial/`: `voz.py` (texto y voz), `tiempos.py` (cuándo cae cada palabra), `audio.py` (música y efectos), `node render.cjs 4` (cuadros) y unir las partes con ffmpeg (`-crf 26`, 810×1440, `+faststart`).

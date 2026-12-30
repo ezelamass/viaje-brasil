@@ -2,6 +2,7 @@
 // tablero (igual para todos) y, solo en el del líder, el mapa. Las reglas y el mapa viven en db/viaje-codigo.sql.
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Bomb, Check, ChevronLeft, Dices, EyeOff, Hand, LockOpen, Map as MapIcon, Megaphone, Minus, Palette, Play, Plus, RotateCcw, Shuffle, Sun, TreePalm, Type, User, Users, Waves, WifiOff, X, type LucideIcon } from "lucide-react";
+import Tutorial from "../components/Tutorial";
 import Dibujo from "../components/Dibujo";
 import { Capa } from "../components/Visor";
 import { Atras, ErrorState, Face, Sheet, uid } from "../components/ui";
@@ -199,7 +200,8 @@ function Armar({ me, previa, back, creada }: { me: string; previa: Partida | nul
           <button type="button" className="card" onClick={() => setHoja("tema")}><Palette aria-hidden="true" />{mt.name}</button>
           <button type="button" className="card" onClick={() => setHoja("equipos")}><Users aria-hidden="true" />{{ mezcla: "Mezclados", partir: "Parten uno", mano: "A mano" }[reparto]}</button>
         </div>
-        <button type="button" className="btn cs-abajo" onClick={() => setPaso("equipos")}><Play aria-hidden="true" />Arrancar</button>
+        <Tutorial className="cs-abajo" />
+        <button type="button" className="btn" onClick={() => setPaso("equipos")}><Play aria-hidden="true" />Arrancar</button>
       </main>
       {hoja === "modo" && (
         <Sheet label="Con qué se juega" onClose={() => setHoja(null)}>
