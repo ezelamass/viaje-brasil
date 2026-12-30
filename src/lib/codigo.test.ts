@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PALABRAS, TEMAS, TEMATICAS, DIBUJOS_TEMA } from "../data/codigo";
 import { DIBUJOS, EXTRAS } from "../data/dibujos";
 import { MEMBER_IDS, teamOf } from "../data/roster";
-import { elegirCartas, masSenalada, mezclar, partir, pasar, pistaMala, rotar, sortearLideres } from "./codigo";
+import { ajustar, elegirCartas, masNueva, masSenalada, mezclar, partir, pasar, pistaMala, rotar, sortearLideres, type Partida } from "./codigo";
 
 const hay = import.meta.glob("../../public/dibujos/*.svg", { query: "?url" });
 const existsSync = (n: string) => `../../public/dibujos/${n}.svg` in hay;
@@ -39,6 +39,12 @@ describe("código secreto: armado", () => {
     expect(r.lideres.a).toBe("y");
     expect(pasar(e, { a: "x", b: "m" }, "n").equipos).toEqual(e);
   });
+  it("sacar o sumar a alguien no desarma lo acomodado a mano", () => {
+    const e = { a: ["x", "y", "z"], b: ["m", "n"] };
+    const l = { a: "x", b: "m" };
+    expect(ajustar(e, l, ["y", "z", "m", "n"])).toEqual({ equipos: { a: ["y", "z"], b: ["m", "n"] }, lideres: { a: "y", b: "m" } });
+    expect(ajustar(e, l, ["x", "y", "z", "m", "n", "q"]).equipos.b).toEqual(["m", "n", "q"]);
+  });
   it("en la revancha lidera otro", () => {
     const e = mezclar(MEMBER_IDS);
     const l = sortearLideres(e);
@@ -67,6 +73,14 @@ describe("código secreto: cartas", () => {
 });
 
 describe("código secreto: jugada", () => {
+  it("una respuesta vieja no deshace la jugada ni borra el dedo", () => {
+    const x = (id: string, version: number, movs: number) => ({ id, version, movs }) as Partida;
+    expect(masNueva(x("p", 3, 1), x("p", 3, 2))?.movs).toBe(2);
+    expect(masNueva(x("p", 3, 9), x("p", 4, 0))?.version).toBe(4);
+    expect(masNueva(x("p", 5, 0), x("p", 4, 7))?.version).toBe(5);
+    expect(masNueva(x("q", 1, 0), x("p", 9, 9))?.id).toBe("q");
+    expect(masNueva(null, x("p", 1, 1))).toBeNull();
+  });
   const p = { modo: "palabras" as const, cartas: ["botella", "león", "luz"], abiertas: { 2: "a" as const } };
   it("la pista es una palabra que no está en la mesa", () => {
     expect(pistaMala(p, "mar azul")).toMatch(/una sola/);

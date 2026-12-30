@@ -174,7 +174,7 @@ function Tabla() {
   const recent = (wins.data ?? []).slice(0, 6);
   // Con puntos, los tres primeros van al podio; empatados o en cero, la lista dice la verdad mejor que un podio.
   const podio = rows.filter((r) => r.points > 0).slice(0, 3);
-  const hayPodio = podio.length === 3;
+  const hayPodio = podio.map((r) => r.rank).join() === "1,2,3" && rows.filter((r) => r.rank === 3).length === 1;
   const lista = all || !hayPodio ? shown : [];
   return (
     <section className="card" style={{ gap: 12 }} aria-label="Tabla individual">

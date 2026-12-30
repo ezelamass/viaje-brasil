@@ -36,7 +36,12 @@ export function wrapped(input: { me: string | null; members: readonly string[]; 
   const top = leaders(rows);
   const byGame = new Map<string, number>();
   // Los desafíos tienen su propia historia: acá cuentan los juegos.
-  for (const w of ok) if (w.game !== RETO_GAME) byGame.set(w.game, (byGame.get(w.game) ?? 0) + 1);
+  // Por partida y no por ganador: los de una misma partida se anotan juntos, y un juego por equipos sumaría seis.
+  const partidas = new Set(ok.filter((w) => w.game !== RETO_GAME).map((w) => `${w.created_at}|${w.game}`));
+  for (const k of partidas) {
+    const game = k.slice(k.indexOf("|") + 1);
+    byGame.set(game, (byGame.get(game) ?? 0) + 1);
+  }
   const mineRow = me ? rows.find((r) => r.member === me) : undefined;
 
   const rs = input.retos.filter((r) => !r.deleted_at);

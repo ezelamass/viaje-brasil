@@ -12,7 +12,7 @@ import { cuentas, enPesos } from "../lib/balances";
 import { todayISO } from "../lib/days";
 import { MEMBER_IDS } from "./roster";
 import { type RetoRow } from "../lib/retos";
-import { celu, type Color, type Partida } from "../lib/codigo";
+import { celu, masNueva, type Color, type Partida } from "../lib/codigo";
 
 export const K = {
   trip: ["trip"],
@@ -597,12 +597,7 @@ export const useCodigo = (cada = 15_000) => {
   const qc = useQueryClient();
   return useQuery({
     queryKey: [CODIGO],
-    queryFn: async () => {
-      const n = await unwrap<Partida | null>(db.rpc("cs_ver", {}, { get: true }));
-      // Una respuesta que salió antes de la última jugada no puede deshacerla en pantalla.
-      const v = qc.getQueryData<Partida | null>([CODIGO]);
-      return n && v && n.id === v.id && n.version < v.version ? v : n;
-    },
+    queryFn: async () => masNueva(await unwrap<Partida | null>(db.rpc("cs_ver", {}, { get: true })), qc.getQueryData<Partida | null>([CODIGO])),
     refetchInterval: cada,
     staleTime: 1000,
   });
@@ -613,8 +608,11 @@ export function useJugar() {
   return useMutation({
     networkMode: "always",
     mutationFn: ({ f, ...a }: { f: "crear" | "presente" | "empezar" | "pista" | "senalar" | "abrir" | "pasar" | "terminar" } & Record<string, unknown>) => unwrap<Partida | null>(db.rpc(`cs_${f}`, a)),
-    onSuccess: (p) => {
-      qc.setQueryData([CODIGO], p);
+    // La consulta que ya salió trae lo de antes de esta jugada: no se la espera.
+    onMutate: () => qc.cancelQueries({ queryKey: [CODIGO] }),
+    onSuccess: async (p) => {
+      await qc.cancelQueries({ queryKey: [CODIGO] });
+      qc.setQueryData<Partida | null>([CODIGO], (v) => masNueva(p, v));
       if (p?.estado === "fin") void qc.invalidateQueries({ queryKey: K.wins });
     },
     onError: () => void qc.invalidateQueries({ queryKey: [CODIGO] }),

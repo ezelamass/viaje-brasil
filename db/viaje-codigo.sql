@@ -30,6 +30,8 @@ create table if not exists viaje.cs_partidas (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+-- Cuenta lo que no cambia la jugada (señalar, entrar): sirve para saber qué respuesta es más nueva.
+alter table viaje.cs_partidas add column if not exists movs int not null default 0;
 -- El secreto y a qué celular quedó atado. La clave del celular se guarda como hash.
 create table if not exists viaje.cs_secreto (partida uuid primary key references viaje.cs_partidas(id), mapa text[] not null);
 create table if not exists viaje.cs_celus (
@@ -52,13 +54,21 @@ create or replace function viaje.cs_ver() returns jsonb language sql stable secu
     'senas', (select coalesce(jsonb_object_agg(s.member, s.carta), '{}') from viaje.cs_senas s where s.partida = p.id),
     'presentes', (select coalesce(jsonb_agg(x.member order by x.at), '[]') from viaje.cs_presentes x where x.partida = p.id))
   from viaje.cs_partidas p
-  where (p.estado in ('sala','jugando') and p.updated_at > now() - interval '3 hours') or (p.estado = 'fin' and p.updated_at > now() - interval '20 minutes')
+  where (p.estado in ('sala','jugando') and p.updated_at > now() - interval '3 hours') or (p.estado = 'fin' and p.updated_at > now() - interval '20 minutes'
+      and not exists (select 1 from viaje.cs_partidas q where q.created_at > p.created_at)) -- cancelar la revancha no revive la anterior
   order by (p.estado <> 'fin') desc, p.created_at desc limit 1;
 $$;
 
 create or replace function viaje.cs_lado(p viaje.cs_partidas, p_member text) returns text language sql immutable set search_path = '' as $$
   select case when p.equipos->'a' ? p_member then 'a' when p.equipos->'b' ? p_member then 'b' end;
 $$;
+
+-- Un aviso que falla (o que ya se desarmó) nunca frena la partida.
+create or replace function viaje.cs_avisar(p_para text[], p_title text, p_body text, p_tag text) returns void language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform viaje.push_mandar(p_para, p_title, p_body, p_tag, 'equipos:codigo');
+exception when others then raise warning 'cs_avisar: %', sqlerrm;
+end $$;
 
 -- El mapa lo sortea la base: ni el celular que arma la partida lo conoce.
 create or replace function viaje.cs_crear(p_id uuid, p_member text, p_modo text, p_tema text, p_cartas jsonb, p_equipos jsonb, p_lideres jsonb, p_colores jsonb, p_forzar boolean default false)
@@ -97,9 +107,9 @@ begin
   foreach l in array array['a','b'] loop
     color := initcap(p_colores->>l);
     if p_lideres->>l <> p_member then
-      perform viaje.push_mandar(array[p_lideres->>l], 'Sos líder del ' || color, 'Entrá a Código secreto y abrí tu mapa', 'cs-' || p_id, 'equipos:codigo');
+      perform viaje.cs_avisar(array[p_lideres->>l], 'Sos líder del ' || color, 'Entrá a Código secreto y abrí tu mapa', 'cs-' || p_id);
     end if;
-    perform viaje.push_mandar(array(select x from jsonb_array_elements_text(p_equipos->l) x where x <> p_member and x <> p_lideres->>l), nombre || ' armó un Código secreto', 'Jugás en el ' || color || '. Entrá', 'cs-' || p_id, 'equipos:codigo');
+    perform viaje.cs_avisar(array(select x from jsonb_array_elements_text(p_equipos->l) x where x <> p_member and x <> p_lideres->>l), nombre || ' armó un Código secreto', 'Jugás en el ' || color || '. Entrá', 'cs-' || p_id);
   end loop;
   return viaje.cs_ver();
 end $$;
@@ -107,6 +117,7 @@ end $$;
 create or replace function viaje.cs_presente(p_id uuid, p_member text) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 begin
   insert into viaje.cs_presentes (partida, member) select p.id, p_member from viaje.cs_partidas p where p.id = p_id and viaje.cs_lado(p, p_member) is not null on conflict do nothing;
+  if found then update viaje.cs_partidas set movs = movs + 1 where id = p_id; end if;
   return viaje.cs_ver();
 end $$;
 
@@ -126,7 +137,7 @@ begin
   elsif h <> mio then
     if p.espia is null or (p.espia->>'at')::timestamptz < now() - interval '30 seconds' then
       update viaje.cs_partidas set espia = jsonb_build_object('lado', l, 'at', now()), version = version + 1 where id = p_id;
-      perform viaje.push_mandar(array[p_member], 'Quisieron abrir tu mapa', 'Desde otro celu. No lo vieron', 'cs-espia-' || p_id, 'equipos:codigo');
+      perform viaje.cs_avisar(array[p_member], 'Quisieron abrir tu mapa', 'Desde otro celu. No lo vieron', 'cs-espia-' || p_id);
     end if;
     return jsonb_build_object('ok', false);
   end if;
@@ -169,7 +180,7 @@ end $$;
 create or replace function viaje.cs_senalar(p_id uuid, p_member text, p_carta int) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare p viaje.cs_partidas;
 begin
-  select * into p from viaje.cs_partidas where id = p_id;
+  select * into p from viaje.cs_partidas where id = p_id for update; -- si no, el dedo cae después de que otro abrió la carta
   if not found or p.estado <> 'jugando' then raise exception 'terminada'; end if;
   if viaje.cs_lado(p, p_member) is distinct from p.turno or p.lideres->>p.turno = p_member then raise exception 'no_es_tu_turno'; end if;
   if p.pista is null then raise exception 'falta_pista'; end if;
@@ -179,6 +190,7 @@ begin
     if p_carta < 0 or p_carta >= jsonb_array_length(p.cartas) or p.abiertas ? p_carta::text then raise exception 'ya_abierta'; end if;
     insert into viaje.cs_senas values (p_id, p_member, p_carta) on conflict (partida, member) do update set carta = excluded.carta;
   end if;
+  update viaje.cs_partidas set movs = movs + 1 where id = p_id;
   return viaje.cs_ver();
 end $$;
 
@@ -235,13 +247,14 @@ end $$;
 create or replace function viaje.cs_terminar(p_id uuid, p_member text) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 begin
   update viaje.cs_partidas p set estado = 'cancelada', version = version + 1, updated_at = now() where p.id = p_id and p.estado in ('sala','jugando') and (viaje.cs_lado(p, p_member) is not null or p.creada_por = p_member);
+  if not found and exists (select 1 from viaje.cs_partidas where id = p_id and estado in ('sala','jugando')) then raise exception 'no_juega'; end if;
   return viaje.cs_ver();
 end $$;
 
 do $$ declare f regprocedure; begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'viaje' and p.proname like 'cs\_%' loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
-    if f::text !~ 'cs_(lado|llana)\(' then execute format('grant execute on function %s to anon', f); end if;
+    if f::text !~ 'cs_(lado|llana|avisar)\(' then execute format('grant execute on function %s to anon', f); end if;
   end loop;
 end $$;
 commit;

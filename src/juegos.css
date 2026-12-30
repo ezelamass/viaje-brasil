@@ -119,7 +119,7 @@
 .cs-c:disabled{cursor:default}.cs-c>span:not(.cs-dedos){max-width:100%;overflow:hidden}.cs-c .larga{font-size:14.5px}.cs-c svg{width:20px;height:20px;flex:none}
 .cs-c:not(:disabled):active{transform:translate(2px,3px);box-shadow:none}
 .cs-c.t-azul{background:var(--azul);color:#fff}.cs-c.t-verde{background:var(--verde);color:#fff}.cs-c.t-amar{background:var(--amar)}.cs-c.c-n{background:#E9DDB8}.cs-c.c-x{background:#15171C;color:#fff}
-.cs-c.ab{box-shadow:none;transform:translate(2px,3px);font-size:13px;animation:cs-gira .5s var(--ease) backwards}.cs-c.ab svg{width:26px;height:26px}.dib .cs-c.ab svg{width:40px;height:40px}
+.cs-c.ab{box-shadow:none;transform:translate(2px,3px);font-size:13px;animation:cs-gira .5s var(--ease) backwards}.cs-c.ab svg{width:26px;height:26px}.dib:not(.todo) .cs-c.ab svg{width:40px;height:40px}.todo .cs-c.ab svg{width:20px;height:20px}
 .cs-c.ida{box-shadow:none;opacity:.5}
 @keyframes cs-gira{from{transform:translate(2px,3px) rotateY(90deg)}}
 .cs-c.mas{background:var(--accs);box-shadow:0 0 0 4px #12A150;z-index:1}

@@ -4,14 +4,14 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { ArrowLeft, Bomb, Check, ChevronLeft, Dices, EyeOff, Hand, LockOpen, Map as MapIcon, Megaphone, Minus, Palette, Play, Plus, RotateCcw, Shuffle, Sun, TreePalm, Type, User, Users, Waves, WifiOff, X, type LucideIcon } from "lucide-react";
 import Dibujo from "../components/Dibujo";
 import { Capa } from "../components/Visor";
-import { ErrorState, Face, Sheet, uid } from "../components/ui";
+import { Atras, ErrorState, Face, Sheet, uid } from "../components/ui";
 import { pedirMapa, useCodigo, useJugar } from "../data/hooks";
 import { TEMAS, type Tema } from "../data/codigo";
 import { DIBUJOS } from "../data/dibujos";
 import { MEMBER_IDS, nameOf, team, teamCls, teamOf } from "../data/roster";
 import type { TeamId } from "../data/types";
 import { useAtras } from "../lib/atras";
-import { celu, deTema, elegirCartas, errorCodigo, ladoDe, masSenalada, mezclar, MIN_JUGADORES, otro, partir, pasar, pistaMala, rotar, sortearLideres, type Color, type Equipos, type Lado, type Modo, type Partida } from "../lib/codigo";
+import { ajustar, celu, deTema, elegirCartas, errorCodigo, ladoDe, masSenalada, mezclar, MIN_JUGADORES, otro, partir, pasar, pistaMala, rotar, sortearLideres, type Color, type Equipos, type Lado, type Modo, type Partida } from "../lib/codigo";
 import { celebrate } from "../lib/confetti";
 import { haptic } from "../lib/motion";
 import { useApp } from "../state";
@@ -84,7 +84,15 @@ export default function Codigo({ back }: { back: () => void }) {
   }, [p, revancha]);
 
   let que: ReactNode;
-  if (q.data === undefined) que = q.isError ? <div className="cs-b"><ErrorState retry={() => void q.refetch()} /></div> : <div className="cs-b cs-centro"><span className="hv-carga" role="status" aria-label="Cargando" /></div>;
+  if (q.data === undefined)
+    que = (
+      <>
+        <Tope k="Cada uno con su celu" t="Código secreto" back={back} />
+        {!online || q.fetchStatus === "paused" ? (
+          <div className="cs-b cs-centro"><WifiOff size={56} aria-hidden="true" /><h2 className="hd cs-gigante">Sin señal</h2><p style={{ margin: 0 }}>Este juego necesita conexión: es lo que mantiene el mapa en secreto. Mientras, Bomba, Adiviná y Trivia andan igual.</p><button type="button" className="btn" onClick={() => void q.refetch()}><RotateCcw aria-hidden="true" />Reintentar</button></div>
+        ) : q.isError ? <div className="cs-b"><ErrorState retry={() => void q.refetch()} /></div> : <div className="cs-b cs-centro"><span className="hv-carga" role="status" aria-label="Cargando" /></div>}
+      </>
+    );
   else if (!activa || revancha) que = <Armar me={me!} previa={revancha} back={revancha ? () => setRevancha(null) : back} creada={() => setRevancha(null)} />;
   else que = <Mesa key={activa.id} p={activa} me={me!} back={back} salir={() => { cerrar(activa); back(); }} revancha={() => setRevancha(activa)} sinSenal={!online || atrasado} />;
 
@@ -161,6 +169,7 @@ function Armar({ me, previa, back, creada }: { me: string; previa: Partida | nul
   if (paso === "equipos")
     return (
       <Frente plan={plan} vez={vez} back={previa ? back : () => setPaso("armar")}>
+        <Atras close={previa ? back : () => setPaso("armar")} />
         <button type="button" className="btn btn-gh cs-medio" onClick={() => mezclarDeNuevo()}><Dices aria-hidden="true" />Mezclar de nuevo</button>
         <div className="cs-pie">
           <button type="button" className="btn" disabled={jugar.isPending} onClick={() => void crear()}><Check aria-hidden="true" />{jugar.isPending ? "Repartiendo…" : "Están bien"}</button>
@@ -224,7 +233,7 @@ function Armar({ me, previa, back, creada }: { me: string; previa: Partida | nul
         <HojaEquipos
           {...{ reparto, cual, jugadores, plan }}
           onReparto={(r, c = cual) => { setReparto(r); setCual(c); if (r !== "mano") mezclarDeNuevo(r, jugadores, c); }}
-          onJugadores={(j) => { setJugadores(j); if (j.length >= MIN_JUGADORES) mezclarDeNuevo(reparto === "mano" ? "mezcla" : reparto, j); }}
+          onJugadores={(j) => { setJugadores(j); if (reparto === "mano") setPlan({ ...plan, ...ajustar(plan.equipos, plan.lideres, j) }); else mezclarDeNuevo(reparto, j); }}
           onPlan={setPlan}
           onClose={() => { if (!sirve(plan)) { setReparto("mezcla"); mezclarDeNuevo("mezcla", jugadores.length >= MIN_JUGADORES ? jugadores : [...MEMBER_IDS]); if (jugadores.length < MIN_JUGADORES) setJugadores([...MEMBER_IDS]); showToast("Quedaban equipos de menos de 2: los mezclamos"); } setHoja(null); }}
         />
@@ -347,7 +356,11 @@ function Mesa({ p, me, back, salir, revancha, sinSenal }: { p: Partida; me: stri
   // Entrar es estar: así el resto ve quién falta.
   const estoy = p.presentes.includes(me);
   useEffect(() => {
-    if (mio && !estoy && p.estado !== "fin") void jugar.mutateAsync({ f: "presente", p_id: p.id, p_member: me }).catch(() => {});
+    if (!mio || estoy || p.estado === "fin") return;
+    const entrar = () => void jugar.mutateAsync({ f: "presente", p_id: p.id, p_member: me }).catch(() => {});
+    entrar();
+    const t = window.setInterval(entrar, 5000); // con mala señal, hasta que el resto lo vea
+    return () => window.clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.id, estoy, mio]);
   // Este celular ya lo había abierto y se recargó: lo recupera solo.
@@ -379,7 +392,7 @@ function Mesa({ p, me, back, salir, revancha, sinSenal }: { p: Partida; me: stri
   else if (p.estado === "fin") que = <Final p={p} salir={salir} revancha={revancha} />;
   else if (lidero && mapa === null) que = <Ajeno me={me} back={() => setMapa(undefined)} />;
   else if (lidero && !mapa) que = <SosLider p={p} lado={lidero} me={me} abierto={!!p.mapas[lidero]} busy={pidiendo} abrir={() => void abrirMapa()} back={back} />;
-  else if (p.estado === "sala") que = <Sala p={p} juega={!!mio} busy={jugar.isPending} empezar={() => void hacer("empezar")} menu={() => setMenu(true)} back={back} />;
+  else if (p.estado === "sala") que = <Sala p={p} juega={!!mio} creo={p.creada_por === me} busy={jugar.isPending} empezar={() => void hacer("empezar")} menu={() => setMenu(true)} back={back} />;
   else que = <Tablero p={p} me={me} mio={mio} mapa={lidero && mapa ? mapa : null} busy={jugar.isPending} hacer={hacer} menu={() => setMenu(true)} back={back} />;
 
   return (
@@ -427,12 +440,12 @@ function Ajeno({ me, back }: { me: string; back: () => void }) {
 
 const hora = (iso: string) => new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(iso));
 
-function Sala({ p, juega, busy, empezar, menu, back }: { p: Partida; juega: boolean; busy: boolean; empezar: () => void; menu: () => void; back: () => void }) {
+function Sala({ p, juega, creo, busy, empezar, menu, back }: { p: Partida; juega: boolean; creo: boolean; busy: boolean; empezar: () => void; menu: () => void; back: () => void }) {
   const falta = (["a", "b"] as Lado[]).filter((l) => !p.mapas[l]);
   const todos = [...p.equipos.a, ...p.equipos.b];
   return (
     <>
-      <Tope k={`${p.presentes.length} de ${todos.length} entraron`} t="Listos para jugar" back={back}><button type="button" className="cs-x" onClick={menu} aria-label="Terminar la partida"><X aria-hidden="true" /></button></Tope>
+      <Tope k={`${p.presentes.length} de ${todos.length} entraron`} t="Listos para jugar" back={back}>{(juega || creo) && <button type="button" className="cs-x" onClick={menu} aria-label="Terminar la partida"><X aria-hidden="true" /></button>}</Tope>
       <main className="cs-b">
         <div className="cs-sala">
           {todos.map((m) => {
@@ -502,6 +515,9 @@ function Tablero({ p, me, mio, mapa, busy, hacer, menu, back }: { p: Partida; me
 
   // El mapa abierto se tapa solo: al dejar el celular, al cambiar el turno o al rato de no tocarlo.
   const toque = useRef(Date.now());
+  const tocar = () => (toque.current = Date.now());
+  // Vive acá y no en el formulario: taparse el mapa no puede borrar la pista a medio escribir.
+  const [borrador, setBorrador] = useState({ t: "", n: 1 });
   useEffect(() => {
     if (!fijo) return;
     toque.current = Date.now();
@@ -513,7 +529,10 @@ function Tablero({ p, me, mio, mapa, busy, hacer, menu, back }: { p: Partida; me
       document.removeEventListener("visibilitychange", tapar);
     };
   }, [fijo]);
-  useEffect(() => setFijo(false), [p.turno]);
+  useEffect(() => {
+    setFijo(false);
+    setBorrador({ t: "", n: 1 });
+  }, [p.turno]);
 
   const senal = masSenalada(p.senas);
   const mia = p.senas[me];
@@ -525,7 +544,7 @@ function Tablero({ p, me, mio, mapa, busy, hacer, menu, back }: { p: Partida; me
   }, [p.senas]);
 
   return (
-    <div className="cs-juego" onPointerDown={() => (toque.current = Date.now())}>
+    <div className="cs-juego" onPointerDown={tocar} onKeyDown={tocar} onInput={tocar}>
       {lidera ? (
         <div className="cs-solo">
           <EyeOff size={19} aria-hidden="true" />
@@ -546,7 +565,7 @@ function Tablero({ p, me, mio, mapa, busy, hacer, menu, back }: { p: Partida; me
       <div className="cs-panel">
         {lidera ? (
           ve && fijo && miTurno && !p.pista ? (
-            <DarPista p={p} busy={busy} dar={(t, n) => hacer("pista", { p_token: celu(), p_pista: t, p_n: n }).then((ok) => { if (ok) setFijo(false); return ok; })} />
+            <DarPista p={p} busy={busy} v={borrador} onV={setBorrador} dar={(t, n) => hacer("pista", { p_token: celu(), p_pista: t, p_n: n }).then((ok) => { if (ok) setFijo(false); return ok; })} />
           ) : (
             <div className="row" style={{ gap: 10 }}>
               <button
@@ -579,10 +598,10 @@ function Tablero({ p, me, mio, mapa, busy, hacer, menu, back }: { p: Partida; me
   );
 }
 
-function Grilla({ p, mapa, senas, mas, mia, tocar }: { p: Partida; mapa: Color[] | null; senas?: Map<number, string[]>; mas?: number; mia?: number; tocar?: (i: number) => void }) {
+function Grilla({ p, mapa, senas, mas, mia, tocar, todo }: { todo?: boolean; p: Partida; mapa: Color[] | null; senas?: Map<number, string[]>; mas?: number; mia?: number; tocar?: (i: number) => void }) {
   const dib = p.modo === "dibujos";
   return (
-    <div className={`cs-tb ${dib ? "dib" : ""}`} role="group" aria-label="Tablero">
+    <div className={`cs-tb ${dib ? "dib" : ""} ${todo ? "todo" : ""}`} role="group" aria-label="Tablero">
       {p.cartas.map((c, i) => {
         const ab = p.abiertas[i];
         const col = ab ?? mapa?.[i];
@@ -602,7 +621,7 @@ function Grilla({ p, mapa, senas, mas, mia, tocar }: { p: Partida; mapa: Color[]
             onClick={() => tocar?.(i)}
           >
             {I ? (ab && mapa ? <Check strokeWidth={2.6} aria-hidden="true" /> : <I strokeWidth={2.4} aria-hidden="true" />) : t && <Dibujo n={t} size={28} />}
-            {dib ? !ab && <Dibujo n={c} size="64%" className="cs-dib" /> : <span className={largo(c)}>{c}</span>}
+            {dib ? (!ab || todo) && <Dibujo n={c} size="64%" className="cs-dib" /> : <span className={largo(c)}>{c}</span>}
             {q && <span className="cs-dedos">{q.slice(0, 4).map((m) => <span key={m}><Face id={m} /></span>)}</span>}
           </button>
         );
@@ -611,9 +630,10 @@ function Grilla({ p, mapa, senas, mas, mia, tocar }: { p: Partida; mapa: Color[]
   );
 }
 
-function DarPista({ p, busy, dar }: { p: Partida; busy: boolean; dar: (t: string, n: number) => Promise<boolean> }) {
-  const [t, setT] = useState("");
-  const [n, setN] = useState(1);
+function DarPista({ p, busy, v, onV, dar }: { p: Partida; busy: boolean; v: { t: string; n: number }; onV: (v: { t: string; n: number }) => void; dar: (t: string, n: number) => Promise<boolean> }) {
+  const { t, n } = v;
+  const setT = (x: string) => onV({ t: x, n });
+  const setN = (x: number) => onV({ t, n: x });
   const [err, setErr] = useState("");
   return (
     <form
@@ -723,7 +743,8 @@ function Final({ p, salir, revancha }: { p: Partida; salir: () => void; revancha
     return (
       <>
         <Tope k={mal ? "Salió la prohibida" : "Se cayó la última carta"} t={`Ganó el ${nombreDe(p, g)}`} back={() => setMapa(false)} />
-        <main className="cs-b"><Grilla p={{ ...p, abiertas: Object.fromEntries((p.mapa_final ?? []).map((c, i) => [i, c])) }} mapa={null} /></main>
+        <main className="cs-b"><Grilla p={{ ...p, abiertas: Object.fromEntries((p.mapa_final ?? []).map((c, i) => [i, c])) }} mapa={null} todo /></main>
+        <Atras close={() => setMapa(false)} />
       </>
     );
   const negra = p.cartas[p.ultima?.carta ?? 0];

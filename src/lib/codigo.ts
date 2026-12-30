@@ -34,6 +34,7 @@ export type Partida = {
   motivo: "completo" | "prohibida" | null;
   mapa_final: Color[] | null;
   version: number;
+  movs: number;
   creada_por: string;
   senas: Record<string, number>;
   presentes: string[];
@@ -75,6 +76,16 @@ export function pasar(e: Equipos, lideres: Record<Lado, string>, m: string): { e
   const equipos = { ...e, [de]: e[de].filter((x) => x !== m), [otro(de)]: [...e[otro(de)], m] } as Equipos;
   return { equipos, lideres: lideres[de] === m ? { ...lideres, [de]: equipos[de][0] } : lideres };
 }
+
+/** Entra o sale gente sin desarmar lo que se acomodó a mano: el que entra va al lado con menos. */
+export function ajustar(e: Equipos, lideres: Record<Lado, string>, jugadores: readonly string[]): { equipos: Equipos; lideres: Record<Lado, string> } {
+  const r: Equipos = { a: e.a.filter((m) => jugadores.includes(m)), b: e.b.filter((m) => jugadores.includes(m)) };
+  for (const m of jugadores) if (!r.a.includes(m) && !r.b.includes(m)) r[r.a.length <= r.b.length ? "a" : "b"].push(m);
+  return { equipos: r, lideres: { a: r.a.includes(lideres.a) ? lideres.a : (r.a[0] ?? ""), b: r.b.includes(lideres.b) ? lideres.b : (r.b[0] ?? "") } };
+}
+
+/** De dos respuestas de la base, la que sabe más. Una que salió antes de la última jugada no puede deshacerla. */
+export const masNueva = (n: Partida | null, v: Partida | null | undefined): Partida | null => (n && v && n.id === v.id && (n.version < v.version || (n.version === v.version && n.movs < v.movs)) ? v : n);
 
 export function elegirCartas(modo: Modo, tema: Tema, rand?: () => number): string[] {
   const n = modo === "palabras" ? 25 : 20;
@@ -118,6 +129,7 @@ const ERR: Record<string, string> = {
   mapa_ajeno: "El mapa está en otro celu.",
   falta_pista: "Falta la pista.",
   ya_hay_pista: "Ya diste la pista.",
+  no_juega: "Solo puede alguien que juega.",
   modo_prueba: "Modo prueba: se ve todo, no se guarda nada.",
 };
 export function errorCodigo(e: unknown): string {

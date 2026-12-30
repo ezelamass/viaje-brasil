@@ -48,7 +48,7 @@ export default function Equipos() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRevealed]);
 
-  if (view === "juegos") return <Juegos key={directo} directo={directo > 0} back={() => { setView("main"); setDirecto(0); }} onVote={() => { setView("main"); setOpen({ t: "vote" }); }} />;
+  if (view === "juegos") return <Juegos key={directo} directo={directo > 0} back={() => { setView("main"); setDirecto(0); }} onVote={() => { setView("main"); setDirecto(0); setOpen({ t: "vote" }); }} />;
 
   const totals = teamTotals(points.data ?? []);
   const myTeam = me ? teamOf(me) : undefined;
