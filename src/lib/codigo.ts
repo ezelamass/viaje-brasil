@@ -140,10 +140,20 @@ export function errorCodigo(e: unknown): string {
 
 const T = "viaje.cs.celu";
 /** Clave de este celular: ata el mapa a él. No sale en ningún lado visible. */
+let enMemoria = "";
 export function celu(): string {
-  const v = localStorage.getItem(T);
-  if (v) return v;
-  const n = `${crypto.randomUUID()}${crypto.randomUUID()}`;
-  localStorage.setItem(T, n);
-  return n;
+  if (enMemoria) return enMemoria;
+  try {
+    enMemoria = localStorage.getItem(T) ?? "";
+  } catch {
+    /* sin acceso a lo guardado */
+  }
+  if (enMemoria) return enMemoria;
+  enMemoria = `${crypto.randomUUID()}${crypto.randomUUID()}`;
+  try {
+    localStorage.setItem(T, enMemoria);
+  } catch {
+    /* celular lleno: sirve hasta que se cierre la app, y eso alcanza para jugar */
+  }
+  return enMemoria;
 }

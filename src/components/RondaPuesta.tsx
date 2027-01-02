@@ -187,7 +187,7 @@ export function PuestaUnanimo({ p, me, busy, jugar, menu, back }: Props) {
   );
 }
 
-const Falta = ({ quienes }: { quienes: string[] }) => (
+export const Falta = ({ quienes }: { quienes: string[] }) => (
   <div className="rd-falta" role="status">{quienes.slice(0, 5).map((m) => <Cara key={m} id={m} size={28} />)}<span>{quienes.length === 1 ? `Falta que anote ${nameOf(quienes[0])}` : `Faltan anotar ${quienes.length}`}</span></div>
 );
 

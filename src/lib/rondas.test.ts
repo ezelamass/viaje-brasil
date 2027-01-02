@@ -3,10 +3,24 @@ import { CONSIGNAS } from "../data/consignas";
 import { CATEGORIAS, CATEGORIAS_EXTRA, LETRAS } from "../data/tutti";
 import sql from "../../db/viaje-rondas.sql?raw";
 import { vi } from "vitest";
-import { arranca, avisoManos, avisoTutti, errorRonda, faltanAnotar, horaBase, letraQueGira, masNuevaRonda, misma, notas, otraConsigna, parecidas, ponerEnHora, proximo, punta, sinDecir, tabla, tuyaParecida, type Ronda } from "./rondas";
+import { pendientes, arranca, avisoManos, avisoTutti, errorRonda, faltanAnotar, horaBase, letraQueGira, masNuevaRonda, misma, notas, otraConsigna, parecidas, ponerEnHora, proximo, punta, sinDecir, tabla, tuyaParecida, type Ronda } from "./rondas";
 
 const R = (x: Partial<Ronda>): Ronda => ({ id: "p", juego: "unanimo", estado: "jugando", fase: "revision", jugadores: ["a", "b", "c"], rondas: 5, ronda: 1, segundos: null, categorias: [], consigna: "x", usadas: [], lector: "a", empieza_at: null, corta_at: null, corto: null, turno: "a", cantadas: [], cat: 0, tachadas: {}, ganadores: null, movs: 1, ahora: "2027-01-01T00:00:00Z", creada_por: "a", created_at: "2027-01-01T00:00:00Z", presentes: [], listos: [], hojas: {}, puntos: {}, sumas: {}, ...x });
 const yo = (x: string) => x.toUpperCase();
+
+describe("no perder puntos", () => {
+  it("lo que falta anotar se mira en toda la ronda, no solo en la categoría abierta", () => {
+    const p = R({ juego: "tutti", categorias: ["Color", "Animal"], cat: 1, hojas: { a: ["azul", "ave"], b: ["ante", ""], c: [] }, puntos: { a: { 1: 10 }, b: { 0: 10 } } });
+    expect(faltanAnotar(p)).toEqual([]);
+    expect(pendientes(p)).toEqual(["a"]);
+  });
+  it("si la ronda ya siguió, avisa solo por lo que era tuyo", () => {
+    expect(errorRonda(new Error("cambio"), "anotar")).toMatch(/no se guardó/);
+    expect(errorRonda(new Error("cambio"), "mano")).toMatch(/no se guardó/);
+    expect(errorRonda(new Error("cambio"), "seguir")).toBeNull();
+    expect(errorRonda(new Error("cambio"))).toBeNull();
+  });
+});
 
 describe("banco", () => {
   it("más de 120 consignas distintas y que entran", () => {

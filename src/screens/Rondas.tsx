@@ -6,7 +6,7 @@ import { BookOpen, Check, Crown, Dices, Flag, HelpCircle, ListChecks, Minus, Pen
 import Dibujo from "../components/Dibujo";
 import { Cara, Esperando, SinSenal, Tope, useAtrasado, useDespierta } from "../components/Mesa";
 import Escribir, { limpiarBorradores, type Jugar } from "../components/RondaEscribir";
-import { BotonNotas, HojaNotas, PuestaTutti, PuestaUnanimo } from "../components/RondaPuesta";
+import { Falta, BotonNotas, HojaNotas, PuestaTutti, PuestaUnanimo } from "../components/RondaPuesta";
 import { Capa } from "../components/Visor";
 import { Num, Sheet, uid } from "../components/ui";
 import { useJugarRonda, useRonda } from "../data/hooks";
@@ -16,7 +16,7 @@ import { useAtras } from "../lib/atras";
 import { celu } from "../lib/codigo";
 import { celebrate } from "../lib/confetti";
 import { haptic, reduced } from "../lib/motion";
-import { anotarVista, errorRonda, llana, MINIMO, NOMBRE, otraConsigna, punta, tabla, type Juego, type Ronda } from "../lib/rondas";
+import { pendientes, anotarVista, errorRonda, llana, MINIMO, NOMBRE, otraConsigna, punta, tabla, type Juego, type Ronda } from "../lib/rondas";
 import { useSobreTeclado } from "../lib/teclado";
 import { useApp } from "../state";
 
@@ -179,8 +179,8 @@ function Mesa({ p, me, back, salir, revancha, sinSenal }: { p: Ronda; me: string
   const m = useJugarRonda(p.juego);
   const [menu, setMenu] = useState(false);
   const juega = p.jugadores.includes(me);
-  const avisar = (e: unknown) => {
-    const t = errorRonda(e);
+  const avisar = (e: unknown, f?: string) => {
+    const t = errorRonda(e, f);
     if (t) showToast(t);
   };
   const jugar: Jugar = async (f, a = {}) => {
@@ -188,7 +188,7 @@ function Mesa({ p, me, back, salir, revancha, sinSenal }: { p: Ronda; me: string
       await m.mutateAsync({ f, p_id: p.id, p_member: me, ...(f === "presente" || f === "terminar" ? {} : { p_ronda: p.ronda }), ...a });
       return true;
     } catch (e) {
-      avisar(e);
+      avisar(e, f);
       return false;
     }
   };
@@ -225,6 +225,7 @@ function Mesa({ p, me, back, salir, revancha, sinSenal }: { p: Ronda; me: string
           <h2 className="hd cs-h">Ronda {p.ronda} de {p.rondas}</h2>
           {juega && p.fase === "escribiendo" && <button type="button" className="btn" disabled={m.isPending} onClick={() => void jugar("cortar", { p_token: celu(), p_completa: false, p_seq: 0, p_palabras: null }).then((ok) => ok && setMenu(false))}><Flag aria-hidden="true" />Cerrar esta ronda ya</button>}
           {juega && p.fase === "tabla" && p.ronda < p.rondas && <button type="button" className="btn" disabled={m.isPending} onClick={() => void jugar("final")}><Trophy aria-hidden="true" />Cortar acá y ver el podio</button>}
+          {juega && p.fase === "tabla" && p.ronda < p.rondas && pendientes(p).length > 0 && <Falta quienes={pendientes(p)} />}
           {(juega || p.creada_por === me) && <>
             <button type="button" className="btn cs-rojo" disabled={m.isPending} onClick={() => void jugar("terminar").then((ok) => ok && setMenu(false))}><X aria-hidden="true" />Terminar sin puntos</button>
             <span className="mut rd-chico">Se cierra para los {p.jugadores.length} y nadie suma a la tabla del viaje.</span>
@@ -295,6 +296,10 @@ function Tabla({ p, me, jugar, busy, menu, back }: Props) {
   const ultima = p.ronda >= p.rondas;
   const empate = ultima && primeros.length > 1;
   const [mias, setMias] = useState(false);
+  // Pasar de ronda o ir al podio no tiene vuelta: si a alguien le falta anotar, se pregunta antes.
+  const faltan = pendientes(p);
+  const [igual, setIgual] = useState<(() => void) | null>(null);
+  const antes = (f: () => void) => (faltan.length ? setIgual(() => f) : f());
   // Arranca como estaba antes de la ronda y cada uno corre a su lugar.
   const [movio, setMovio] = useState(reduced);
   useEffect(() => {
@@ -319,16 +324,25 @@ function Tabla({ p, me, jugar, busy, menu, back }: Props) {
             </li>
           ))}
         </ol>
+        {faltan.length > 0 && <Falta quienes={faltan} />}
         {juega && <button type="button" className="pill rd-vuelve" disabled={busy} onClick={() => void jugar("tabla", { p_si: false })}><Undo2 aria-hidden="true" />Faltaba revisar algo</button>}
       </main>
       {juega && (
         <footer className="rd-pie">
-          {empate && <button type="button" className="btn btn-y" disabled={busy} onClick={seguir}><Swords aria-hidden="true" />Ronda extra</button>}
+          {empate && <button type="button" className="btn btn-y" disabled={busy} onClick={() => antes(seguir)}><Swords aria-hidden="true" />Ronda extra</button>}
           <div className="rd-dos">
             <BotonNotas p={p} me={me} abrir={() => setMias(true)} />
-            {ultima ? <button type="button" className={`btn ${empate ? "btn-gh" : ""}`} disabled={busy} onClick={() => void jugar("final")}><Trophy aria-hidden="true" />{empate ? `Ganan los ${primeros.length}` : "Ver el podio"}</button> : <button type="button" className="btn" disabled={busy} onClick={seguir}><Play aria-hidden="true" />Ronda {p.ronda + 1}</button>}
+            {ultima ? <button type="button" className={`btn ${empate ? "btn-gh" : ""}`} disabled={busy} onClick={() => antes(() => void jugar("final"))}><Trophy aria-hidden="true" />{empate ? `Ganan los ${primeros.length}` : "Ver el podio"}</button> : <button type="button" className="btn" disabled={busy} onClick={() => antes(seguir)}><Play aria-hidden="true" />Ronda {p.ronda + 1}</button>}
           </div>
         </footer>
+      )}
+      {igual && (
+        <Sheet label="Falta anotar" onClose={() => setIgual(null)}>
+          <h2 className="hd cs-h">{faltan.length ? (faltan.length > 3 ? `Faltan anotar ${faltan.length}` : `Falta que ${faltan.length > 1 ? "anoten" : "anote"} ${lista(faltan)}`) : "Ya anotaron todos"}</h2>
+          <span className="mut">{faltan.length ? "Si siguen, esos puntos no se pueden sumar después." : "Pueden seguir."}</span>
+          {faltan.length > 0 && <button type="button" className="btn" onClick={() => setIgual(null)}>Esperar</button>}
+          <button type="button" className={`btn ${faltan.length ? "btn-gh" : ""}`} disabled={busy} onClick={() => { igual(); setIgual(null); }}>{faltan.length ? "Seguir igual" : "Seguir"}</button>
+        </Sheet>
       )}
       {mias && <HojaNotas p={p} me={me} busy={busy} jugar={jugar} close={() => setMias(false)} />}
     </>

@@ -156,6 +156,10 @@ export function faltanAnotar(p: Ronda): string[] {
   return p.jugadores.filter((m) => p.hojas[m]?.[p.cat] && p.puntos[m]?.[p.cat] === undefined);
 }
 
+/** A quién le falta anotar algo en toda la ronda: antes de pasar a la siguiente, que ya no se puede corregir. */
+export const pendientes = (p: Ronda): string[] =>
+  p.juego === "unanimo" ? faltanAnotar(p) : p.jugadores.filter((m) => p.categorias.some((_, i) => p.hojas[m]?.[i] && p.puntos[m]?.[i] === undefined));
+
 // ---------- Tabla ----------
 
 export type Fila = { member: string; total: number; suma: number; puesto: number; antes: number };
@@ -225,10 +229,10 @@ const ERR: Record<string, string> = {
   sin_letras: "No quedan letras.",
   modo_prueba: "Modo prueba: se ve todo, no se guarda nada.",
 };
-/** null: otro se adelantó a hacer lo mismo. No hay nada que avisar, la pantalla ya se pone al día. */
-export function errorRonda(e: unknown): string | null {
+/** null: otro se adelantó a hacer lo mismo y la pantalla ya se pone al día. Lo que era solo tuyo (`f`) sí se perdió: se dice. */
+export function errorRonda(e: unknown, f?: string): string | null {
   const m = e instanceof Error ? e.message : String(e);
-  if (/\bcambio\b/.test(m)) return null;
+  if (/\bcambio\b/.test(m)) return f === "anotar" || f === "mano" ? "La ronda ya siguió: eso no se guardó." : null;
   for (const k in ERR) if (m.includes(k)) return ERR[k];
   return "No salió. Fijate la señal y probá de nuevo.";
 }
