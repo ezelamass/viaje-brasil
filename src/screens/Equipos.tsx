@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, ChevronDown, Lock, Minus, Plus, Star, Trophy, WifiOff } from "lucide-react";
 import { ErrorState, Header, Num, OfflineBadge, Sheet, Skeleton, TeamChip, uid } from "../components/ui";
 import { errorText, useAddPoints, useCastVote, useDeletePoints, useMeals, usePoints, useTrip, useVoteResults, useVoteStatus } from "../data/hooks";
-import Juegos, { TablaMini } from "./Juegos";
+import Juegos, { TablaMini, type Conectado } from "./Juegos";
 import { TEAMS, membersOf, team, teamOf } from "../data/roster";
 import type { Meal, TeamId } from "../data/types";
 import { long, short, todayISO } from "../lib/days";
@@ -22,7 +22,7 @@ const revealLabel = (iso: string | null | undefined) => {
 export default function Equipos() {
   const { me, intent, clearIntent, online } = useApp();
   const [view, setView] = useState<"main" | "juegos">("main");
-  const [directo, setDirecto] = useState(0);
+  const [directo, setDirecto] = useState<{ n: number; juego?: Conectado }>({ n: 0 });
   const [open, setOpen] = useState<Open>(null);
   const points = usePoints();
   const trip = useTrip();
@@ -34,10 +34,10 @@ export default function Equipos() {
 
   useEffect(() => {
     if (intent?.startsWith("vote:")) setOpen({ t: "vote", meal: intent.slice(5) });
-    // Desde el aviso «armó un Código secreto»: derecho a la partida, aunque ya estuviera en Juegos.
-    if (intent === "codigo") {
+    // Desde el aviso «armó un Código secreto» (o Unánimo, o Tutti Frutti): derecho a la partida, aunque ya estuviera en Juegos.
+    if (intent === "codigo" || intent === "unanimo" || intent === "tutti") {
       setView("juegos");
-      setDirecto((n) => n + 1);
+      setDirecto((d) => ({ n: d.n + 1, juego: intent }));
     }
     if (intent) clearIntent();
   }, [intent, clearIntent]);
@@ -48,7 +48,7 @@ export default function Equipos() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRevealed]);
 
-  if (view === "juegos") return <Juegos key={directo} directo={directo > 0} back={() => { setView("main"); setDirecto(0); }} onVote={() => { setView("main"); setDirecto(0); setOpen({ t: "vote" }); }} />;
+  if (view === "juegos") return <Juegos key={directo.n} directo={directo.juego} back={() => { setView("main"); setDirecto({ n: 0 }); }} onVote={() => { setView("main"); setDirecto({ n: 0 }); setOpen({ t: "vote" }); }} />;
 
   const totals = teamTotals(points.data ?? []);
   const myTeam = me ? teamOf(me) : undefined;

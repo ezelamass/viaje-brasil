@@ -407,3 +407,32 @@ Todo juego sigue los mismos pasos: armar, entrar, repartir, jugar, cerrar (los p
 **Piezas**: `screens/Codigo.tsx` (pantallas), `lib/codigo.ts` (equipos, cartas, textos), `data/codigo.ts` (palabras y temáticas), `data/dibujos.ts` + `public/dibujos` (Fluent Emoji, MIT; `scripts/dibujos.mjs`). Se consulta cada 2 s con el juego abierto y cada 15 s desde Juegos. Una partida sin movimiento 3 horas deja de aparecer.
 
 **Video «Ver cómo se juega»**: `public/tutorial/codigo-secreto.mp4` (66 s, vertical, con voz y subtítulos), desde la tarjeta de Juegos y desde el armado (`components/Tutorial.tsx`). No se precarga ni se guarda para usar sin señal. Usa animales en vez de las caras del grupo porque el repo es público. Para rehacerlo, en `scripts/tutorial/`: `voz.py` (texto y voz), `tiempos.py` (cuándo cae cada palabra), `audio.py` (música y efectos), `node render.cjs 4` (cuadros) y unir las partes con ffmpeg (`-crf 26`, 810×1440, `+faststart`).
+
+## Unánimo y Tutti Frutti
+
+Un solo motor de rondas para los dos (`db/viaje-rondas.sql`): armar → previa → escribir → puesta en común → tabla → podio. El celular reemplaza al papel; leer, discutir y decidir pasa en la mesa.
+
+**El puntaje es manual.** La app nunca suma ni marca por nadie: cada uno se anota su número y, si no cierra, aparece un aviso que la mesa puede ignorar. La base tampoco lo corrige.
+
+| | Unánimo | Tutti Frutti |
+| --- | --- | --- |
+| Se escribe | Hasta 5 palabras o frases por consigna (160+ en `data/consignas.ts`, u otra propia) | Una palabra por categoría con la letra que sortea la base |
+| Se corta | Cuando entregan todos; con 1 minuto, al llenar las 5 se puede cantar ¡STOP! | El primero que llena todo toca ¡Basta! |
+| Puesta en común | Por turnos: uno toca la palabra que lee y los que la tienen tocan la suya (levantan la mano) | Por categoría; tocar una palabra deja tacharla |
+| Cada uno se anota | Tantos puntos como manos; 0 si está solo | 20 único, 10 distinta, 5 repetida, 0 no vale |
+| La app avisa | «Levantaron la mano 4 y anotaste 3» y «¿arbolito no es la misma?» | «Luli puso lo mismo: serían 5», no arranca con la letra |
+
+Son 5 rondas (1 a 10). Gana el que más suma: +3 en la tabla individual, a todos los empatados. Con empate arriba se ofrece una ronda extra.
+
+**Contra las trampas**
+- La app no lee ninguna tabla `rd_*`. Mientras se escribe, `rd_ver` no trae las hojas: la base las entrega recién cuando la ronda cerró, y desde ahí no se editan.
+- La hoja queda atada al celular que la empezó (hash de su clave), solo por esa ronda. Sin login no se puede impedir que alguien elija la cara de otro y empiece primero, ni que anote por otro: los números los ve toda la mesa.
+
+**Para que no se trabe**
+- La ronda cierra por hora (`corta_at`), no porque alguien apriete algo. Al cortar quedan unos 3 s, y la base espera 2 s más a las hojas que vienen en camino. Los celulares cuentan con la hora de la base.
+- El borrador vive en `localStorage` y se manda solo mientras se escribe: recargar o quedarse sin señal no borra nada. Lo que no llegó antes del cierre no cuenta.
+- Cualquiera que juegue puede cerrar la ronda, saltear al que lee, pasar de categoría o seguir. Dos que tocan lo mismo a la vez no avanzan dos pasos (la segunda jugada recibe `cambio` y se ignora).
+- Los números propios se corrigen desde «Mis notas» hasta que empieza la ronda siguiente. Desde la tabla se puede volver a la puesta en común («Faltaba revisar algo»).
+- Una palabra leída por error («Era otra») queda anulada en su lugar, no se borra: así una mano que venía en camino no cae en la siguiente.
+
+**Piezas**: `screens/Rondas.tsx`, `components/RondaEscribir.tsx`, `components/RondaPuesta.tsx`, `lib/rondas.ts` (avisos, parecidos, tabla), `rondas.css`. `components/Mesa.tsx` tiene lo que comparten con Código secreto. Se consulta cada 1 s mientras se escribe, cada 2 s en el resto y cada 15 s desde Juegos. El aviso al armar lleva a `equipos:unanimo` o `equipos:tutti`; la revancha no avisa.

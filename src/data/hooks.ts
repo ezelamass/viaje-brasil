@@ -13,6 +13,7 @@ import { todayISO } from "../lib/days";
 import { MEMBER_IDS } from "./roster";
 import { type RetoRow } from "../lib/retos";
 import { celu, masNueva, type Color, type Partida } from "../lib/codigo";
+import { masNuevaRonda, ponerEnHora, type Juego, type Ronda } from "../lib/rondas";
 
 export const K = {
   trip: ["trip"],
@@ -47,8 +48,9 @@ const IMG = "img";
 const CHAT = "historiaChat";
 const VISTAS = "historiaVistas";
 const CODIGO = "codigo";
+const RONDA = "ronda";
 /** Consultas que no se persisten: localStorage tiene ~5 MB para todo. */
-export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG, CHAT, VISTAS, CODIGO];
+export const PESADAS: readonly unknown[] = [RETO_FOTO, CASA_THUMBS, CASA_FOTO, IMG, CHAT, VISTAS, CODIGO, RONDA];
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -620,6 +622,50 @@ export function useJugar() {
 }
 /** El mapa, solo si este celular es el del líder. No se guarda: se pide cada vez que hace falta. */
 export const pedirMapa = (id: string, me: string) => unwrap<{ ok: boolean; mapa?: Color[] }>(db.rpc("cs_mapa", { p_id: id, p_member: me, p_token: celu() }));
+
+// ---------- Unánimo y Tutti Frutti ----------
+
+const pedirRonda = async <T extends Ronda | null>(pedido: () => PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> => {
+  const salio = Date.now();
+  const p = await unwrap<T>(pedido());
+  if (p) ponerEnHora(p.ahora, salio);
+  return p;
+};
+/** La partida en curso de ese juego, o la recién terminada. Mientras se escribe no trae lo que puso nadie. */
+export const useRonda = (juego: Juego, abierto = false) => {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: [RONDA, juego],
+    queryFn: async () => masNuevaRonda(await pedirRonda<Ronda | null>(() => db.rpc("rd_ver", { p_juego: juego }, { get: true })), qc.getQueryData<Ronda | null>([RONDA, juego])),
+    // Escribiendo, cada segundo: el STOP tiene que llegar a todos casi a la vez.
+    refetchInterval: (q) => (!abierto ? 15_000 : q.state.data?.fase === "escribiendo" ? 1000 : 2000),
+    staleTime: 500,
+  });
+};
+export type JugadaRonda = "crear" | "presente" | "consigna" | "escribir" | "cortar" | "leer" | "mano" | "turno" | "categoria" | "tachar" | "anotar" | "tabla" | "seguir" | "final" | "terminar";
+export function useJugarRonda(juego: Juego) {
+  const qc = useQueryClient();
+  const queryKey = [RONDA, juego];
+  return useMutation({
+    networkMode: "always",
+    mutationFn: ({ f, ...a }: { f: JugadaRonda } & Record<string, unknown>) => pedirRonda<Ronda | null>(() => db.rpc(`rd_${f}`, a)),
+    onMutate: () => qc.cancelQueries({ queryKey }),
+    onSuccess: async (p) => {
+      await qc.cancelQueries({ queryKey });
+      qc.setQueryData<Ronda | null>(queryKey, (v) => masNuevaRonda(p, v));
+      if (p?.estado === "fin") void qc.invalidateQueries({ queryKey: K.wins });
+    },
+    onError: () => void qc.invalidateQueries({ queryKey }),
+  });
+}
+/** La hoja se manda sola mientras se escribe: no frena la consulta de cada segundo. */
+export function useGuardarHoja(juego: Juego) {
+  const qc = useQueryClient();
+  return async (p: Pick<Ronda, "id" | "ronda">, me: string, seq: number, palabras: string[], listo: boolean) => {
+    const r = await pedirRonda<Ronda>(() => db.rpc("rd_guardar", { p_id: p.id, p_member: me, p_token: celu(), p_ronda: p.ronda, p_seq: seq, p_palabras: palabras, p_listo: listo }));
+    qc.setQueryData<Ronda | null>([RONDA, juego], (v) => masNuevaRonda(r, v));
+  };
+}
 
 // ---------- Premios ----------
 

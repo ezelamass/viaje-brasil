@@ -6,12 +6,14 @@ import Premios from "../components/Premios";
 import Dibujo from "../components/Dibujo";
 import Tutorial from "../components/Tutorial";
 import Codigo, { Mapita } from "./Codigo";
+import Rondas from "./Rondas";
 import { ladoDe } from "../lib/codigo";
+import { NOMBRE, type Juego } from "../lib/rondas";
 import { Atras, Header, MemberChip, Num, Sheet, uid } from "../components/ui";
 import { useAtras } from "../lib/atras";
 import { haptic, reduced } from "../lib/motion";
 import { celebrate } from "../lib/confetti";
-import { errorText, useAddWins, useCodigo, useDeleteWins, useWins } from "../data/hooks";
+import { errorText, useAddWins, useCodigo, useDeleteWins, useRonda, useWins } from "../data/hooks";
 import { JUEGOS, SIN_REGLAS } from "../data/juegos";
 import { ADIVINA_WORDS, BOMBA_PROMPTS, IMPOSTOR_CATS, TRIVIA } from "../data/minijuegos";
 import { MEMBER_IDS, nameOf, team } from "../data/roster";
@@ -28,7 +30,7 @@ const MINI: { id: Game; name: string; icon: typeof Drama; hint: string }[] = [
   { id: "trivia", name: "Trivia Brasil", icon: HelpCircle, hint: "El celu pregunta, gana el más rápido" },
 ];
 
-export const GAME_NAMES = ["Código secreto", ...MINI.map((m) => m.name), "Beer pong", "Mímica", "Cata de tragos", "Carrera con vaso", "Esculturas de arena", "Vóley / fútbol-tenis", "Misión secreta", "Rally fotográfico", "Strike"];
+export const GAME_NAMES = ["Código secreto", NOMBRE.unanimo, NOMBRE.tutti, ...MINI.map((m) => m.name), "Beer pong", "Mímica", "Cata de tragos", "Carrera con vaso", "Esculturas de arena", "Vóley / fútbol-tenis", "Misión secreta", "Rally fotográfico", "Strike"];
 
 const FICHA: Record<Game, { dibujo: string; color: string; claro: boolean; como: string }> = {
   impostor: { dibujo: "performing-arts", color: "var(--azul)", claro: true, como: "1 celu que pasa" },
@@ -37,16 +39,24 @@ const FICHA: Record<Game, { dibujo: string; color: string; claro: boolean; como:
   trivia: { dibujo: "light-bulb", color: "var(--verde)", claro: true, como: "1 celu presenta" },
 };
 
-export default function Juegos({ back, onVote, directo }: { back: () => void; onVote: () => void; directo?: boolean }) {
+const GRUPO: { id: Juego; dibujo: string; color: string }[] = [
+  { id: "unanimo", dibujo: "raised-hand", color: "#FFB3C7" },
+  { id: "tutti", dibujo: "strawberry", color: "#B9E87C" },
+];
+/** Los que se juegan con la app de todos a la vez: un aviso puede abrirlos derecho. */
+export type Conectado = "codigo" | Juego;
+
+export default function Juegos({ back, onVote, directo }: { back: () => void; onVote: () => void; directo?: Conectado }) {
   useAtras(back);
-  const [game, setGame] = useState<Game | "codigo" | null>(directo ? "codigo" : null);
+  const [game, setGame] = useState<Game | Conectado | null>(directo ?? null);
   const [reg, setReg] = useState<Reg>(null);
   const [premios, setPremios] = useState(false);
   const { me } = useApp();
   const codigo = useCodigo().data;
+  const rondas = { unanimo: useRonda("unanimo").data, tutti: useRonda("tutti").data };
   const open = (r: NonNullable<Reg>) => setReg(r);
 
-  if (game && game !== "codigo") {
+  if (game && game !== "codigo" && game !== "unanimo" && game !== "tutti") {
     const name = MINI.find((m) => m.id === game)!.name;
     const props = { back: () => setGame(null), register: (winners: string[], points: number) => open({ game: name, winners, points }) };
     return (
@@ -78,6 +88,18 @@ export default function Juegos({ back, onVote, directo }: { back: () => void; on
           <Tutorial className="claro" />
         </section>
         <div className="jg-grid">
+          {GRUPO.map((g, i) => {
+            const r = rondas[g.id];
+            const va = r?.estado === "jugando";
+            return (
+              <button key={g.id} type="button" className="card jg-t" style={{ background: g.color, ["--i" as string]: i + 4 }} onClick={() => setGame(g.id)}>
+                <span className="pill jg-p">{va ? <><i className="jg-vivo" aria-hidden="true" />En curso</> : "Nuevo"}</span>
+                <Dibujo n={g.dibujo} size={100} className="jg-d" />
+                <span className="hd">{NOMBRE[g.id]}</span>
+                <span>{va ? (me && r.jugadores.includes(me) ? "Jugás. Entrá" : "Podés mirar") : "Cada uno con su celu"}</span>
+              </button>
+            );
+          })}
           {MINI.map((m, i) => (
             <button key={m.id} type="button" className={`card jg-t ${FICHA[m.id].claro ? "claro" : ""}`} style={{ background: FICHA[m.id].color, ["--i" as string]: i }} onClick={() => setGame(m.id)}>
               <Dibujo n={FICHA[m.id].dibujo} size={100} className="jg-d" />
@@ -123,6 +145,7 @@ export default function Juegos({ back, onVote, directo }: { back: () => void; on
         {premios && <VerPremios />}
       </main>
       {game === "codigo" && <Codigo back={() => setGame(null)} />}
+      {(game === "unanimo" || game === "tutti") && <Rondas key={game} juego={game} back={() => setGame(null)} />}
       {reg && <RegisterSheet init={reg} onClose={() => setReg(null)} />}
     </>
   );

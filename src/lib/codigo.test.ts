@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PALABRAS, TEMAS, TEMATICAS, DIBUJOS_TEMA } from "../data/codigo";
 import { DIBUJOS, EXTRAS } from "../data/dibujos";
 import { MEMBER_IDS, teamOf } from "../data/roster";
-import { ajustar, elegirCartas, masNueva, masSenalada, mezclar, partir, pasar, pistaMala, rotar, sortearLideres, type Partida } from "./codigo";
+import { ajustar, celu, elegirCartas, masNueva, masSenalada, mezclar, partir, pasar, pistaMala, rotar, sortearLideres, type Partida } from "./codigo";
 
 const hay = import.meta.glob("../../public/dibujos/*.svg", { query: "?url" });
 const existsSync = (n: string) => `../../public/dibujos/${n}.svg` in hay;
@@ -73,6 +73,13 @@ describe("código secreto: cartas", () => {
 });
 
 describe("código secreto: jugada", () => {
+  it("con el celular lleno igual hay clave, y es siempre la misma", () => {
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } });
+    const k = celu();
+    expect(k.length).toBeGreaterThan(20);
+    expect(celu()).toBe(k);
+    vi.unstubAllGlobals();
+  });
   it("una respuesta vieja no deshace la jugada ni borra el dedo", () => {
     const x = (id: string, version: number, movs: number) => ({ id, version, movs }) as Partida;
     expect(masNueva(x("p", 3, 1), x("p", 3, 2))?.movs).toBe(2);

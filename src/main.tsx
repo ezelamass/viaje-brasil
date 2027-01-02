@@ -14,6 +14,7 @@ import "./motion.css";
 import "./brand.css";
 import "./social.css";
 import "./juegos.css";
+import "./rondas.css";
 
 // Hubo una vista previa de solo mirar (`&vista=1`): quien la tenga abierta o guardada va a la app de verdad.
 const url = new URL(window.location.href);

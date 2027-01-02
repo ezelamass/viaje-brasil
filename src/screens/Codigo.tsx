@@ -1,11 +1,12 @@
 // Código secreto. Se juega en la mesa: la pista se dice en voz alta y el equipo discute. El celular pone el
 // tablero (igual para todos) y, solo en el del líder, el mapa. Las reglas y el mapa viven en db/viaje-codigo.sql.
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Bomb, Check, ChevronLeft, Dices, EyeOff, Hand, LockOpen, Map as MapIcon, Megaphone, Minus, Palette, Play, Plus, RotateCcw, Shuffle, Sun, TreePalm, Type, User, Users, Waves, WifiOff, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Bomb, Check, ChevronLeft, Dices, EyeOff, Hand, LockOpen, Map as MapIcon, Megaphone, Minus, Palette, Play, Plus, RotateCcw, Shuffle, Sun, TreePalm, Type, User, Users, Waves, X, type LucideIcon } from "lucide-react";
 import Tutorial from "../components/Tutorial";
 import Dibujo from "../components/Dibujo";
 import { Capa } from "../components/Visor";
-import { Atras, ErrorState, Face, Sheet, uid } from "../components/ui";
+import { Cara, Esperando, SinSenal, Tope, useAtrasado, useDespierta } from "../components/Mesa";
+import { Atras, Face, Sheet, uid } from "../components/ui";
 import { pedirMapa, useCodigo, useJugar } from "../data/hooks";
 import { TEMAS, type Tema } from "../data/codigo";
 import { DIBUJOS } from "../data/dibujos";
@@ -22,45 +23,6 @@ const cls = (p: Pick<Partida, "colores">, c: Color) => (c === "n" ? "c-n" : c ==
 const icono = (p: Pick<Partida, "colores">, c: Color): LucideIcon => (c === "n" ? User : c === "x" ? Bomb : SIMBOLO[p.colores[c]]);
 const nombreDe = (p: Pick<Partida, "colores">, l: Lado) => team(p.colores[l])!.name;
 const largo = (t: string) => (t.length > 7 ? "larga" : "");
-
-function Cara({ id, size, corona, className = "" }: { id: string; size: number; corona?: boolean; className?: string }) {
-  return (
-    <span className={`cs-cara ${className}`} style={{ width: size, height: size }}>
-      {corona && <Dibujo n="crown" size={Math.max(20, size * 0.44)} className="cs-corona" />}
-      <span className="cs-cara-i"><Face id={id} /></span>
-    </span>
-  );
-}
-
-/** La pantalla no se apaga mientras se discute. */
-function useDespierta() {
-  useEffect(() => {
-    let l: WakeLockSentinel | null = null;
-    let vivo = true;
-    const pedir = () => {
-      if (!document.hidden) navigator.wakeLock?.request("screen").then((x) => (vivo ? (l = x) : void x.release()), () => {});
-    };
-    pedir();
-    document.addEventListener("visibilitychange", pedir);
-    return () => {
-      vivo = false;
-      document.removeEventListener("visibilitychange", pedir);
-      void l?.release().catch(() => {});
-    };
-  }, []);
-}
-
-/** Hace rato que no llega nada: los reintentos tardan en rendirse, y mientras tanto se jugaría con un tablero viejo. */
-function useAtrasado(ultimo: number) {
-  const [si, setSi] = useState(false);
-  useEffect(() => {
-    const mirar = () => setSi(!document.hidden && Date.now() - ultimo > 7000);
-    mirar();
-    const t = window.setInterval(mirar, 1000);
-    return () => window.clearInterval(t);
-  }, [ultimo]);
-  return si;
-}
 
 const VISTO = "viaje.cs.visto";
 
@@ -89,9 +51,7 @@ export default function Codigo({ back }: { back: () => void }) {
     que = (
       <>
         <Tope k="Cada uno con su celu" t="Código secreto" back={back} />
-        {!online || q.fetchStatus === "paused" ? (
-          <div className="cs-b cs-centro"><WifiOff size={56} aria-hidden="true" /><h2 className="hd cs-gigante">Sin señal</h2><p style={{ margin: 0 }}>Este juego necesita conexión: es lo que mantiene el mapa en secreto. Mientras, Bomba, Adiviná y Trivia andan igual.</p><button type="button" className="btn" onClick={() => void q.refetch()}><RotateCcw aria-hidden="true" />Reintentar</button></div>
-        ) : q.isError ? <div className="cs-b"><ErrorState retry={() => void q.refetch()} /></div> : <div className="cs-b cs-centro"><span className="hv-carga" role="status" aria-label="Cargando" /></div>}
+        <Esperando sinSenal={!online || q.fetchStatus === "paused"} error={q.isError} retry={() => void q.refetch()} porque="Este juego necesita conexión: es lo que mantiene el mapa en secreto. Mientras, Bomba, Adiviná y Trivia andan igual." />
       </>
     );
   else if (!activa || revancha) que = <Armar me={me!} previa={revancha} back={revancha ? () => setRevancha(null) : back} creada={() => setRevancha(null)} />;
@@ -103,21 +63,6 @@ export default function Codigo({ back }: { back: () => void }) {
         {que}
       </div>
     </Capa>
-  );
-}
-
-function Tope({ k, t, back, children }: { k: string; t: string; back: () => void; children?: ReactNode }) {
-  return (
-    <header className="hdr">
-      <div className="row" style={{ gap: 12, minWidth: 0 }}>
-        <button className="back" type="button" onClick={back} aria-label="Volver"><ChevronLeft /></button>
-        <div style={{ minWidth: 0 }}>
-          <div className="kick">{k}</div>
-          <h1 className="hd ttl">{t}</h1>
-        </div>
-      </div>
-      {children}
-    </header>
   );
 }
 
@@ -399,7 +344,7 @@ function Mesa({ p, me, back, salir, revancha, sinSenal }: { p: Partida; me: stri
 
   return (
     <>
-      {sinSenal && <div className="cs-sin" role="status"><WifiOff size={18} aria-hidden="true" />Sin señal. Sigan con el celu de otro y al volver te ponés al día.</div>}
+      {sinSenal && <SinSenal>Sin señal. Sigan con el celu de otro y al volver te ponés al día.</SinSenal>}
       {que}
       {menu && (
         <Sheet label="Partida" onClose={() => setMenu(false)}>
