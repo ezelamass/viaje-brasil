@@ -27,4 +27,4 @@ export const DIBUJOS: Record<string, string> = {
   "pig-face": "chancho", "kangaroo": "canguro", "flamingo": "flamenco", "sloth": "perezoso",
 };
 /** Se usan en pantallas, no como cartas. */
-export const EXTRAS = ["performing-arts", "thinking-face", "beach-with-umbrella", "eyes", "gloves", "man-superhero", "maracas", "person-surfing", "mobile-phone"];
+export const EXTRAS = ["performing-arts", "thinking-face", "beach-with-umbrella", "eyes", "gloves", "man-superhero", "maracas", "person-surfing", "mobile-phone", "raised-hand"];

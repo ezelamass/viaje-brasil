@@ -1,5 +1,5 @@
 // Escribir encima de una foto sin que el teclado mueva la pantalla.
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 let suelta = 0;
 
@@ -43,6 +43,38 @@ export function usePantallaQuieta(ref: RefObject<HTMLElement>, alCerrar: () => v
         delete root.dataset.quieto;
         window.dispatchEvent(new Event("resize"));
       }, 400);
+    };
+  }, [ref]);
+}
+
+/**
+ * Con el teclado abierto, `ref` ocupa solo lo que queda a la vista: el encabezado no se va para arriba y el botón
+ * de abajo no queda tapado. Si el navegador ya achicó la ventana, no hay nada que hacer. Pone la clase `tecla`.
+ */
+export function useSobreTeclado(ref: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const el = ref.current;
+    const vv = window.visualViewport;
+    if (!el || !vv) return;
+    const on = () => {
+      const alto = el.parentElement?.clientHeight ?? window.innerHeight;
+      const tapa = vv.scale === 1 && alto - vv.height > 120;
+      el.classList.toggle("tecla", tapa || (window.innerHeight < 420 && !!el.querySelector("input:focus")));
+      el.style.bottom = tapa ? "auto" : "";
+      el.style.height = tapa ? `${vv.height}px` : "";
+      el.style.transform = tapa && vv.pageTop > 0 ? `translateY(${vv.pageTop}px)` : "";
+      if (el.classList.contains("tecla")) el.querySelector("input:focus")?.scrollIntoView({ block: "nearest" });
+    };
+    on();
+    vv.addEventListener("resize", on);
+    vv.addEventListener("scroll", on);
+    el.addEventListener("focusin", on);
+    return () => {
+      vv.removeEventListener("resize", on);
+      vv.removeEventListener("scroll", on);
+      el.removeEventListener("focusin", on);
+      el.classList.remove("tecla");
+      el.style.bottom = el.style.height = el.style.transform = "";
     };
   }, [ref]);
 }
