@@ -91,6 +91,7 @@
 /* Tabla que corre */
 .rd-tabla ol{list-style:none;margin:0;padding:0;position:relative;flex:none}
 .rd-tabla li{position:absolute;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:8px;transition:transform .8s var(--ease)}
+.rd-vuelve{align-self:center;height:44px;padding:0 14px}
 .rd-pos{width:24px;text-align:center;font-size:15px;flex:none}
 .rd-barra{flex:1;min-width:0;height:36px;border:2px solid var(--ink);border-radius:11px;background:#fff;position:relative;overflow:hidden;display:flex;align-items:center}.rd-barra i{position:absolute;inset:0;background:#CDEBD8;transform-origin:left;transition:transform .9s var(--ease)}.rd-barra b{position:relative;padding:0 10px;font-size:14.5px}
 .rd-tabla .lider .rd-barra i{background:var(--amar)}.rd-tabla .yo .rd-barra{border-width:3px}

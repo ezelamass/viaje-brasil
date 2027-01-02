@@ -625,8 +625,10 @@ export const pedirMapa = (id: string, me: string) => unwrap<{ ok: boolean; mapa?
 
 // ---------- Unánimo y Tutti Frutti ----------
 
-const enHora = (p: Ronda | null) => {
-  if (p) ponerEnHora(p.ahora);
+const pedirRonda = async <T extends Ronda | null>(pedido: () => PromiseLike<{ data: T | null; error: { message: string } | null }>): Promise<T> => {
+  const salio = Date.now();
+  const p = await unwrap<T>(pedido());
+  if (p) ponerEnHora(p.ahora, salio);
   return p;
 };
 /** La partida en curso de ese juego, o la recién terminada. Mientras se escribe no trae lo que puso nadie. */
@@ -634,7 +636,7 @@ export const useRonda = (juego: Juego, abierto = false) => {
   const qc = useQueryClient();
   return useQuery({
     queryKey: [RONDA, juego],
-    queryFn: async () => masNuevaRonda(enHora(await unwrap<Ronda | null>(db.rpc("rd_ver", { p_juego: juego }, { get: true }))), qc.getQueryData<Ronda | null>([RONDA, juego])),
+    queryFn: async () => masNuevaRonda(await pedirRonda<Ronda | null>(() => db.rpc("rd_ver", { p_juego: juego }, { get: true })), qc.getQueryData<Ronda | null>([RONDA, juego])),
     // Escribiendo, cada segundo: el STOP tiene que llegar a todos casi a la vez.
     refetchInterval: (q) => (!abierto ? 15_000 : q.state.data?.fase === "escribiendo" ? 1000 : 2000),
     staleTime: 500,
@@ -646,7 +648,7 @@ export function useJugarRonda(juego: Juego) {
   const queryKey = [RONDA, juego];
   return useMutation({
     networkMode: "always",
-    mutationFn: async ({ f, ...a }: { f: JugadaRonda } & Record<string, unknown>) => enHora(await unwrap<Ronda | null>(db.rpc(`rd_${f}`, a))),
+    mutationFn: ({ f, ...a }: { f: JugadaRonda } & Record<string, unknown>) => pedirRonda<Ronda | null>(() => db.rpc(`rd_${f}`, a)),
     onMutate: () => qc.cancelQueries({ queryKey }),
     onSuccess: async (p) => {
       await qc.cancelQueries({ queryKey });
@@ -660,7 +662,7 @@ export function useJugarRonda(juego: Juego) {
 export function useGuardarHoja(juego: Juego) {
   const qc = useQueryClient();
   return async (p: Pick<Ronda, "id" | "ronda">, me: string, seq: number, palabras: string[], listo: boolean) => {
-    const r = enHora(await unwrap<Ronda>(db.rpc("rd_guardar", { p_id: p.id, p_member: me, p_token: celu(), p_ronda: p.ronda, p_seq: seq, p_palabras: palabras, p_listo: listo })));
+    const r = await pedirRonda<Ronda>(() => db.rpc("rd_guardar", { p_id: p.id, p_member: me, p_token: celu(), p_ronda: p.ronda, p_seq: seq, p_palabras: palabras, p_listo: listo }));
     qc.setQueryData<Ronda | null>([RONDA, juego], (v) => masNuevaRonda(r, v));
   };
 }

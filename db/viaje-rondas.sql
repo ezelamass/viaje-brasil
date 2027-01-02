@@ -21,7 +21,7 @@ create table if not exists viaje.rd_partidas (
   corta_at timestamptz,                        -- hasta cuándo se escribe; null: todavía no se sabe
   corto text references viaje.members(id),     -- quién cantó STOP o ¡Basta!
   turno text,                                  -- Unánimo: quién lee ahora; null: ya se leyó todo
-  cantadas jsonb not null default '[]',        -- Unánimo: [{"de":"eze","palabra":"…","manos":{"eze":0,"luli":3}}]
+  cantadas jsonb not null default '[]',        -- Unánimo: [{"de":"eze","palabra":"…","manos":{"eze":0,"luli":3}}]; con "anulada" si se leyó por error
   cat int not null default 0,                  -- Tutti Frutti: qué categoría se revisa
   tachadas jsonb not null default '{}',        -- Tutti Frutti: {"0:luli":true}, lo que la mesa no aceptó
   ganadores jsonb,
@@ -237,7 +237,8 @@ begin
   return viaje.rdx_por_id(p_id);
 end $$;
 
--- Unánimo: el que tiene el turno dice una palabra suya en voz alta. p_i null: se equivocó, deshace la última.
+-- Unánimo: el que tiene el turno dice una palabra suya en voz alta. p_i null: se equivocó, anula la última. No se borra:
+-- si otra ocupara su lugar, una mano levantada para la anterior caería en la nueva.
 create or replace function viaje.rd_leer(p_id uuid, p_member text, p_ronda int, p_i int) returns jsonb language plpgsql volatile security definer set search_path = '' as $$
 declare p viaje.rd_partidas; t text; n int;
 begin
@@ -245,9 +246,9 @@ begin
   if p.turno is distinct from p_member then raise exception 'no_es_tu_turno'; end if;
   n := jsonb_array_length(p.cantadas);
   if p_i is null then
-    if n = 0 or p.cantadas->(n - 1)->>'de' <> p_member then raise exception 'cambio'; end if;
+    if n = 0 or p.cantadas->(n - 1)->>'de' <> p_member or p.cantadas->(n - 1) ? 'anulada' then raise exception 'cambio'; end if;
     delete from viaje.rd_puntos where partida = p_id and ronda = p_ronda and item = n - 1;
-    update viaje.rd_partidas set cantadas = cantadas - (n - 1), movs = movs + 1, updated_at = now() where id = p_id;
+    update viaje.rd_partidas set cantadas = jsonb_set(cantadas, array[(n - 1)::text], (cantadas->(n - 1)) || '{"manos":{},"anulada":true}'), movs = movs + 1, updated_at = now() where id = p_id;
   else
     select palabras->>p_i into t from viaje.rd_hojas where partida = p_id and ronda = p_ronda and member = p_member;
     if p_i < 0 or coalesce(t, '') = '' or exists (select 1 from jsonb_array_elements(p.cantadas) c where (c->'manos'->>p_member)::int = p_i) then raise exception 'ya_dicha'; end if;
@@ -262,7 +263,7 @@ declare p viaje.rd_partidas; c jsonb; t text;
 begin
   p := viaje.rdx_tomar(p_id, p_member, p_ronda, '{revision,tabla}');
   c := case when p_n >= 0 then p.cantadas->p_n end;
-  if p.juego <> 'unanimo' or c is null or c->>'de' = p_member then raise exception 'cambio'; end if;
+  if p.juego <> 'unanimo' or c is null or c ? 'anulada' or c->>'de' = p_member then raise exception 'cambio'; end if;
   if p_i is null then
     delete from viaje.rd_puntos where partida = p_id and ronda = p_ronda and member = p_member and item = p_n;
     c := jsonb_set(c, '{manos}', (c->'manos') - p_member);

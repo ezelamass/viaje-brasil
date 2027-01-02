@@ -432,6 +432,7 @@ Son 5 rondas (1 a 10). Gana el que más suma: +3 en la tabla individual, a todos
 - La ronda cierra por hora (`corta_at`), no porque alguien apriete algo. Al cortar quedan unos 3 s, y la base espera 2 s más a las hojas que vienen en camino. Los celulares cuentan con la hora de la base.
 - El borrador vive en `localStorage` y se manda solo mientras se escribe: recargar o quedarse sin señal no borra nada. Lo que no llegó antes del cierre no cuenta.
 - Cualquiera que juegue puede cerrar la ronda, saltear al que lee, pasar de categoría o seguir. Dos que tocan lo mismo a la vez no avanzan dos pasos (la segunda jugada recibe `cambio` y se ignora).
-- Los números propios se corrigen desde «Mis notas» hasta que empieza la ronda siguiente.
+- Los números propios se corrigen desde «Mis notas» hasta que empieza la ronda siguiente. Desde la tabla se puede volver a la puesta en común («Faltaba revisar algo»).
+- Una palabra leída por error («Era otra») queda anulada en su lugar, no se borra: así una mano que venía en camino no cae en la siguiente.
 
 **Piezas**: `screens/Rondas.tsx`, `components/RondaEscribir.tsx`, `components/RondaPuesta.tsx`, `lib/rondas.ts` (avisos, parecidos, tabla), `rondas.css`. `components/Mesa.tsx` tiene lo que comparten con Código secreto. Se consulta cada 1 s mientras se escribe, cada 2 s en el resto y cada 15 s desde Juegos. El aviso al armar lleva a `equipos:unanimo` o `equipos:tutti`; la revancha no avisa.

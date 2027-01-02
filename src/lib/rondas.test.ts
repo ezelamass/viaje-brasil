@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CONSIGNAS } from "../data/consignas";
 import { CATEGORIAS, CATEGORIAS_EXTRA, LETRAS } from "../data/tutti";
 import sql from "../../db/viaje-rondas.sql?raw";
-import { arranca, avisoManos, avisoTutti, errorRonda, faltanAnotar, letraQueGira, masNuevaRonda, misma, notas, otraConsigna, parecidas, proximo, punta, sinDecir, tabla, tuyaParecida, type Ronda } from "./rondas";
+import { vi } from "vitest";
+import { arranca, avisoManos, avisoTutti, errorRonda, faltanAnotar, horaBase, letraQueGira, masNuevaRonda, misma, notas, otraConsigna, parecidas, ponerEnHora, proximo, punta, sinDecir, tabla, tuyaParecida, type Ronda } from "./rondas";
 
 const R = (x: Partial<Ronda>): Ronda => ({ id: "p", juego: "unanimo", estado: "jugando", fase: "revision", jugadores: ["a", "b", "c"], rondas: 5, ronda: 1, segundos: null, categorias: [], consigna: "x", usadas: [], lector: "a", empieza_at: null, corta_at: null, corto: null, turno: "a", cantadas: [], cat: 0, tachadas: {}, ganadores: null, movs: 1, ahora: "2027-01-01T00:00:00Z", creada_por: "a", created_at: "2027-01-01T00:00:00Z", presentes: [], listos: [], hojas: {}, puntos: {}, sumas: {}, ...x });
 const yo = (x: string) => x.toUpperCase();
@@ -119,6 +120,16 @@ describe("partida", () => {
     expect(masNuevaRonda(null, b)).toBeNull();
     const nueva = R({ id: "q", created_at: "2027-01-02T00:00:00Z" });
     expect(masNuevaRonda(R({ estado: "fin" }), nueva)).toBe(nueva);
+  });
+  it("la hora sale de la respuesta más rápida, y una lenta no la corre", () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const resp = (tardo: number) => ponerEnHora(new Date(Date.now() + 5000 - tardo / 2).toISOString(), Date.now() - tardo);
+    resp(100);
+    expect(horaBase() - Date.now()).toBe(5000);
+    vi.advanceTimersByTime(70_000);
+    ponerEnHora(new Date(Date.now()).toISOString(), Date.now() - 5000); // lenta, aunque la buena ya venció
+    expect(horaBase() - Date.now()).toBe(5000);
+    vi.useRealTimers();
   });
   it("si otro se adelantó no hay error que mostrar", () => {
     expect(errorRonda(new Error("cambio"))).toBeNull();

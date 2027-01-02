@@ -95,7 +95,7 @@ export function PuestaUnanimo({ p, me, busy, jugar, menu, back }: Props) {
   const leo = p.turno === me;
   const n = p.cantadas.length - 1;
   const c = p.cantadas[n];
-  const abierta = p.turno && c?.de === p.turno ? c : null;
+  const abierta = p.turno && c?.de === p.turno && !c.anulada ? c : null;
   const [mias, setMias] = useState(false);
   const [salta, setSalta] = useState(false);
   const nota = notas(p, me, nameOf);
@@ -207,7 +207,7 @@ function ListaNotas({ p, me, jugar }: { p: Ronda; me: string; jugar: Jugar }) {
 /** Para corregirse: los números propios y, en Unánimo, levantar tarde la mano en una que ya pasó. */
 export function HojaNotas({ p, me, busy, jugar, close }: { p: Ronda; me: string; busy: boolean; jugar: Jugar; close: () => void }) {
   const [cual, setCual] = useState<number | null>(null);
-  const ajenas = p.juego === "unanimo" ? p.cantadas.map((c, n) => ({ c, n })).filter((x) => !(me in x.c.manos)) : [];
+  const ajenas = p.juego === "unanimo" ? p.cantadas.map((c, n) => ({ c, n })).filter((x) => !x.c.anulada && !(me in x.c.manos)) : [];
   const quedan = p.juego === "unanimo" && sinDecir(p, me).length > 0;
   return (
     <Sheet label="Mis notas" onClose={close}>

@@ -2,7 +2,7 @@
 // uno se anota sus puntos. Un solo recorrido para los dos: armar, previa, escribir, puesta en común, tabla y podio.
 // Las reglas viven en db/viaje-rondas.sql.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Check, Crown, Dices, Flag, HelpCircle, ListChecks, Minus, PenLine, Play, Plus, RotateCcw, Swords, Timer, TimerOff, Trophy, X } from "lucide-react";
+import { BookOpen, Check, Crown, Dices, Flag, HelpCircle, ListChecks, Minus, PenLine, Play, Plus, RotateCcw, Swords, Timer, TimerOff, Trophy, Undo2, X } from "lucide-react";
 import Dibujo from "../components/Dibujo";
 import { Cara, Esperando, SinSenal, Tope, useAtrasado, useDespierta } from "../components/Mesa";
 import Escribir, { limpiarBorradores, type Jugar } from "../components/RondaEscribir";
@@ -319,6 +319,7 @@ function Tabla({ p, me, jugar, busy, menu, back }: Props) {
             </li>
           ))}
         </ol>
+        {juega && <button type="button" className="pill rd-vuelve" disabled={busy} onClick={() => void jugar("tabla", { p_si: false })}><Undo2 aria-hidden="true" />Faltaba revisar algo</button>}
       </main>
       {juega && (
         <footer className="rd-pie">

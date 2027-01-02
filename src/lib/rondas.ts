@@ -9,8 +9,8 @@ export const NOMBRE: Record<Juego, string> = { unanimo: "Unánimo", tutti: "Tutt
 export const MINIMO: Record<Juego, number> = { unanimo: 3, tutti: 2 };
 export const PALABRAS = 5;
 export type Fase = "previa" | "escribiendo" | "revision" | "tabla";
-/** `manos`: quién la levantó y con cuál de sus palabras. */
-export type Cantada = { de: string; palabra: string; manos: Record<string, number> };
+/** `manos`: quién la levantó y con cuál de sus palabras. `anulada`: se leyó por error. */
+export type Cantada = { de: string; palabra: string; manos: Record<string, number>; anulada?: true };
 export type Ronda = {
   id: string;
   juego: Juego;
@@ -182,7 +182,12 @@ const leer = (): string[] => {
 };
 export const anotarVista = (c: string) => {
   const v = leer();
-  if (!v.includes(c)) localStorage.setItem(VISTAS, JSON.stringify([...v, c].slice(-120)));
+  if (v.includes(c)) return;
+  try {
+    localStorage.setItem(VISTAS, JSON.stringify([...v, c].slice(-120)));
+  } catch {
+    /* celular lleno: a lo sumo se repite una consigna */
+  }
 };
 /** Una que no haya salido en esta partida ni, mientras alcance, en las anteriores. */
 export function otraConsigna(usadas: readonly string[], vistas: readonly string[] = leer(), rand?: () => number): string {
@@ -191,11 +196,13 @@ export function otraConsigna(usadas: readonly string[], vistas: readonly string[
   return pick(nuevas.length ? nuevas : libres.length ? libres : CONSIGNAS, rand);
 }
 
-// El reloj del celular puede estar corrido: se usa la hora de la base. De varias respuestas vale la que menos tardó.
-let desfase: { ms: number; at: number } | null = null;
-export function ponerEnHora(ahora: string) {
-  const ms = Date.parse(ahora) - Date.now();
-  if (!desfase || ms > desfase.ms || Date.now() - desfase.at > 60_000) desfase = { ms, at: Date.now() };
+// El reloj del celular puede estar corrido: se usa la hora de la base. De varias respuestas vale la que menos tardó:
+// una lenta correría la cuenta. Cada minuto se renueva, pero solo con una rápida.
+let desfase: { ms: number; tardo: number; at: number } | null = null;
+export function ponerEnHora(ahora: string, salio: number) {
+  const hoy = Date.now();
+  const tardo = hoy - salio;
+  if (!desfase || tardo <= desfase.tardo || (hoy - desfase.at > 60_000 && tardo < 1000)) desfase = { ms: Date.parse(ahora) - salio - tardo / 2, tardo, at: hoy };
 }
 export const horaBase = () => Date.now() + (desfase?.ms ?? 0);
 

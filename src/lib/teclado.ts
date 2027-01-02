@@ -68,10 +68,12 @@ export function useSobreTeclado(ref: RefObject<HTMLElement>) {
     on();
     vv.addEventListener("resize", on);
     vv.addEventListener("scroll", on);
+    window.addEventListener("scroll", on); // iPhone a veces corre la página y no avisa al visualViewport
     el.addEventListener("focusin", on);
     return () => {
       vv.removeEventListener("resize", on);
       vv.removeEventListener("scroll", on);
+      window.removeEventListener("scroll", on);
       el.removeEventListener("focusin", on);
       el.classList.remove("tecla");
       el.style.bottom = el.style.height = el.style.transform = "";

@@ -13,7 +13,7 @@ export type Jugar = (f: "presente" | "consigna" | "escribir" | "cortar" | "leer"
 
 const PRE = "viaje.rd.hoja.";
 type Borrador = { palabras: string[]; seq: number };
-const clave = (p: Pick<Ronda, "id" | "ronda">, me: string) => `${PRE}${p.id}.${p.ronda}.${me}`;
+const clave = (p: Pick<Ronda, "juego" | "id" | "ronda">, me: string) => `${PRE}${p.juego}.${p.id}.${p.ronda}.${me}`;
 function leerBorrador(k: string, n: number): Borrador {
   try {
     const v = JSON.parse(localStorage.getItem(k) ?? "") as Borrador;
@@ -23,9 +23,9 @@ function leerBorrador(k: string, n: number): Borrador {
   }
   return { palabras: Array.from({ length: n }, () => ""), seq: 0 };
 }
-/** Las hojas de rondas viejas no sirven más. */
-export function limpiarBorradores(p: Pick<Ronda, "id">) {
-  for (const k of Object.keys(localStorage)) if (k.startsWith(PRE) && !k.startsWith(PRE + p.id)) localStorage.removeItem(k);
+/** Las hojas de partidas viejas de este juego no sirven más. Las del otro no se tocan: puede estar en curso. */
+export function limpiarBorradores(p: Pick<Ronda, "juego" | "id">) {
+  for (const k of Object.keys(localStorage)) if (k.startsWith(`${PRE}${p.juego}.`) && !k.startsWith(`${PRE}${p.juego}.${p.id}`)) localStorage.removeItem(k);
 }
 
 /** Cada tecla queda en el celular; a la base va al frenar un momento, de a un envío por vez y reintentando sin señal. */
@@ -43,15 +43,16 @@ function useHoja(p: Ronda, me: string) {
   ronda.current = p;
   const [estado, setEstado] = useState<"ok" | "pendiente" | "otro">("ok");
 
-  const mandar = useCallback(async (): Promise<unknown> => {
+  // `ya`: la ronda se cierra y no se espera a un envío colgado. Si llegan desordenados, la base se queda con el último.
+  const mandar = useCallback(async (ya = false): Promise<unknown> => {
     window.clearTimeout(reloj.current);
-    if (yendo.current) return;
+    if (yendo.current && !ya) return;
     yendo.current = true;
     const { seq, palabras: w } = hoja.current;
     let error: unknown;
     try {
       await guardar(ronda.current, me, seq, w, listo.current);
-      mandado.current = seq;
+      mandado.current = Math.max(mandado.current, seq);
       setEstado("ok");
     } catch (e) {
       error = e;
@@ -69,7 +70,11 @@ function useHoja(p: Ronda, me: string) {
   const escribir = (i: number, t: string) => {
     const w = hoja.current.palabras.map((x, j) => (j === i ? t : x));
     hoja.current = { palabras: w, seq: Math.max(hoja.current.seq + 1, Date.now()) };
-    localStorage.setItem(k, JSON.stringify(hoja.current));
+    try {
+      localStorage.setItem(k, JSON.stringify(hoja.current));
+    } catch {
+      /* celular lleno: queda en pantalla y en la base */
+    }
     setPalabras(w);
     window.clearTimeout(reloj.current);
     reloj.current = window.setTimeout(() => void mandar(), 500);
@@ -96,7 +101,8 @@ function useHoja(p: Ronda, me: string) {
       ya();
     };
   }, [mandar]);
-  return { palabras, escribir, mandar, decirListo, estado, tomar: () => ({ p_seq: (hoja.current = { ...hoja.current, seq: hoja.current.seq + 1 }).seq, p_palabras: hoja.current.palabras }) };
+  const falta = () => hoja.current.seq > mandado.current;
+  return { palabras, escribir, mandar, falta, decirListo, estado, tomar: () => ({ p_seq: (hoja.current = { ...hoja.current, seq: hoja.current.seq + 1 }).seq, p_palabras: hoja.current.palabras }) };
 }
 
 /** Hora de la base, para contar igual en todos los celulares. */
@@ -130,11 +136,16 @@ export default function Escribir({ p, me, token, busy, jugar, avisar, menu, back
     if (!cerro || !juega) return;
     (document.activeElement as HTMLElement | null)?.blur?.();
     haptic([60, 40, 60]);
-    void h.mandar();
+    void h.mandar(true);
+    const t = window.setTimeout(() => h.falta() && void h.mandar(true), 900);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cerro, juega]);
   useEffect(() => {
-    if (apura) haptic([120, 60, 120]);
+    if (!apura) return;
+    haptic([120, 60, 120]);
+    if (juega && h.falta()) void h.mandar(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apura]);
 
   if (gira > 0 && p.consigna)
